@@ -1,0 +1,9 @@
+[Unit]
+Description=now_board: every minute at :30
+
+[Timer]
+OnCalendar=*:*:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

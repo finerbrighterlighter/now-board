@@ -1,0 +1,1 @@
+{"_doc":"x","sources":{"weather":{"owner":"feeds","files":["weather/weather.json"],"state":[],"max_age_h":2,"glance":false},"github":{"owner":"feeds","files":["github.json"],"state":[],"max_age_h":6,"glance":false}}}

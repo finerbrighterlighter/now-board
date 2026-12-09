@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>now.htunteza.com — departures</title><link rel="stylesheet" href="base.css">
+<style>
+body { background: var(--navy); color: var(--white); padding: 40px 56px; }
+header { display: flex; justify-content: space-between; align-items: end; border-bottom: 4px solid var(--yellow); padding-bottom: 14px; }
+h1 { font-size: 48px; font-weight: 800; letter-spacing: -.02em; }
+h1 small { display: block; font-size: 16px; font-weight: 400; opacity: .7; letter-spacing: .12em; text-transform: uppercase; }
+.clock { font: 700 44px var(--mono); }
+.clock span { font-size: 14px; display: block; text-align: right; opacity: .7; font-family: var(--sans); font-weight: 400; }
+h2 { margin: 30px 0 10px; font-size: 14px; letter-spacing: .16em; text-transform: uppercase; color: var(--yellow); }
+table { width: 100%; border-collapse: separate; border-spacing: 0 4px; }
+th { text-align: left; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 400; opacity: .6; padding: 0 10px 4px; }
+td { padding: 0 10px; height: 42px; vertical-align: middle; }
+.flap { display: inline-flex; gap: 2px; }
+.flap b { display: inline-grid; place-items: center; width: 22px; height: 32px; background: var(--board); color: var(--yellow); font: 700 20px var(--mono); border-radius: 2px; position: relative; }
+.flap b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #000a; }
+.via { opacity: .75; font-size: 15px; }
+.st { font: 700 13px var(--mono); padding: 5px 9px; letter-spacing: .08em; }
+.ok { background: var(--white); color: var(--navy); }
+.late { background: var(--red); color: var(--white); }
+.secret { background: repeating-linear-gradient(45deg, #ffffff22 0 6px, transparent 6px 12px); color: #ffffffaa; }
+tr.cls td { opacity: .55; }
+.next { font: 700 18px var(--mono); }
+footer { margin-top: 26px; display: flex; gap: 40px; font-size: 14px; opacity: .8; }
+footer b { font: 700 26px var(--mono); display: block; color: var(--yellow); }
+</style></head><body>
+<header><h1><small>now.htunteza.com · oslo central</small>Departures &amp; arrivals</h1>
+<div class="clock">15:41:07<span>Bangkok · board updated 12 s ago</span></div></header>
+
+<h2>Arrivals — feeds into the station</h2>
+<table><tr><th>Feed</th><th>From</th><th>Arrived</th><th>Next</th><th>Status</th></tr>
+<tr><td><span class="flap"><b>W</b><b>E</b><b>A</b><b>T</b><b>H</b><b>E</b><b>R</b></span></td><td class="via">Open-Meteo</td><td class="next">8 min ago</td><td class="next">15:53</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>A</b><b>I</b><b>R</b><b> </b><b> </b><b> </b><b> </b></span></td><td class="via">WAQI</td><td class="next">3 min ago</td><td class="next">15:53</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>M</b><b>L</b><b>B</b><b> </b><b> </b><b> </b><b> </b></span></td><td class="via">statsapi</td><td class="next">1 min ago</td><td class="next">15:45</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>N</b><b>O</b><b>K</b><b> </b><b> </b><b> </b><b> </b></span></td><td class="via">Norges Bank</td><td class="next">3 h 41 m</td><td class="next">18:00</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>F</b><b>1</b><b> </b><b> </b><b> </b><b> </b><b> </b></span></td><td class="via">Jolpica</td><td class="next">26 min ago</td><td class="next">16:15</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>A</b><b>U</b><b>R</b><b>O</b><b>R</b><b>A</b><b> </b></span></td><td class="via">NOAA SWPC</td><td class="next">2 h 10 m</td><td class="next">16:00</td><td><span class="st late">DELAYED</span></td></tr>
+<tr class="cls"><td><span class="flap"><b>█</b><b>█</b><b>█</b><b>█</b><b>█</b><b>█</b><b> </b></span></td><td class="via">classified</td><td class="next">4 min ago</td><td class="next">—</td><td><span class="st secret">CLASSIFIED</span></td></tr>
+<tr class="cls"><td><span class="flap"><b>█</b><b>█</b><b>█</b><b>█</b><b> </b><b> </b><b> </b></span></td><td class="via">classified</td><td class="next">11 min ago</td><td class="next">—</td><td><span class="st secret">CLASSIFIED</span></td></tr>
+</table>
+
+<h2>Departures — now.json leaves the station</h2>
+<table><tr><th>Train</th><th>Carries</th><th>Last left</th><th>Next</th><th>Status</th></tr>
+<tr><td><span class="flap"><b>L</b><b>I</b><b>S</b><b>T</b><b>E</b><b>N</b></span></td><td class="via">listening · Ed Sheeran – Perfect</td><td class="next">1 min ago</td><td class="next">15:45</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>F</b><b>E</b><b>E</b><b>D</b><b>S</b><b> </b></span></td><td class="via">10 sections · climate air fx f1 mlb …</td><td class="next">9 min ago</td><td class="next">15:42</td><td><span class="st ok">BOARDING</span></td></tr>
+<tr><td><span class="flap"><b>H</b><b>O</b><b>U</b><b>R</b><b>L</b><b>Y</b></span></td><td class="via">watching reading photos top artists</td><td class="next">41 min ago</td><td class="next">16:00</td><td><span class="st ok">ON TIME</span></td></tr>
+<tr><td><span class="flap"><b>D</b><b>A</b><b>I</b><b>L</b><b>Y</b><b> </b></span></td><td class="via">holidays · TH, next 10 Dec</td><td class="next">8 h 20 m</td><td class="next">07:21</td><td><span class="st ok">ON TIME</span></td></tr>
+</table>
+<footer><div><b>23.4 KB</b>now.json size</div><div><b>19</b>sections, 18 ok</div><div><b>312</b>reads today</div><div><b>4,448</b>bots turned away this week</div></footer>
+<div class="mock-label">Mock A · Solari board</div>
+</body></html>

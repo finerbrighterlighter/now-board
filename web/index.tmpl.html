@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central · data railway</title>
+<meta name="description" content="A live departure hall for the data plumbing behind htunteza.com. Not a serious page.">
+<meta name="theme-color" content="#00205B">
+<link rel="preload" href="fonts/ahn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="duck.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<style>/*LINECSS*/</style>
+<script src="app.js" defer></script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+<symbol id="ar-d" viewBox="0 0 24 24"><path d="M12 3v16M5 12l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></symbol>
+<symbol id="ar-r" viewBox="0 0 24 24"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></symbol>
+<symbol id="pi-train" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="14" rx="3" fill="#fff"/><rect x="7.5" y="5.5" width="9" height="5" fill="#00205B"/><circle cx="8.6" cy="13.8" r="1.3" fill="#00205B"/><circle cx="15.4" cy="13.8" r="1.3" fill="#00205B"/><path d="M7 21l2.5-4M17 21l-2.5-4" stroke="#fff" stroke-width="2"/></symbol>
+<symbol id="pi-map" viewBox="0 0 24 24"><path d="M4 18V7l6 4 4-5 6 4" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="4" cy="18" r="2.2" fill="#fff"/><circle cx="10" cy="11" r="2.2" fill="#fff"/><circle cx="20" cy="10" r="2.2" fill="#fff"/></symbol>
+<symbol id="pi-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" fill="#fff"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></symbol>
+<symbol id="pi-info" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2" fill="#fff"/><rect x="10" y="9.5" width="4" height="11" fill="#fff"/></symbol>
+</defs></svg>
+<header class="top" id="top">
+<div class="wrap">
+<div class="logo" aria-hidden="true">now</div>
+<div class="title">
+<p class="eyebrow">now.htunteza.com · data railway</p>
+<h1 id="title">Central</h1>
+</div>
+<div class="clk">
+<span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
+<img data-duck="on-time" src="ducks/on-time.svg" alt="" width="104" height="130">
+<img data-duck="departed" src="ducks/departed.svg" alt="" width="112" height="130">
+<img data-duck="maintenance" src="ducks/maintenance.svg" alt="" width="94" height="127">
+<img data-duck="delayed" src="ducks/delayed.svg" alt="" width="112" height="130">
+</span>
+<div class="tm">
+<time id="clock" class="flap y" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
+<p id="status" role="status">Waiting for the board</p>
+</div>
+</div>
+</div>
+</header>
+<main>
+<div class="status" id="status-line"><b id="status-main">Waiting for the board</b><small id="status-sub"></small></div>
+<nav class="sign" aria-label="Sections"><div class="wrap">
+<a class="it" href="#departures"><svg class="ic"><use href="#ar-d"/></svg>Departures</a>
+<a class="it" href="#platforms"><svg class="ic"><use href="#ar-r"/></svg>Platforms 1–3</a>
+<a class="it" href="#map"><svg class="ic"><use href="#ar-d"/></svg>Network map</a>
+<span class="pics" aria-hidden="true"><svg class="picto"><use href="#pi-train"/></svg><svg class="picto"><use href="#pi-map"/></svg><svg class="picto"><use href="#pi-lock"/></svg><svg class="picto"><use href="#pi-info"/></svg></span>
+</div></nav>
+<div class="info"><div class="wrap">
+<span class="tag"><b aria-hidden="true">i</b><span class="w">Information</span></span>
+<p id="info"></p>
+<span class="n" id="info-n"></span>
+</div></div>
+<div class="wrap hall">
+<section class="board" id="departures">
+<h2>Departures</h2>
+<section class="next" id="next-dep" aria-label="Next departure">
+<p class="lbl">Next departure</p>
+<div class="r1"><span class="bul"></span><b class="next-name">–</b><span class="countdown">–:––</span></div>
+<div class="r2"><b class="next-time">--:--</b><em class="chip" hidden></em><span class="plb">Platform</span><span class="lamps" aria-hidden="true"><b>1</b><b>2</b><b>3</b></span></div>
+</section>
+<div class="rows">
+<p class="lbl then">Next trains</p>
+<div class="hd" aria-hidden="true"><span>Time</span><span>Line</span><span>Train</span><span>Platform</span><span>Remarks</span></div>
+<ol id="board-rows">
+<!--ROWS-->
+</ol>
+</div>
+<details class="fold" id="other" open>
+<summary><b>Other services</b><span class="dsk"> · no fixed time</span><small><!--NOTHER--> · no fixed time</small><i class="chev"></i></summary>
+<ol id="other-rows">
+<!--OTHER-->
+</ol>
+</details>
+<p class="key"><span><b></b>Lit: this platform reads the train.</span><span><b class="off"></b>Dark: it does not.</span></p>
+<details class="fold" id="arrivals" open>
+<summary><b>Arrivals</b><span class="dsk"> · latest</span><small id="arr-sum"></small><i class="chev"></i></summary>
+<ol id="arr-rows"></ol>
+</details>
+</section>
+<h2 class="mh"><svg class="ic"><use href="#ar-r"/></svg>Platforms 1–3</h2>
+<div class="plats" id="platforms">
+<article class="plat" id="plat-1">
+<div class="num"><small>Platform</small>1</div>
+<div class="bd">
+<h3>htunteza.com<span class="tg tg-site">web</span></h3>
+<p><span class="dsk">The public site. It reads now.json.</span><span class="phn">the public site</span></p>
+<p class="lb dsk"><span>Next train · <span class="next-time">--:--</span></span><span>leaves in</span></p>
+<div class="nx"><span class="bul"></span><span class="next-name">–</span><b class="next-time phn">--:--</b><span class="countdown">–:––</span></div>
+<p class="lb dsk">Calling here</p>
+<div class="calling"><!--CALL1--></div>
+</div>
+</article>
+<article class="plat" id="plat-2">
+<div class="num"><small>Platform</small>2</div>
+<div class="bd">
+<h3>Glance<span class="tg tg-glance">dash</span></h3>
+<p><span class="dsk">Private dashboard. It reads the Feeds Yard.</span><span class="phn">private dashboard</span></p>
+<p class="lb dsk"><span>Next train · <span class="next-time">--:--</span></span><span>leaves in</span></p>
+<div class="nx"><span class="bul"></span><span class="next-name">–</span><b class="next-time phn">--:--</b><span class="countdown">–:––</span></div>
+<p class="lb dsk">Calling here</p>
+<div class="calling"><!--CALL2--></div>
+</div>
+</article>
+<article class="plat" id="plat-3">
+<div class="num"><small>Platform</small>3</div>
+<div class="bd">
+<h3>ink<span class="tg tg-ink">ink</span></h3>
+<p><span class="dsk">E-ink tablet. It reads the Feeds Yard.</span><span class="phn">e-ink tablet</span></p>
+<p class="lb dsk"><span>Next train · <span class="next-time">--:--</span></span><span>leaves in</span></p>
+<div class="nx"><span class="bul"></span><span class="next-name">–</span><b class="next-time phn">--:--</b><span class="countdown">–:––</span></div>
+<p class="lb dsk">Calling here</p>
+<div class="calling"><!--CALL3--></div>
+</div>
+</article>
+</div>
+</div>
+<h2 class="mh"><svg class="ic"><use href="#ar-d"/></svg>Today</h2>
+<div class="wrap stats">
+<div class="stat y"><b id="stat-pax">–</b><span>passengers today</span></div>
+<div class="stat r"><b id="stat-bots">–</b><span>bots blocked<span class="dsk"> this week</span></span></div>
+<div class="stat"><b id="stat-ontime">–</b><span><span class="dsk">trains </span>on time, 7 days</span></div>
+<div class="stat"><b id="stat-lines">–</b><span>lines running</span></div>
+</div>
+<h2 class="sign thin dsk"><span class="wrap"><span class="it"><svg class="ic"><use href="#ar-d"/></svg>Network map</span></span></h2>
+<h2 class="mh"><svg class="ic"><use href="#ar-d"/></svg>Lines and stations</h2>
+<section class="wrap wall">
+<div class="strips">
+<p class="leg"><span><span class="tg tg-site">web</span>htunteza.com</span><span><span class="tg tg-glance">dash</span>Glance</span><span><span class="tg tg-ink">ink</span>e-ink tablet</span><span><i class="mk seal"></i>sealed: name and time only</span></p>
+<!--STRIP-->
+</div>
+<div class="spotwrap">
+<img class="spot" src="ducks/train-spotter.svg" alt="" width="127" height="124">
+<a class="full" href="map-wide.svg" id="fullmap" aria-controls="mapframe" aria-expanded="false"><span>Full map</span><svg class="ic"><use href="#ar-r"/></svg></a>
+<div class="poster mapframe" id="mapframe" tabindex="0">
+<p class="ph"><b>Network map</b><span>The small time after a name: the data arrived that long ago.</span></p>
+<!--MAP-->
+</div>
+</div>
+</section>
+</main>
+<footer class="wrap"><p>The board updates every 30 seconds. <a href="https://htunteza.com">htunteza.com</a></p></footer>
+</body>
+</html>

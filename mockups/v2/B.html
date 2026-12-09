@@ -1,0 +1,176 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock B · Platform view</title><style>
+@font-face{font-family:"AHN";src:url(fonts/ahn.woff2) format("woff2");font-weight:400 800}
+@font-face{font-family:"AHM";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800}
+:root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--sans:"AHN",system-ui,sans-serif;--mono:"AHM",ui-monospace,monospace}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grey);color:#000;font:400 16px/1.4 var(--sans)}
+a{color:inherit}
+.wrap{max-width:1328px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+.eyebrow{font:700 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase}
+.mock{position:fixed;right:0;bottom:0;background:#000;color:#fff;font:600 12px/1 var(--mono);padding:8px 12px;letter-spacing:.08em;z-index:9}
+.logo{width:60px;height:60px;background:var(--yellow);color:var(--navy);font:800 15px/1 var(--sans);display:flex;align-items:flex-end;padding:7px;position:relative;flex:none}
+.logo::after{content:"";position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.bul{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid var(--c);color:var(--navy);font:800 12px/1 var(--sans);flex:none}
+.bul.sm{width:24px;height:24px;border-width:3px;font-size:10px}
+.rb{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;font:700 11px/1 var(--mono);color:#fff;margin-left:3px;vertical-align:1px}
+.rb.S{background:var(--red)}.rb.G{background:var(--navy)}.rb.I{background:#000}
+.hatch{background:repeating-linear-gradient(135deg,#fff 0 4px,#b9bcc4 4px 6px)}
+.hatchd{background:repeating-linear-gradient(135deg,var(--cell) 0 4px,#3b4868 4px 6px)}
+/* split flap */
+.flap{display:inline-flex;gap:3px}
+.flap i{font:700 21px/36px var(--mono);font-style:normal;width:25px;height:36px;text-align:center;background:var(--cell);color:#fff;position:relative}
+.flap i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
+.flap.y i{color:var(--yellow)}
+.flap.seal i{background:repeating-linear-gradient(135deg,var(--cell) 0 4px,#3b4868 4px 6px);color:#c9cfdd}
+/* map */
+.map svg{display:block;width:100%;height:auto}
+.map .cap{font:700 12.5px var(--mono);letter-spacing:.08em}
+.map .lab{font:600 13.5px/18px var(--sans);white-space:nowrap}
+.map .lab .age{font:400 11.5px var(--mono);color:#555;margin-left:5px}
+.map .lab .note{font:400 12px var(--sans);color:#555;margin-left:6px}
+.map .lab.sealed{color:#444}
+.map .bt{font:800 12px var(--sans);fill:var(--navy)}
+.map.mini .lab{display:none}.map.mini .cap{font-size:17px}
+
+.board{background:var(--navy);color:#fff;padding:26px 28px 24px}
+.board h2{margin:0;font:800 30px/1 var(--sans);letter-spacing:.02em;color:var(--yellow);display:flex;align-items:center;gap:12px}
+.board .hd,.board .row{display:grid;grid-template-columns:140px 30px 280px 112px 1fr;gap:0 18px;align-items:center}
+.board .hd{margin:20px 0 8px;font:700 11px/1 var(--mono);letter-spacing:.18em;color:#aebbd8}
+.board .row{padding:5px 0}
+.board .row.now{outline:2px solid var(--yellow);outline-offset:3px}
+.board .sub{color:#aebbd8;margin:20px 0 8px;padding-top:16px;border-top:2px solid #2b4580}
+.pl{display:inline-flex;gap:5px}
+.pl b{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font:800 17px/1 var(--sans);color:#52679a;border:2px solid #2b4580}
+.pl b.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
+.who{font:600 15px var(--sans);color:#fff}
+.st{font:700 14px/1 var(--mono);font-style:normal;letter-spacing:.12em;padding:8px 10px;display:inline-block;border:2px solid #2b4580;color:#c8d2ea}
+.st.boarding{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
+.st.tomorrow{border-style:dashed}
+.txt{font:400 13px var(--mono);font-style:normal;color:#c8d2ea}
+.arr{margin-top:22px;border-top:2px solid #2b4580;padding-top:16px}
+.arr ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 24px}
+.arr li{display:flex;align-items:center;gap:9px;font-size:15px}
+.arr li b{color:var(--yellow);font-weight:700}.arr li em{font:400 12px var(--mono);font-style:normal;color:#aebbd8;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#fff;padding:20px 24px 22px;color:var(--navy)}
+.stat b{display:block;font:700 44px/1.05 var(--mono)}
+.stat span{font-size:16px;color:#222}
+.stat.y{background:var(--yellow)}.stat.y span{color:var(--navy)}
+.stat.r{background:var(--red);color:#fff}.stat.r span{color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 34px;align-items:center;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend .seal{width:18px;height:18px;border-radius:50%;border:1.5px solid #555;display:inline-block}
+@media(max-width:700px){
+ .wrap{padding:0 10px}
+ .board{padding:18px 12px}
+ .board h2{font-size:24px;margin-bottom:14px}
+ .flap{gap:2px}.flap i{width:17px;height:28px;font-size:15px;line-height:28px}
+ .board .hd{display:none}
+ .board .row{grid-template-columns:93px 26px 1fr;gap:6px 8px;padding:9px 0;border-top:1px solid #2b4580}
+ .board .row .bul{width:26px;height:26px;font-size:10px;border-width:3px}
+ .board .row .pl,.board .row .who{grid-column:1/3}.board .row .rem{grid-column:3}
+ .pl b{width:26px;height:26px;font-size:14px}
+ .st{font-size:12px;padding:6px 8px}
+ .board .row.now{outline-offset:1px}
+ .arr ul{grid-template-columns:1fr 1fr;gap:10px 14px}.arr li{font-size:14px}.arr li em{display:none}
+ .stats{grid-template-columns:1fr 1fr}.stat{padding:14px 14px 16px}.stat b{font-size:30px}.stat span{font-size:13px}
+}
+
+body{background:#fff}
+header{border-bottom:3px solid #000}
+header .wrap{display:flex;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px}
+header h1{margin:0;font:800 24px/1 var(--sans)}header .eyebrow{color:#444;margin-top:5px;font-size:10.5px}
+.logo{width:46px;height:46px;font-size:12px;padding:5px}
+header .clk{margin-left:auto;font:700 30px/1 var(--mono);color:var(--navy)}
+header .clk small{font:400 13px var(--sans);color:#333;margin-right:12px}
+.hero{background:var(--navy);padding:0 0 44px}
+.hang{display:flex;justify-content:space-between;padding:0 180px;height:34px}
+.hang i{width:10px;background:#000}
+.rib{background:#fff;border:6px solid #000;--c:#9A2A25}
+.rib .top{display:grid;grid-template-columns:1fr auto;align-items:end;padding:30px 44px 26px}
+.rib .now{display:inline-block;background:var(--yellow);color:var(--navy);font:700 13px/1 var(--mono);letter-spacing:.16em;padding:8px 12px;margin-bottom:16px}
+.rib h2{margin:0;font:800 128px/.95 var(--sans);letter-spacing:-.02em;color:#000;display:flex;align-items:center;gap:28px}
+.rib h2 .bul{width:104px;height:104px;border-width:13px;font-size:46px}
+.rib .route{margin-top:16px;font:600 20px var(--sans);color:#222;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rib .route svg{color:var(--c)}
+.rib .cd{text-align:right}
+.rib .cd b{display:block;font:700 96px/.9 var(--mono);color:var(--navy)}
+.rib .cd span{font:700 12px var(--mono);letter-spacing:.16em;color:#444}
+.band{height:44px;background:var(--c);position:relative;display:flex;align-items:center;justify-content:center}
+.band::after{content:"";position:absolute;right:28px;top:11px;width:22px;height:22px;border-top:7px solid #fff;border-right:7px solid #fff;transform:rotate(45deg)}
+.band b{background:#fff;color:#000;font:800 15px/1 var(--mono);padding:6px 16px;letter-spacing:.1em}
+.pn{display:grid;grid-template-columns:1fr 1fr;padding:20px 44px 24px}
+.pn div{display:flex;gap:16px;align-items:center}
+.pn div:last-child{justify-content:flex-end;text-align:right}
+.pn b{display:block;font:800 40px/1 var(--sans)}
+.pn span{font:400 14px var(--mono);color:#444}
+.sec{margin:34px 0 14px;display:flex;align-items:baseline;gap:20px;flex-wrap:wrap}
+.sec h3{margin:0;font:800 28px/1 var(--sans)}
+.sec .legend{font-size:14px;margin-left:auto}
+.next{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.nx{border-top:12px solid var(--c);background:var(--grey);padding:14px 16px 14px}
+.nx .t{font:700 30px/1 var(--mono);color:var(--navy)}
+.nx .n{display:flex;align-items:center;gap:8px;font:800 19px var(--sans);margin:10px 0 8px}
+.nx .w{font-size:13px;color:#333}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
+.stack{display:grid;gap:8px}
+.pan{background:var(--grey)}
+.pan .ph{background:var(--c);color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.pan .ph b{font:800 19px/1 var(--sans);display:block}
+.pan .ph small{font:400 12px var(--mono);display:block;margin-top:3px}
+.pan .to{font:700 10.5px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:10px 14px 0;color:#333}
+.pan ul{list-style:none;margin:8px 0 0 28px;padding:6px 0 14px;border-left:8px solid var(--c)}
+.pan li{position:relative;padding:6px 14px 6px 18px;font:600 16px/1.25 var(--sans);display:flex;gap:4px;align-items:baseline}
+
+.pan li::before{content:"";position:absolute;left:0;top:13px;width:9px;height:6px;background:var(--c)}
+.pan li.ind{padding-left:30px}.pan li.ind::before{width:22px}
+.pan li.sealed::before{left:-12px;top:8px;width:16px;height:16px;border-radius:50%;border:1.5px solid #555;background:repeating-linear-gradient(135deg,#fff 0 3px,#8a8f98 3px 5px)}
+.pan li .nm{flex:1}.pan li .nm small{display:block;font:400 12px var(--sans);color:#444}
+.pan li .age{font:400 12px var(--mono);color:#444;margin-left:6px}
+.pan li .rb{margin-left:2px}
+.exits{display:grid;grid-template-columns:repeat(3,1fr) 1.1fr;gap:8px;margin-top:34px}
+.exit{color:#fff;padding:18px 20px;background:var(--pc)}
+.exit small{font:700 11px var(--mono);letter-spacing:.16em;color:var(--yellow)}
+.exit b{display:block;font:800 26px/1.15 var(--sans)}.exit span{font-size:13.5px}
+.maplink{background:var(--yellow);color:var(--navy);padding:18px 20px;display:flex;align-items:center;justify-content:space-between;font:800 26px/1.1 var(--sans);text-decoration:none}
+.maplink small{display:block;font:400 13.5px var(--sans);margin-top:4px}
+.stats{margin:8px 0 70px}.stat{background:var(--grey)}
+@media(max-width:700px){
+ header h1{font-size:19px}header .clk small{display:none}header .clk{font-size:22px}
+ .hang{padding:0 60px;height:18px}.hero{padding-bottom:16px}.hero .wrap{padding:0 8px}
+ .rib{border-width:4px}.rib .top{grid-template-columns:1fr;padding:16px 16px 14px;gap:12px}
+ .rib h2{font-size:52px;gap:12px}.rib h2 .bul{width:46px;height:46px;border-width:6px;font-size:20px}
+ .rib .route{font-size:15px;gap:6px}.rib .route svg{width:16px;height:16px}
+ .rib .cd{text-align:left;display:flex;align-items:baseline;gap:12px}.rib .cd b{font-size:46px}
+ .band{height:28px}.band::after{top:6px;width:14px;height:14px;border-width:5px;right:16px}.band b{font-size:12px;padding:4px 10px}
+ .pn{padding:12px 14px 14px}.pn b{font-size:22px}.pn span{font-size:10.5px;display:block}.pn div div{display:block}.pn div{gap:6px}.pn svg{width:20px;height:20px}
+ .sec{margin:22px 0 10px}.sec h3{font-size:22px}.sec .legend{margin-left:0;font-size:12.5px;gap:6px 14px}
+ .next{grid-template-columns:1fr 1fr}.nx .t{font-size:24px}
+ .cols{grid-template-columns:1fr}
+ .exits{grid-template-columns:1fr;margin-top:22px}
+}
+</style></head><body>
+<header><div class="wrap"><div class="logo">now</div><div><h1>Krung Thep Aphiwat</h1><div class="eyebrow">now.htunteza.com · data railway</div></div>
+<div class="clk"><small>Bangkok time</small>18:14:30</div></div></header>
+<div class="hero"><div class="wrap"><div class="hang"><i></i><i></i></div>
+<div class="rib"><div class="top"><div><span class="now">NOW BOARDING · PLATFORM 1 · HTUNTEZA.COM</span>
+<h2><span class="bul " style="--c:#9A2A25">L</span>Listening</h2>
+<div class="route">Koito <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg> now.py <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg> now.json <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg> htunteza.com <span class="mono" style="font-weight:400;font-size:15px;color:#444">· “Perfect – Ed Sheeran”</span></div></div>
+<div class="cd"><span>DEPARTS IN</span><b>0:39</b></div></div>
+<div class="band"><b>L · EVERY 5 MIN</b></div>
+<div class="pn"><div><svg viewBox="0 0 24 24" width="34" height="34"><path d="M21 12H5M12 5l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg><div><b>Feeds</b><span>previous · arrived 18:12</span></div></div><div><div><b>Aurora</b><span>next · due 18:15</span></div><svg viewBox="0 0 24 24" width="34" height="34"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></div></div>
+</div></div></div>
+<div class="wrap">
+<div class="sec"><h3>Following trains</h3></div>
+<div class="next"><div class="nx" style="--c:#0397BF"><div class="t">18:15</div><div class="n"><span class="bul sm" style="--c:#0397BF">A</span>Aurora</div><div class="w">for site · Glance</div></div><div class="nx" style="--c:#00205B"><div class="t">18:17</div><div class="n"><span class="bul sm" style="--c:#00205B">X1</span>OpenAlex</div><div class="w">for site · Glance · ink</div></div><div class="nx" style="--c:#9F7102"><div class="t">18:22</div><div class="n"><span class="bul sm" style="--c:#9F7102">F</span>Feeds</div><div class="w">for site · Glance · ink</div></div><div class="nx" style="--c:#BC5B02"><div class="t">18:47</div><div class="n"><span class="bul sm" style="--c:#BC5B02">X2</span>GitHub</div><div class="w">for site</div></div><div class="nx" style="--c:#1D4DA3"><div class="t">19:00</div><div class="n"><span class="bul sm" style="--c:#1D4DA3">H</span>Hourly</div><div class="w">for site</div></div><div class="nx" style="--c:#8E2B6B"><div class="t">07:20</div><div class="n"><span class="bul sm" style="--c:#8E2B6B">D</span>Holiday</div><div class="w">for site · tomorrow</div></div></div>
+<div class="sec"><h3>Calling at</h3><div class="legend"><span>Read by</span><span><span class="rb S" style="margin:0">S</span> htunteza.com</span><span><span class="rb G" style="margin:0">G</span> Glance</span><span><span class="rb I" style="margin:0">I</span> ink</span><span><i class="seal hatch"></i> sealed: name and age only</span></div></div>
+<div class="cols"><div class="pan" style="--c:#9F7102"><div class="ph"><span class="bul " style="--c:#9F7102">F</span><div><b>Feeds</b><small>every 10 min</small></div></div><div class="to">to Feeds Yard, then Central</div><ul><li class=""><span class="nm">Open-Meteo<small>30° rain</small></span><span class="rb S" title="htunteza.com">S</span><span class="rb I" title="ink">I</span><span class="age">34m</span></li><li class=""><span class="nm">MET Norway</span><span class="rb S" title="htunteza.com">S</span><span class="rb I" title="ink">I</span><span class="age">1m</span></li><li class=""><span class="nm">WAQI<small>AQI 88</small></span><span class="rb S" title="htunteza.com">S</span><span class="rb I" title="ink">I</span><span class="age">14m</span></li><li class=""><span class="nm">ER-API</span><span class="rb S" title="htunteza.com">S</span><span class="rb I" title="ink">I</span><span class="age">14m</span></li><li class=""><span class="nm">MLB</span><span class="rb S" title="htunteza.com">S</span><span class="rb I" title="ink">I</span><span class="age">4m</span></li><li class=""><span class="nm">Jolpica F1</span><span class="rb S" title="htunteza.com">S</span><span class="rb G" title="Glance">G</span><span class="age">59m</span></li><li class=""><span class="nm">arXiv · medRxiv · PubMed</span><span class="rb S" title="htunteza.com">S</span><span class="rb G" title="Glance">G</span><span class="age">2h</span></li><li class=""><span class="nm">Cloudflare</span><span class="rb S" title="htunteza.com">S</span><span class="rb G" title="Glance">G</span><span class="age">14m</span></li></ul></div><div class="pan" style="--c:#1D4DA3"><div class="ph"><span class="bul " style="--c:#1D4DA3">H</span><div><b>Hourly</b><small>every hour</small></div></div><div class="to">to Central</div><ul><li class=""><span class="nm">Simkl</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li><li class=""><span class="nm">Reading Jct</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li><li class="ind"><span class="nm">AniList</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li><li class="ind"><span class="nm">Calibre</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li><li class="ind"><span class="nm">Audiobookshelf</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li><li class=""><span class="nm">Unsplash</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li><li class=""><span class="nm">Koito</span><span class="rb S" title="htunteza.com">S</span><span class="age">14m</span></li></ul></div><div class="pan" style="--c:#767676"><div class="ph"><span class="bul " style="--c:#767676">J</span><div><b>Janet</b><small>sealed freight</small></div></div><div class="to">to Feeds Yard</div><ul><li class="sealed"><span class="nm">YNAB</span><span class="rb I" title="ink">I</span><span class="age">2m</span></li><li class="sealed"><span class="nm">Actual Jct</span><span class="rb I" title="ink">I</span><span class="age">2m</span></li><li class="sealed"><span class="nm">Usage dashboard</span><span class="rb G" title="Glance">G</span><span class="rb I" title="ink">I</span><span class="age">4m</span></li><li class="sealed"><span class="nm">Pocket ID</span><span class="rb G" title="Glance">G</span><span class="age">14m</span></li><li class="sealed"><span class="nm">Tailscale</span><span class="rb G" title="Glance">G</span><span class="age">14m</span></li><li class="sealed"><span class="nm">HostHatch</span><span class="rb G" title="Glance">G</span><span class="age">14m</span></li><li class="sealed"><span class="nm">cron_watch</span><span class="rb G" title="Glance">G</span><span class="rb I" title="ink">I</span><span class="age">14m</span></li><li class="sealed"><span class="nm">GoatCounter</span><span class="rb G" title="Glance">G</span><span class="age">14m</span></li><li class="sealed"><span class="nm">YouTube</span><span class="rb G" title="Glance">G</span><span class="age">9m</span></li><li class="sealed"><span class="nm">work.json</span><span class="rb S" title="htunteza.com">S</span><span class="age">2m</span></li></ul></div><div class="pan" style="--c:#000000"><div class="ph"><span class="bul " style="--c:#000000">W</span><div><b>fib line</b><small>sealed freight</small></div></div><div class="to">to fib depot</div><ul><li class="sealed"><span class="nm">Shelfmark</span><span class="age">14m</span></li><li class="sealed"><span class="nm">Calibre pull</span><span class="age">14m</span></li><li class="sealed"><span class="nm">Screening room</span><span class="age">14m</span></li><li class="sealed"><span class="nm">Reddit feed</span><span class="age">14m</span></li><li class="sealed"><span class="nm">Wiki report</span><span class="age">14m</span></li><li class="sealed"><span class="nm">Cloudflare config snapshot</span><span class="age">14m</span></li><li class="sealed"><span class="nm">AI usage meter</span><span class="age">14m</span></li></ul></div><div class="stack"><div class="pan" style="--c:#9A2A25"><div class="ph"><span class="bul " style="--c:#9A2A25">L</span><div><b>Listening</b><small>every 5 min</small></div></div><div class="to">to Central</div><ul><li class=""><span class="nm">Koito<small>Perfect – Ed Sheeran</small></span><span class="rb S" title="htunteza.com">S</span><span class="age">4m</span></li></ul></div><div class="pan" style="--c:#0397BF"><div class="ph"><span class="bul " style="--c:#0397BF">A</span><div><b>Aurora</b><small>every 15 min</small></div></div><div class="to">to Central</div><ul><li class=""><span class="nm">NOAA SWPC</span><span class="rb S" title="htunteza.com">S</span><span class="rb G" title="Glance">G</span><span class="age">14m</span></li></ul></div></div><div class="stack"><div class="pan" style="--c:#8E2B6B"><div class="ph"><span class="bul " style="--c:#8E2B6B">D</span><div><b>Holiday</b><small>daily</small></div></div><div class="to">to Central</div><ul><li class=""><span class="nm">Google Calendar<small>Constitution Day</small></span><span class="rb S" title="htunteza.com">S</span><span class="age">10h</span></li></ul></div><div class="pan" style="--c:#BC5B02"><div class="ph"><span class="bul " style="--c:#BC5B02">P</span><div><b>Loop</b><small>no timetable</small></div></div><div class="to">to Central</div><ul><li class=""><span class="nm">place.json</span><span class="rb S" title="htunteza.com">S</span><span class="age">2m</span></li></ul></div></div><div class="stack"><div class="pan" style="--c:#00205B"><div class="ph"><span class="bul " style="--c:#00205B">X1</span><div><b>OpenAlex</b><small>every 6 h</small></div></div><div class="to">to htunteza.com, Feeds Yard</div><ul><li class=""><span class="nm">OpenAlex</span><span class="rb S" title="htunteza.com">S</span><span class="rb G" title="Glance">G</span><span class="rb I" title="ink">I</span><span class="age">5h</span></li></ul></div><div class="pan" style="--c:#BC5B02"><div class="ph"><span class="bul " style="--c:#BC5B02">X2</span><div><b>GitHub</b><small>every 6 h</small></div></div><div class="to">to htunteza.com</div><ul><li class=""><span class="nm">GitHub</span><span class="rb S" title="htunteza.com">S</span><span class="age">5h</span></li></ul></div></div><div class="pan" style="--c:#BA0C2F"><div class="ph"><span class="bul " style="--c:#BA0C2F">Y</span><div><b>Yard sidings</b><small>data stays home</small></div></div><div class="to">to buffer stop</div><ul><li class="sealed"><span class="nm">Audiobook sorter</span><span class="age">14m</span></li><li class=""><span class="nm">Hardcover backfill</span><span class="age">14m</span></li><li class=""><span class="nm">IMDb import</span><span class="age">14m</span></li></ul></div></div>
+<div class="exits">
+<div class="exit" style="--pc:#BA0C2F"><small>EXIT 1</small><b>htunteza.com</b><span>reads now.json · 1,374 passengers today</span></div>
+<div class="exit" style="--pc:#00205B"><small>EXIT 2</small><b>Glance</b><span>reads the Feeds Yard directly</span></div>
+<div class="exit" style="--pc:#000"><small>EXIT 3</small><b>ink</b><span>e-ink tablet · reads the Feeds Yard</span></div>
+<a class="maplink" href="#"><div>Network map<small>The full diagram is on its own page.</small></div><svg viewBox="0 0 24 24" width="34" height="34"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a>
+</div>
+<div class="stats"><div class="stat y"><b>1,374</b><span>passengers today</span></div><div class="stat r"><b>4,854</b><span>fare dodgers (bots) turned away this week</span></div><div class="stat"><b>100%</b><span>trains on time, 7 days</span></div><div class="stat"><b>14/14</b><span>lines running</span></div></div>
+</div><div class="mock">Mock B · platform view</div></body></html>

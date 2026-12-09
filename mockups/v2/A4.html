@@ -1,0 +1,454 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock A4 · Departure hall</title><style>
+@font-face{font-family:"AHN";src:url(fonts/ahn.woff2) format("woff2");font-weight:400 800}
+@font-face{font-family:"AHM";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800}
+:root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--sans:"AHN",system-ui,sans-serif;--mono:"AHM",ui-monospace,monospace}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--grey);color:#000;font:400 16px/1.4 var(--sans)}
+a{color:inherit}
+.wrap{max-width:1328px;margin:0 auto;padding:0 24px}
+.mono{font-family:var(--mono)}
+.eyebrow{font:700 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase}
+.mock{position:fixed;right:0;bottom:0;background:#000;color:#fff;font:600 12px/1 var(--mono);padding:8px 12px;letter-spacing:.08em;z-index:9}
+.logo{width:60px;height:60px;background:var(--yellow);color:var(--navy);font:800 15px/1 var(--sans);display:flex;align-items:flex-end;padding:7px;position:relative;flex:none}
+.logo::after{content:"";position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.bul{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid var(--c);color:var(--navy);font:800 12px/1 var(--sans);flex:none}
+.bul.sm{width:24px;height:24px;border-width:3px;font-size:10px}
+.rb{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;font:700 11px/1 var(--mono);color:#fff;margin-left:3px;vertical-align:1px}
+.rb.S{background:var(--red)}.rb.G{background:var(--navy)}.rb.I{background:#000}
+.hatch{background:repeating-linear-gradient(135deg,#fff 0 4px,#b9bcc4 4px 6px)}
+.hatchd{background:repeating-linear-gradient(135deg,var(--cell) 0 4px,#3b4868 4px 6px)}
+/* split flap */
+.flap{display:inline-flex;gap:3px}
+.flap i{font:700 21px/36px var(--mono);font-style:normal;width:25px;height:36px;text-align:center;background:var(--cell);color:#fff;position:relative}
+.flap i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
+.flap.y i{color:var(--yellow)}
+.flap.seal i{background:repeating-linear-gradient(135deg,var(--cell) 0 4px,#3b4868 4px 6px);color:#c9cfdd}
+/* map */
+.map svg{display:block;width:100%;height:auto}
+.map .cap{font:700 12.5px var(--mono);letter-spacing:.08em}
+.map .lab{font:600 13.5px/18px var(--sans);white-space:nowrap}
+.map .lab .age{font:400 11.5px var(--mono);color:#555;margin-left:5px}
+.map .lab .note{font:400 12px var(--sans);color:#555;margin-left:6px}
+.map .lab.sealed{color:#444}
+.map .bt{font:800 12px var(--sans);fill:var(--navy)}
+.map.mini .lab{display:none}.map.mini .cap{font-size:17px}
+
+.board{background:var(--navy);color:#fff;padding:26px 28px 24px}
+.board h2{margin:0;font:800 30px/1 var(--sans);letter-spacing:.02em;color:var(--yellow);display:flex;align-items:center;gap:12px}
+.board .hd,.board .row{display:grid;grid-template-columns:140px 30px 280px 112px 1fr;gap:0 18px;align-items:center}
+.board .hd{margin:20px 0 8px;font:700 11px/1 var(--mono);letter-spacing:.18em;color:#aebbd8}
+.board .row{padding:5px 0}
+.board .row.now{outline:2px solid var(--yellow);outline-offset:3px}
+.board .sub{color:#aebbd8;margin:20px 0 8px;padding-top:16px;border-top:2px solid #2b4580}
+.pl{display:inline-flex;gap:5px}
+.pl b{width:32px;height:32px;display:flex;align-items:center;justify-content:center;font:800 17px/1 var(--sans);color:#52679a;border:2px solid #2b4580}
+.pl b.on{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
+.who{font:600 15px var(--sans);color:#fff}
+.st{font:700 14px/1 var(--mono);font-style:normal;letter-spacing:.12em;padding:8px 10px;display:inline-block;border:2px solid #2b4580;color:#c8d2ea}
+.st.boarding{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
+.st.tomorrow{border-style:dashed}
+.txt{font:400 13px var(--mono);font-style:normal;color:#c8d2ea}
+.arr{margin-top:22px;border-top:2px solid #2b4580;padding-top:16px}
+.arr ul{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 24px}
+.arr li{display:flex;align-items:center;gap:9px;font-size:15px}
+.arr li b{color:var(--yellow);font-weight:700}.arr li em{font:400 12px var(--mono);font-style:normal;color:#aebbd8;margin-left:auto}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:#fff;padding:20px 24px 22px;color:var(--navy)}
+.stat b{display:block;font:700 44px/1.05 var(--mono)}
+.stat span{font-size:16px;color:#222}
+.stat.y{background:var(--yellow)}.stat.y span{color:var(--navy)}
+.stat.r{background:var(--red);color:#fff}.stat.r span{color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 34px;align-items:center;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend .seal{width:18px;height:18px;border-radius:50%;border:1.5px solid #555;display:inline-block}
+@media(max-width:700px){
+ .wrap{padding:0 10px}
+ .board{padding:18px 12px}
+ .board h2{font-size:24px;margin-bottom:14px}
+ .flap{gap:2px}.flap i{width:17px;height:28px;font-size:15px;line-height:28px}
+ .board .hd{display:none}
+ .board .row{grid-template-columns:93px 26px 1fr;gap:6px 8px;padding:9px 0;border-top:1px solid #2b4580}
+ .board .row .bul{width:26px;height:26px;font-size:10px;border-width:3px}
+ .board .row .pl,.board .row .who{grid-column:1/3}.board .row .rem{grid-column:3}
+ .pl b{width:26px;height:26px;font-size:14px}
+ .st{font-size:12px;padding:6px 8px}
+ .board .row.now{outline-offset:1px}
+ .arr ul{grid-template-columns:1fr 1fr;gap:10px 14px}.arr li{font-size:14px}.arr li em{display:none}
+ .stats{grid-template-columns:1fr 1fr}.stat{padding:14px 14px 16px}.stat b{font-size:30px}.stat span{font-size:13px}
+}
+
+header{background:var(--navy);color:#fff}
+header .wrap{display:flex;align-items:center;gap:20px;padding-top:22px;padding-bottom:22px}
+header h1{margin:4px 0 0;font:800 44px/1 var(--sans)}
+header .eyebrow{color:#aebbd8}
+header .clk{margin-left:auto;display:flex;align-items:center;gap:20px;text-align:right}
+header .clk b{display:block;font:700 46px/1 var(--mono);letter-spacing:.04em}
+header .clk span{font-size:14px;color:#d5dcee}
+.sign{background:var(--yellow);color:var(--navy)}
+.sign .wrap{display:flex;align-items:center;gap:0;min-height:68px}
+.sign .it{display:flex;align-items:center;gap:12px;font:800 25px/1 var(--sans);padding:0 28px 0 0;margin-right:28px;border-right:3px solid var(--navy);height:40px}
+.sign .it:last-of-type{border:0}
+.sign .it small{font:400 14px var(--sans);display:block;margin-top:3px}
+.sign .pics{margin-left:auto;display:flex;gap:6px}
+.picto{width:40px;height:40px;background:var(--navy);display:inline-flex;align-items:center;justify-content:center}
+.sign.thin .wrap{min-height:56px}.sign.thin .it{font-size:21px}
+.hall{display:grid;grid-template-columns:1fr 400px;gap:8px;margin:24px 0 8px}
+.plats{display:grid;gap:8px;grid-template-rows:repeat(3,1fr)}
+.plat{background:#fff;display:grid;grid-template-columns:92px 1fr}
+.plat .num{background:var(--yellow);color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 76px/1 var(--sans)}
+.plat .num small{font:700 10px/1 var(--mono);letter-spacing:.16em;margin-bottom:6px}
+.plat .bd{padding:16px 18px 16px;border-top:8px solid var(--pc)}
+.plat h3{margin:0 0 2px;font:800 26px/1.1 var(--sans)}
+.plat p{margin:0;font-size:13.5px;color:#333}
+.plat dl{margin:14px 0 0}
+.plat dt{font:700 10.5px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#444;margin:12px 0 6px}
+.plat dd{margin:0;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font:700 17px var(--sans);color:var(--navy)}
+.plat dd .in{font:700 15px var(--mono);background:var(--navy);color:var(--yellow);padding:3px 7px;margin-left:auto}
+.plat dd .bul{width:26px;height:26px;font-size:10px;border-width:3px}
+.wall{display:grid;grid-template-columns:1fr 400px;gap:8px;margin:24px 0 60px}
+.poster{background:#fff;border:10px solid #000;padding:18px 20px 12px}
+.poster h3{margin:0 0 6px;font:800 22px/1 var(--sans);display:flex;justify-content:space-between;align-items:baseline}
+.poster h3 a{font:600 14px var(--sans)}
+.poster .legend{border-top:2px solid #000;padding-top:10px;margin-top:6px;font-size:13px}
+.freight{background:#fff;padding:20px 22px}
+.freight h3{margin:0 0 4px;font:800 22px/1.1 var(--sans)}
+.freight p{margin:0 0 14px;font-size:14px;color:#333}
+.freight ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.freight li{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;font:600 14.5px var(--sans);border:1px solid #9aa0ab}
+.freight li span:last-child{font:400 12px var(--mono);background:#fff;padding:1px 5px}
+.freight li span:first-child{background:#fff;padding:0 5px}
+@media(max-width:700px){
+ header .wrap{gap:12px;padding-top:14px;padding-bottom:14px}
+ header h1{font-size:23px}header .eyebrow{font-size:9px;letter-spacing:.1em}
+ .logo{width:46px;height:46px;font-size:12px;padding:5px}
+ header .clk{gap:0}header .clk div{display:none}header .clk .clock{width:62px;height:62px}
+ .sign .wrap{min-height:50px}.sign .it{font-size:17px;padding-right:12px;margin-right:12px;height:30px;gap:6px}
+ .sign .it svg{width:20px;height:20px}.sign .it.x,.sign .pics{display:none}
+ .hall,.wall{grid-template-columns:1fr;margin-top:10px}
+ .plats{grid-template-rows:none}
+ .plat{grid-template-columns:64px 1fr}.plat .num{font-size:52px}.plat h3{font-size:22px}
+ .poster{border-width:6px;padding:12px 10px}
+}
+
+header .clk{gap:14px;align-items:flex-end}
+header .clk .dg{text-align:right;padding-bottom:6px}
+header .clk b{font-size:24px}
+header .clk span{font-size:13px}
+header .clk .duck{width:46px;height:auto;display:block;margin-left:6px}
+header .clk .clock{display:block}
+.info{background:#000;color:#fff}
+.info .wrap{display:flex;align-items:center;gap:16px;min-height:50px}
+.info .tag{display:flex;align-items:center;gap:10px;font:700 12px/1 var(--mono);letter-spacing:.18em;color:var(--yellow)}
+.info .tag .picto{width:28px;height:28px;background:var(--yellow)}
+.info .tag .picto svg circle,.info .tag .picto svg rect{fill:#000}
+.info p{margin:0;font:600 17px/1.3 var(--mono);color:var(--yellow)}
+.info .n{margin-left:auto;font:400 12px var(--mono);color:#b9bcc4}
+.pl b{display:none}.pl b.on{display:flex}
+.pl .none{font:400 13px var(--mono);color:#7f90b8}
+.pt,.pn2,.ptiles,.strips{display:none}
+.wall{display:block}
+.poster{padding:20px 28px 14px}
+.poster h3{font-size:26px;margin-bottom:0}
+.poster h3 span{font:400 13px var(--mono);color:#444}
+.pan{background:#fff;--c:#000}
+.pan .ph{background:var(--c);color:#fff;padding:9px 12px;display:flex;align-items:center;gap:10px}
+.pan .ph b{font:800 17px/1 var(--sans)}.pan .ph small{font:400 12px var(--mono);margin-left:auto}
+.pan ul{list-style:none;margin:0 0 0 22px;padding:6px 0 8px;border-left:7px solid var(--c)}
+.pan li{position:relative;padding:4px 12px 4px 16px;font:600 15px/1.25 var(--sans);display:flex;gap:4px;align-items:baseline}
+.pan li::before{content:"";position:absolute;left:0;top:11px;width:8px;height:6px;background:var(--c)}
+.pan li.ind{padding-left:28px}.pan li.ind::before{width:20px}
+.pan li.sealed::before{left:-11px;top:6px;width:15px;height:15px;border-radius:50%;border:1.5px solid #555;background:repeating-linear-gradient(135deg,#fff 0 3px,#8a8f98 3px 5px)}
+.pan li .nm{flex:1}.pan li .age{font:400 12px var(--mono);color:#444;margin-left:6px}
+@media(max-width:700px){
+ header .clk{gap:8px;align-items:flex-end}header .clk .dg{display:none}
+ header .clk .duck{width:26px}header .clk .clock{width:64px;height:64px}
+ header h1{font-size:21px}
+ .info .wrap{gap:10px;min-height:0;padding-top:9px;padding-bottom:9px;align-items:flex-start}
+ .info .tag span.w,.info .n{display:none}.info p{font-size:13.5px}
+ .board .row{grid-template-columns:50px 24px 1fr auto auto;gap:0 7px;padding:8px 0;align-items:center}
+ .board .row .flap{display:none}.pt,.pn2{display:block}
+ .pt{font:700 15px/1 var(--mono);color:var(--yellow);white-space:nowrap}
+ .board .row.fr .pt{font-size:13px}
+ .pn2{font:700 16px/1.1 var(--sans);color:#fff}
+ .board .row.fr.sl .pn2,.board .row.fr.sl .pt{background:repeating-linear-gradient(135deg,var(--cell) 0 4px,#3b4868 4px 6px);padding:5px 3px;color:#dfe4f0}
+ .board .row.fr.sl .pn2{padding:4px 8px;justify-self:start;display:inline-block}
+ .board .row .bul{width:24px;height:24px;font-size:9px;border-width:3px}
+ .board .row .pl,.board .row .rem{grid-column:auto}
+ .pl{gap:2px}.pl b{width:17px;height:17px;font-size:11px;border:0}
+ .pl .none{display:none}
+ .st{font-size:10.5px;padding:5px 6px;letter-spacing:.08em}
+ .txt{font-size:11px}
+ .board .row.now{outline-offset:0;padding-left:4px;padding-right:4px;margin:0 -4px}
+ .board .sub{margin:12px 0 6px;border-top:0}
+ .plats{display:none}
+ .ptiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+ .ptile{background:#fff;border-top:6px solid var(--pc);padding:0 0 10px}
+ .ptile .n{background:var(--yellow);color:var(--navy);font:800 26px/1 var(--sans);padding:6px 10px;display:flex;align-items:baseline;gap:6px}
+ .ptile .n small{font:700 8.5px var(--mono);letter-spacing:.1em}
+ .ptile h3{margin:9px 10px 6px;font:800 15px/1.1 var(--sans)}
+ .ptile div.nx{margin:0 10px;font:700 12.5px var(--mono);color:var(--navy);display:flex;align-items:center;gap:5px}
+ .ptile .bul{width:22px;height:22px;font-size:9px;border-width:3px}
+ .ptile em{display:block;margin:5px 10px 0;font:400 11px/1.2 var(--sans);font-style:normal;color:#333}
+ .hall{gap:6px}.stats{gap:6px;margin-top:6px}
+ .poster{display:none}
+ .strips{display:grid;gap:6px;margin:10px 0 0}
+ .strips .rl{font-size:12.5px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:4px 2px}
+ .strips .rl i{width:15px;height:15px;border-radius:50%;border:1.5px solid #555;display:inline-block;vertical-align:-3px}
+ .full{display:flex;justify-content:space-between;align-items:center;background:var(--yellow);color:var(--navy);font:800 20px var(--sans);padding:14px 16px;text-decoration:none;margin-top:2px}
+ .wall{margin-bottom:50px}
+}
+
+.tg{display:inline-block;font:700 11px/16px var(--mono);color:#fff;padding:0 4px;margin-left:3px;vertical-align:1px;letter-spacing:.02em}
+.tg.S{background:var(--red)}.tg.G{background:var(--navy)}.tg.I{background:#000}
+.flap{gap:2px}.flap i{width:20px;font-size:19px}
+.board .hd,.board .row{grid-template-columns:108px 30px 328px 150px 1fr;gap:0 16px}
+.pl .none{font:400 12.5px var(--mono);color:#aebbd8}
+.plat h3 .tg{font-size:12px;line-height:18px;vertical-align:4px;margin-left:8px}
+.map .cap{font:700 13px var(--mono);letter-spacing:.06em}
+.map .lab{font:600 14px/20px var(--sans)}
+.map .lab .sb{font:400 12.5px var(--sans);color:#444;margin-left:6px}
+.map .lab .age{font:400 12px var(--mono);color:#444;margin-left:7px}
+.map .lab.sealed{color:#333}
+.legend3{display:flex;flex-wrap:wrap;gap:8px 30px;align-items:center;font-size:14px;border-top:2px solid #000;padding-top:12px;margin-top:6px}
+.legend3 span{display:inline-flex;align-items:center;gap:7px}
+.legend3 .seal{width:18px;height:18px;border-radius:50%;border:1.5px solid #555;display:inline-block}
+.legend3 .tg{margin:0}
+.pan .ph small{text-align:right}
+header .clk .duck{width:76px;margin-bottom:-4px}
+.poster{position:relative}
+.spot{position:absolute;right:48px;top:-60px;width:66px;height:auto}
+.full .spot{display:none}
+.pan li .sb{font:400 12.5px var(--sans);color:#444;margin-left:6px}
+@media(max-width:700px){
+ .board .row{grid-template-columns:46px 24px minmax(0,1fr) auto auto;gap:0 6px}
+ .pn2{font-size:15px}
+ .st{font-size:10px;padding:5px 5px;letter-spacing:.05em}
+ header .clk .duck{width:44px}
+ .rem{white-space:nowrap}
+ .full{position:relative}.full .spot{display:block;position:absolute;right:70px;top:-24px;width:50px}
+ .pl .none{display:block;font-size:10px;max-width:70px;line-height:1.2;text-align:right}
+ .txt{font-size:10.5px}
+ .ptile h3{font-size:13px;margin-bottom:2px;letter-spacing:-.01em}.ptile em{margin:0 10px 8px;font-size:11.5px}
+ .ptile .tg{margin:0 10px 8px;display:inline-block}
+ .strips .rl{gap:6px 10px}.strips .rl .tg{margin:0 3px 0 0}
+ .pan .ph b{font-size:16px}.pan .ph small{font-size:11px}
+}
+
+body{line-height:1.5;letter-spacing:.008em;font-variant-numeric:tabular-nums}
+.eyebrow,.board .hd,.plat4 .lb,.info .tag{font-size:11px;letter-spacing:.14em;word-spacing:.15em}
+header .eyebrow{letter-spacing:.16em}
+header h1{letter-spacing:.005em}
+.sign .it{letter-spacing:.01em;gap:14px}
+.info p{letter-spacing:.02em;word-spacing:.08em;font-size:16px}
+.hall{grid-template-columns:minmax(0,1fr) 400px;gap:24px;margin:24px 0}
+.board{padding:28px 28px 28px}
+.board h2{letter-spacing:.01em}
+.board .hd,.board .row{grid-template-columns:108px 30px 328px 98px minmax(0,1fr);gap:0 20px}
+.board .hd{margin:22px 0 10px}
+.board .row{padding:6px 0}
+.board .row.now{outline-offset:4px}
+.pl{gap:4px}
+.pl b,.pl b.on{display:flex;width:30px;height:30px;font-size:16px;border:0}
+.pl b{background:#0F1A33;color:#56678f}
+.pl b.on{background:var(--yellow);color:var(--navy)}
+.st{width:132px;text-align:center;padding:8px 0;font-size:13px;letter-spacing:.14em;word-spacing:.1em}
+.txt{font-size:13px;letter-spacing:.02em;white-space:nowrap}
+.board .sub{margin:22px 0 10px;padding-top:20px}
+.key{margin:14px 0 0;display:flex;gap:22px;align-items:center;font:400 13px/1.4 var(--sans);color:#c8d2ea;letter-spacing:.01em}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key b{width:18px;height:18px;display:inline-block;background:var(--yellow)}.key b.off{background:#0F1A33}
+.arr{margin-top:24px;padding-top:20px}
+.arr .tb{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:0 48px}
+.arr .ar{display:grid;grid-template-columns:52px 24px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:7px 0;border-bottom:1px solid #2b4580;font-size:15px}
+.arr .ar b{font:700 15px var(--mono);color:var(--yellow)}
+.arr .ar em{font:400 12px var(--mono);font-style:normal;color:#aebbd8;letter-spacing:.06em}
+.plats{gap:24px}
+.plat4{background:#fff;display:grid;grid-template-columns:92px minmax(0,1fr);border-top:8px solid var(--pc)}
+.plat4 .num{background:var(--yellow);color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 76px/1 var(--sans)}
+.plat4 .num small{font:700 10px/1 var(--mono);letter-spacing:.16em;margin-bottom:8px}
+.plat4 .bd{padding:22px 24px 24px;display:grid;align-content:start}
+.plat4 h3{margin:0;font:800 25px/1.2 var(--sans);letter-spacing:.005em;display:flex;align-items:center;gap:10px}
+.plat4 h3 .tg{margin:0;font-size:12px;line-height:19px;padding:0 6px}
+.plat4 p{margin:4px 0 0;font-size:14.5px;line-height:1.45;color:#333}
+.plat4 .lb{font:700 11px/1 var(--mono);text-transform:uppercase;color:#444;margin:20px 0 9px;display:flex;justify-content:space-between}
+.plat4 .nx{display:grid;grid-template-columns:26px minmax(0,1fr) 60px;gap:0 10px;align-items:center;font:700 16.5px/1.2 var(--sans);color:var(--navy)}
+.plat4 .nx .bul{width:26px;height:26px;font-size:10px;border-width:3px}
+.plat4 .nx .in{font:700 15px/1 var(--mono);background:var(--navy);color:var(--yellow);padding:6px 0;text-align:center}
+.plat4 .cl{display:flex;gap:4px;flex-wrap:wrap}
+.plat4 .cl .bul{width:24px;height:24px;font-size:9.5px;border-width:3px}
+.stats{gap:24px}
+.stat{padding:24px 24px 26px}
+.stat b{font-size:42px;line-height:1.1;letter-spacing:-.01em}
+.stat span{display:block;margin-top:6px;font-size:15.5px;line-height:1.4;white-space:nowrap}
+.wall{margin:24px 0 64px}
+.poster{padding:24px 14px 18px}
+.poster h3{padding:0 10px;font-size:26px;letter-spacing:.005em;align-items:baseline}
+.poster h3 span{font:400 14px var(--sans);color:#444;letter-spacing:.01em}
+.legend3{margin:10px 10px 0;gap:10px 36px;font-size:14.5px;letter-spacing:.01em;padding-top:14px}
+.legend3 span{gap:9px}
+.tg{letter-spacing:.04em;padding:0 5px;margin-left:0}
+.tgs{display:inline-flex;gap:5px}
+.map .cap4{font:700 12.5px var(--mono);letter-spacing:.1em}
+.map .note4{font:400 13px var(--sans);fill:#555;letter-spacing:.01em}
+.map .lab4{display:grid;gap:0 10px;align-items:center;height:24px;font:600 14.5px/24px var(--sans);letter-spacing:.008em;white-space:nowrap}
+.map .lab4 .nm{overflow:hidden}
+.map .lab4 .sb{font:400 13px var(--sans);color:#666;margin-left:9px}
+.map .lab4 .age{font:400 12.5px var(--mono);color:#333;text-align:right}
+.map .lab4.sealed .nm{color:#333}
+.spot{right:40px}
+header .clk{align-items:center;gap:18px}
+header .clk .duck{width:74px;margin:0}
+header .tm{text-align:right}
+header .tm .flap{gap:4px}
+header .tm .flap i{width:36px;height:54px;font:700 36px/54px var(--mono)}
+header .tm small{display:block;margin-top:8px;font-size:13.5px;color:#d5dcee;letter-spacing:.02em}
+.mob{display:none}
+@media(max-width:700px){
+ .desk{display:none}.mob{display:block;padding-bottom:64px}
+ header .wrap{padding:12px 12px;gap:10px}
+ header .eyebrow{display:none}
+ header h1{font-size:17px;line-height:1.15;margin:0;letter-spacing:.005em}
+ .logo{width:40px;height:40px;font-size:11px;padding:4px}.logo::after{right:5px;top:5px;width:7px;height:7px}
+ header .clk{gap:8px}header .clk .duck{width:36px}
+ header .tm .flap{gap:2px}header .tm .flap i{width:19px;height:30px;font:700 19px/30px var(--mono);display:block}
+ header .tm .flap{display:inline-flex}
+ header .tm small{display:none}
+ header .clk .tm{display:block}
+ .m-pad{padding:0 12px}
+ .m-status{background:var(--yellow);color:var(--navy);padding:14px 16px 15px}
+ .m-status b{display:block;font:800 26px/1.15 var(--sans);letter-spacing:.005em}
+ .m-status small{display:block;margin-top:5px;font-size:13px;line-height:1.4;letter-spacing:.01em}
+ .m-lb{font:700 11px/1 var(--mono);letter-spacing:.14em;word-spacing:.15em;text-transform:uppercase;color:#aebbd8}
+ .m-next{background:var(--navy);color:#fff;padding:18px 16px 18px}
+ .m-next .r1{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:12px}
+ .m-next .r1 .bul{width:40px;height:40px;font-size:16px;border-width:5px}
+ .m-next .r1 b{font:800 27px/1.1 var(--sans);letter-spacing:.005em}
+ .m-next .cd{font:700 36px/1 var(--mono);color:var(--yellow)}
+ .m-next .r2{display:flex;align-items:center;gap:12px;margin-top:14px}
+ .mt{font:700 15.5px/1 var(--mono);color:var(--yellow)}
+ .chip{font:700 11.5px/1 var(--mono);font-style:normal;letter-spacing:.14em;background:var(--yellow);color:var(--navy);padding:6px 8px}
+ .plb{margin-left:auto;font:700 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#aebbd8}
+ .mob .pl{gap:3px}.mob .pl b,.mob .pl b.on{width:19px;height:19px;font-size:11.5px}
+ .m-rows{background:var(--navy);color:#fff;padding:14px 16px 14px;border-top:2px solid #2b4580}
+ .m-rows .m-lb{margin-bottom:8px}
+ .m-row{display:grid;grid-template-columns:48px 24px minmax(0,1fr) auto 63px;gap:0 10px;align-items:center;height:44px;border-top:1px solid #2b4580}
+ .m-row.ar{grid-template-columns:48px 24px minmax(0,1fr) auto}
+ .m-row .mn{font:700 15.5px/1.2 var(--sans);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .m-row em{font:400 11.5px var(--mono);font-style:normal;color:#c8d2ea;white-space:nowrap}
+ .m-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:#c8d2ea}
+ .m-key span{display:inline-flex;align-items:center;gap:7px}
+ .m-key b{width:12px;height:12px;background:var(--yellow);display:inline-block}.m-key b.off{background:#0F1A33}
+ .m-info{background:#000;color:var(--yellow);font:600 13px/1 var(--mono);padding:13px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .m-info b{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;background:var(--yellow);color:#000;margin-right:10px;font-weight:800}
+ details summary{list-style:none;cursor:pointer}details summary::-webkit-details-marker{display:none}
+ .chev{width:9px;height:9px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0 2px}
+ details[open]>summary .chev{transform:rotate(-135deg);margin-top:4px}
+ .m-d{background:var(--navy);color:#fff;margin-top:8px}
+ .m-d summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:15px 16px}
+ .m-d summary b{font:800 17px/1.2 var(--sans)}
+ .m-d summary small,.m-line summary small{font:400 12px var(--mono);color:#c8d2ea;white-space:nowrap}
+ .m-rows.in{padding:0 16px 8px;border:0}
+ .m-h{margin:28px 0 12px;background:var(--yellow);color:var(--navy);font:800 20px/1 var(--sans);padding:14px 16px;display:flex;align-items:center;gap:10px;letter-spacing:.01em}
+ .mob .ptiles{display:grid}
+ .mob .stats{margin:0}
+ .m-leg{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;margin-bottom:12px;align-items:center}
+ .m-leg span{display:inline-flex;align-items:center;gap:7px}
+ .mk{width:9px;height:6px;background:var(--c,#444);display:inline-block;justify-self:center}
+ .mk.sl{width:15px;height:15px;border-radius:50%;border:1.5px solid #555;background:repeating-linear-gradient(135deg,#fff 0 3px,#8a8f98 3px 5px)}
+ .m-line{background:#fff;margin-top:6px;border-left:8px solid var(--c)}
+ .m-line summary{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 14px 12px 12px}
+ .m-line summary b{font:800 16.5px/1.2 var(--sans);letter-spacing:.005em}
+ .m-line summary small{color:#444}
+ .m-cap{padding:0 14px 8px 48px;font-size:13px;color:#444}
+ .m-st{display:grid;grid-template-columns:24px minmax(0,1fr) auto 30px;gap:0 12px;align-items:center;padding:8px 14px 8px 12px;border-top:1px solid #e3e3e3;font:600 15px/1.3 var(--sans)}
+ .m-st.ind .nm{padding-left:14px}
+ .m-st .sb{font:400 13px var(--sans);color:#555;margin-left:8px}
+ .m-st .age{font:400 12.5px var(--mono);color:#333;text-align:right}
+ .mob .full{margin-top:34px}
+ .wall{margin:0}
+ .wrap{padding:0 12px}
+ .hall{grid-template-columns:minmax(0,1fr);gap:16px;margin:16px 0}
+ .board{padding:20px 16px}
+ .board .row{grid-template-columns:44px 24px minmax(0,1fr) 55px 72px;gap:0 8px;padding:9px 0}
+ .pn2{font-size:15px;line-height:1.25;letter-spacing:.01em}
+ .pl{gap:2px}.pl b,.pl b.on{width:17px;height:17px;font-size:10.5px}
+ .st{width:72px;font-size:10px;padding:6px 0;letter-spacing:.08em;word-spacing:0}
+ .txt{font-size:10.5px;letter-spacing:0;white-space:normal;line-height:1.3;display:block}
+ .rem{white-space:normal}
+ .board .row.now{outline-offset:2px;margin:0;padding-left:0;padding-right:0}
+ .key{flex-wrap:wrap;gap:6px 16px;font-size:12px}
+ .arr .tb{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}
+ .ptiles{gap:8px}
+ .ptile{padding:0 0 14px}
+ .ptile .n{padding:8px 12px}
+ .ptile h3{margin:12px 12px 2px}.ptile em{margin:0 12px 10px;line-height:1.35}.ptile .tg{margin:0 12px 10px}.ptile div.nx{margin:0 12px}
+ .stats{gap:8px;margin-top:0}.stat{padding:16px}.stat b{font-size:30px}.stat span{font-size:13px;white-space:normal}
+ .strips{gap:8px;margin-top:16px}
+ .pan .ph{padding:11px 16px;gap:12px}
+ .pan ul{margin-left:26px;padding:8px 0 10px}
+ .pan li{display:grid;grid-template-columns:minmax(0,1fr) auto 30px;gap:0 10px;align-items:center;padding:5px 16px 5px 18px;line-height:1.3}
+ .pan li .nm{letter-spacing:.008em}
+ .pan li .sb{display:block;margin:0;font-size:12.5px;color:#555}
+ .pan li .age{margin:0;text-align:right}
+ .pan li::before{top:12px}.pan li.sealed::before{top:7px}
+ .full{padding:16px}
+ .wall{margin:0 0 56px}
+}
+</style></head><body>
+<header><div class="wrap"><div class="logo">now</div><div><div class="eyebrow">now.htunteza.com · data railway</div><h1>Krung Thep Aphiwat</h1></div>
+<div class="clk"><img class="duck" src="ducks/on-time.svg" alt="Status duck: on time" title="Status duck: on time"><div class="tm"><span class="flap y"><i>1</i><i>8</i><i>:</i><i>1</i><i>4</i></span><small>Bangkok time · board live</small></div></div></div></header>
+<div class="desk">
+<div class="sign"><div class="wrap"><div class="it"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 3v16M5 12l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg><div>Departures</div></div><div class="it"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg><div>Platforms 1–3</div></div>
+<div class="it x"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M12 3v16M5 12l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg><div>Network map</div></div><div class="pics"><span class="picto"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="3" width="14" height="14" rx="3" fill="#fff"/><rect x="7.5" y="5.5" width="9" height="5" fill="#00205B"/><circle cx="8.6" cy="13.8" r="1.3" fill="#00205B"/><circle cx="15.4" cy="13.8" r="1.3" fill="#00205B"/><path d="M7 21l2.5-4M17 21l-2.5-4" stroke="#fff" stroke-width="2"/></svg></span><span class="picto"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 18V7l6 4 4-5 6 4" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="4" cy="18" r="2.2" fill="#fff"/><circle cx="10" cy="11" r="2.2" fill="#fff"/><circle cx="20" cy="10" r="2.2" fill="#fff"/></svg></span><span class="picto"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="5" y="10" width="14" height="10" fill="#fff"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></svg></span><span class="picto"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="5.5" r="2.2" fill="#fff"/><rect x="10" y="9.5" width="4" height="11" fill="#fff"/></svg></span></div></div></div>
+<div class="info"><div class="wrap"><div class="tag"><span class="picto"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="5.5" r="2.2" fill="#fff"/><rect x="10" y="9.5" width="4" height="11" fill="#fff"/></svg></span><span class="w">INFORMATION</span></div><p>A sealed wagon has arrived. There is nothing to see here.</p><span class="n">message 1 of 1</span></div></div>
+<div class="wrap">
+<div class="hall">
+ <section class="board"><h2>Departures</h2>
+ <div class="hd"><span>TIME</span><span>LINE</span><span>TRAIN</span><span>PLATFORM</span><span>REMARKS</span></div>
+ <div class="row now"><span class="t"><span class="flap y"><i>1</i><i>8</i><i>:</i><i>1</i><i>5</i></span><b class="pt">18:15</b></span><span class="bul " style="--c:#9A2A25">L</span><span class="tr"><span class="flap "><i>N</i><i>O</i><i>W</i><i>&nbsp;</i><i>P</i><i>L</i><i>A</i><i>Y</i><i>I</i><i>N</i><i>G</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Now playing</b></span><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="st boarding">BOARDING</em></span></div><div class="row "><span class="t"><span class="flap y"><i>1</i><i>8</i><i>:</i><i>1</i><i>5</i></span><b class="pt">18:15</b></span><span class="bul " style="--c:#0397BF">A</span><span class="tr"><span class="flap "><i>N</i><i>O</i><i>R</i><i>T</i><i>H</i><i>E</i><i>R</i><i>N</i><i>&nbsp;</i><i>L</i><i>I</i><i>G</i><i>H</i><i>T</i><i>S</i></span><b class="pn2">Northern lights</b></span><span class="pl"><b class="on">1</b><b class="on">2</b><b class="">3</b></span><span class="rem"><em class="st ontime">ON TIME</em></span></div><div class="row "><span class="t"><span class="flap y"><i>1</i><i>8</i><i>:</i><i>1</i><i>7</i></span><b class="pt">18:17</b></span><span class="bul " style="--c:#00205B">X1</span><span class="tr"><span class="flap "><i>P</i><i>A</i><i>P</i><i>E</i><i>R</i><i>S</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Papers & citations</b></span><span class="pl"><b class="on">1</b><b class="on">2</b><b class="on">3</b></span><span class="rem"><em class="st ontime">ON TIME</em></span></div><div class="row "><span class="t"><span class="flap y"><i>1</i><i>8</i><i>:</i><i>2</i><i>2</i></span><b class="pt">18:22</b></span><span class="bul " style="--c:#9F7102">F</span><span class="tr"><span class="flap "><i>F</i><i>E</i><i>E</i><i>D</i><i>S</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Feeds</b></span><span class="pl"><b class="on">1</b><b class="on">2</b><b class="on">3</b></span><span class="rem"><em class="st ontime">ON TIME</em></span></div><div class="row "><span class="t"><span class="flap y"><i>1</i><i>8</i><i>:</i><i>4</i><i>7</i></span><b class="pt">18:47</b></span><span class="bul " style="--c:#BC5B02">X2</span><span class="tr"><span class="flap "><i>C</i><i>O</i><i>D</i><i>E</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Code</b></span><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="st ontime">ON TIME</em></span></div><div class="row "><span class="t"><span class="flap y"><i>1</i><i>9</i><i>:</i><i>0</i><i>0</i></span><b class="pt">19:00</b></span><span class="bul " style="--c:#1D4DA3">H</span><span class="tr"><span class="flap "><i>W</i><i>A</i><i>T</i><i>C</i><i>H</i><i>&nbsp;</i><i>&</i><i>&nbsp;</i><i>R</i><i>E</i><i>A</i><i>D</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Watching & reading</b></span><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="st ontime">ON TIME</em></span></div><div class="row "><span class="t"><span class="flap y"><i>0</i><i>7</i><i>:</i><i>2</i><i>0</i></span><b class="pt">07:20</b></span><span class="bul " style="--c:#8E2B6B">D</span><span class="tr"><span class="flap "><i>P</i><i>U</i><i>B</i><i>L</i><i>I</i><i>C</i><i>&nbsp;</i><i>H</i><i>O</i><i>L</i><i>I</i><i>D</i><i>A</i><i>Y</i><i>S</i></span><b class="pn2">Public holidays</b></span><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="st tomorrow">TOMORROW</em></span></div><div class="sub eyebrow">Other services · no fixed time</div><div class="row fr "><span class="t"><span class="flap y"><i>-</i><i>-</i><i>:</i><i>-</i><i>-</i></span><b class="pt">--:--</b></span><span class="bul " style="--c:#BC5B02">P</span><span class="tr"><span class="flap "><i>W</i><i>H</i><i>E</i><i>R</i><i>E</i><i>&nbsp;</i><i>I</i><i>&nbsp;</i><i>A</i><i>M</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Where I am</b></span><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="txt">updated 2m ago</em></span></div><div class="row fr sl"><span class="t"><span class="flap seal"><i>-</i><i>-</i><i>:</i><i>-</i><i>-</i></span><b class="pt">--:--</b></span><span class="bul " style="--c:#767676">J</span><span class="tr"><span class="flap seal"><i>P</i><i>R</i><i>I</i><i>V</i><i>A</i><i>T</i><i>E</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Private services</b></span><span class="pl"><b class="on">1</b><b class="on">2</b><b class="on">3</b></span><span class="rem"><em class="txt">sealed · 2m ago</em></span></div><div class="row fr sl"><span class="t"><span class="flap seal"><i>-</i><i>-</i><i>:</i><i>-</i><i>-</i></span><b class="pt">--:--</b></span><span class="bul " style="--c:#000000">W</span><span class="tr"><span class="flap seal"><i>L</i><i>A</i><i>P</i><i>T</i><i>O</i><i>P</i><i>&nbsp;</i><i>J</i><i>O</i><i>B</i><i>S</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i><i>&nbsp;</i></span><b class="pn2">Laptop jobs</b></span><span class="pl"><b class="">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="txt">sealed · 14m ago</em></span></div><div class="row fr "><span class="t"><span class="flap y"><i>-</i><i>-</i><i>:</i><i>-</i><i>-</i></span><b class="pt">--:--</b></span><span class="bul " style="--c:#BA0C2F">Y</span><span class="tr"><span class="flap "><i>H</i><i>O</i><i>M</i><i>E</i><i>-</i><i>O</i><i>N</i><i>L</i><i>Y</i><i>&nbsp;</i><i>J</i><i>O</i><i>B</i><i>S</i><i>&nbsp;</i></span><b class="pn2">Home-only jobs</b></span><span class="pl"><b class="">1</b><b class="">2</b><b class="">3</b></span><span class="rem"><em class="txt">ran 14m ago</em></span></div>
+ <div class="key"><span><b></b> light on: shown on that platform</span><span><b class="off"></b> light off: not shown there</span></div>
+ <div class="arr"><div class="eyebrow" style="color:var(--yellow)">Arrivals · last runs</div><div class="tb"><div class="ar"><b>18:12</b><span class="bul sm" style="--c:#9F7102">F</span><span>Feeds</span><em>arrived</em></div><div class="ar"><b>18:10</b><span class="bul sm" style="--c:#9A2A25">L</span><span>Now playing</span><em>arrived</em></div><div class="ar"><b>18:05</b><span class="bul sm" style="--c:#9A2A25">L</span><span>Now playing</span><em>arrived</em></div><div class="ar"><b>18:02</b><span class="bul sm" style="--c:#9F7102">F</span><span>Feeds</span><em>arrived</em></div><div class="ar"><b>18:00</b><span class="bul sm" style="--c:#9A2A25">L</span><span>Now playing</span><em>arrived</em></div><div class="ar"><b>18:00</b><span class="bul sm" style="--c:#0397BF">A</span><span>Northern lights</span><em>arrived</em></div></div></div>
+ </section>
+ <div class="plats">
+ <div class="plat4" style="--pc:#BA0C2F"><div class="num"><small>PLATFORM</small>1</div><div class="bd"><h3>htunteza.com<span class="tg S">web</span></h3><p>The public site. Reads now.json.</p><div class="lb"><span>Next train · 18:15</span><span>leaves in</span></div><div class="nx"><span class="bul " style="--c:#9A2A25">L</span><span>Now playing</span><span class="in">0:39</span></div><div class="lb"><span>Calling here</span></div><div class="cl"><span class="bul " style="--c:#9A2A25">L</span><span class="bul " style="--c:#0397BF">A</span><span class="bul " style="--c:#00205B">X1</span><span class="bul " style="--c:#9F7102">F</span><span class="bul " style="--c:#BC5B02">X2</span><span class="bul " style="--c:#1D4DA3">H</span><span class="bul " style="--c:#8E2B6B">D</span><span class="bul " style="--c:#BC5B02">P</span><span class="bul " style="--c:#767676">J</span></div></div></div>
+ <div class="plat4" style="--pc:#00205B"><div class="num"><small>PLATFORM</small>2</div><div class="bd"><h3>Glance<span class="tg G">dash</span></h3><p>Private dashboard. Reads the Feeds Yard.</p><div class="lb"><span>Next train · 18:15</span><span>leaves in</span></div><div class="nx"><span class="bul " style="--c:#0397BF">A</span><span>Northern lights</span><span class="in">0:32</span></div><div class="lb"><span>Calling here</span></div><div class="cl"><span class="bul " style="--c:#9F7102">F</span><span class="bul " style="--c:#0397BF">A</span><span class="bul " style="--c:#00205B">X1</span><span class="bul " style="--c:#767676">J</span></div></div></div>
+ <div class="plat4" style="--pc:#000"><div class="num"><small>PLATFORM</small>3</div><div class="bd"><h3>ink<span class="tg I">ink</span></h3><p>E-ink tablet. Reads the Feeds Yard.</p><div class="lb"><span>Next train · 18:17</span><span>leaves in</span></div><div class="nx"><span class="bul " style="--c:#00205B">X1</span><span>Papers & citations</span><span class="in">2:30</span></div><div class="lb"><span>Calling here</span></div><div class="cl"><span class="bul " style="--c:#9F7102">F</span><span class="bul " style="--c:#00205B">X1</span><span class="bul " style="--c:#767676">J</span></div></div></div>
+ </div>
+ <div class="ptiles"><div class="ptile" style="--pc:#BA0C2F"><div class="n">1<small>PLATFORM</small></div><h3>htunteza.com</h3><em>the public site</em><span class="tg S">web</span><div class="nx"><span class="bul " style="--c:#9A2A25">L</span>18:15</div></div><div class="ptile" style="--pc:#00205B"><div class="n">2<small>PLATFORM</small></div><h3>Glance</h3><em>private dashboard</em><span class="tg G">dash</span><div class="nx"><span class="bul " style="--c:#0397BF">A</span>18:15</div></div><div class="ptile" style="--pc:#000"><div class="n">3<small>PLATFORM</small></div><h3>ink</h3><em>e-ink tablet</em><span class="tg I">ink</span><div class="nx"><span class="bul " style="--c:#00205B">X1</span>18:17</div></div></div>
+</div>
+<div class="stats"><div class="stat y"><b>1,374</b><span>passengers today</span></div><div class="stat r"><b>4,854</b><span>bots turned away this week</span></div><div class="stat"><b>100%</b><span>trains on time, 7 days</span></div><div class="stat"><b>14/14</b><span>lines running</span></div></div>
+</div>
+<div class="sign thin" style="margin-top:24px"><div class="wrap"><div class="it"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v16M5 12l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg><div>Network map</div></div></div></div>
+<div class="wrap"><div class="wall">
+ <div class="poster"><img class="spot" src="ducks/train-spotter.svg" alt="Train-spotter duck"><h3>Network map <span>The small time after a name is the age of the last run.</span></h3><div class="map"><svg viewBox="0 0 1240 912" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Network map"><defs><pattern id="hx" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#fff"/><rect width="2" height="5" fill="#8a8f98"/></pattern></defs><polyline points="285,840 285,545 430,400" fill="none" stroke="#767676" stroke-width="10" stroke-linejoin="round"/><polyline points="750,470 750,522" fill="none" stroke="#767676" stroke-width="10" stroke-linejoin="round"/><polyline points="50,520 50,662" fill="none" stroke="#BA0C2F" stroke-width="10" stroke-linejoin="round"/><polyline points="925,858 925,606" fill="none" stroke="#000000" stroke-width="10" stroke-linejoin="round"/><polyline points="580,846 580,560 670,470" fill="none" stroke="#1D4DA3" stroke-width="10" stroke-linejoin="round"/><polyline points="1010,440 800,440" fill="none" stroke="#8E2B6B" stroke-width="10" stroke-linejoin="round"/><polyline points="440,70 440,110 630,300" fill="none" stroke="#0397BF" stroke-width="10" stroke-linejoin="round"/><polyline points="810,180 980,180 1080,280" fill="none" stroke="#BC5B02" stroke-width="10" stroke-linejoin="round"/><polyline points="975,80 1140,80 1160,100 1160,250" fill="none" stroke="#00205B" stroke-width="10" stroke-linejoin="round"/><polyline points="785,40 785,300" fill="none" stroke="#9A2A25" stroke-width="10" stroke-linejoin="round"/><polyline points="800,350 1080,350" fill="none" stroke="#FFDC00" stroke-width="10" stroke-linejoin="round"/><polyline points="50,50 50,330 120,400 620,400" fill="none" stroke="#9F7102" stroke-width="10" stroke-linejoin="round"/><rect x="36" y="660" width="28" height="6" fill="#000"/><text x="70" y="668" class="note4">buffer stop · data stays home</text><rect x="55" y="86.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="78" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Open-Meteo<span class="sb">weather</span></span><span class="age">34m</span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span></div></foreignObject><rect x="55" y="116.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="108" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">MET Norway<span class="sb">Trondheim weather</span></span><span class="age">1m</span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span></div></foreignObject><rect x="55" y="146.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="138" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">WAQI<span class="sb">air quality</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span></div></foreignObject><rect x="55" y="176.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="168" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">ER-API<span class="sb">krone rate</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span></div></foreignObject><rect x="55" y="206.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="198" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">MLB<span class="sb">baseball</span></span><span class="age">4m</span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span></div></foreignObject><rect x="55" y="236.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="228" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Jolpica F1<span class="sb">F1</span></span><span class="age">59m</span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span></div></foreignObject><rect x="55" y="266.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="258" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">arXiv · medRxiv · PubMed<span class="sb">papers</span></span><span class="age">2h</span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span></div></foreignObject><rect x="55" y="296.5" width="9" height="7" fill="#9F7102"/><foreignObject x="72" y="288" width="359" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Cloudflare<span class="sb">bots blocked</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span></div></foreignObject><circle cx="285" cy="560" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="548" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">YouTube</span><span class="age">9m</span><span class="tgs"><span class="tg G">dash</span></span></div></foreignObject><circle cx="285" cy="590" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="578" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">GoatCounter</span><span class="age">14m</span><span class="tgs"><span class="tg G">dash</span></span></div></foreignObject><circle cx="285" cy="620" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="608" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">cron_watch</span><span class="age">14m</span><span class="tgs"><span class="tg G">dash</span><span class="tg I">ink</span></span></div></foreignObject><circle cx="285" cy="650" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="638" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">HostHatch</span><span class="age">14m</span><span class="tgs"><span class="tg G">dash</span></span></div></foreignObject><circle cx="285" cy="680" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="668" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Tailscale</span><span class="age">14m</span><span class="tgs"><span class="tg G">dash</span></span></div></foreignObject><circle cx="285" cy="710" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="698" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Pocket ID</span><span class="age">14m</span><span class="tgs"><span class="tg G">dash</span></span></div></foreignObject><circle cx="285" cy="740" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="728" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Usage dashboard</span><span class="age">4m</span><span class="tgs"><span class="tg G">dash</span><span class="tg I">ink</span></span></div></foreignObject><circle cx="285" cy="770" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="758" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">Actual Jct</span><span class="age">2m</span><span class="tgs"><span class="tg I">ink</span></span></div></foreignObject><circle cx="285" cy="800" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="307" y="788" width="250" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">YNAB</span><span class="age">2m</span><span class="tgs"><span class="tg I">ink</span></span></div></foreignObject><circle cx="50" cy="558" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="72" y="546" width="190" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Audiobook sorter</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><rect x="55" y="584.5" width="9" height="7" fill="#BA0C2F"/><foreignObject x="72" y="576" width="190" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Hardcover backfill</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><rect x="55" y="614.5" width="9" height="7" fill="#BA0C2F"/><foreignObject x="72" y="606" width="190" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">IMDb import</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><rect x="585" y="618.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="602" y="610" width="295" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Simkl<span class="sb">watching</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="585" y="648.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="602" y="640" width="295" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Reading Jct</span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="585" y="678.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="618" y="670" width="279" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">AniList<span class="sb">manga</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="585" y="708.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="618" y="700" width="279" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Calibre<span class="sb">books</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="585" y="738.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="618" y="730" width="279" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Audiobookshelf<span class="sb">audiobooks</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="585" y="768.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="602" y="760" width="295" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Unsplash<span class="sb">photos</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="585" y="798.5" width="9" height="7" fill="#1D4DA3"/><foreignObject x="602" y="790" width="295" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Koito<span class="sb">top artists</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><circle cx="925" cy="640" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="628" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Shelfmark</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><circle cx="925" cy="670" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="658" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Calibre pull</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><circle cx="925" cy="700" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="688" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Screening room</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><circle cx="925" cy="730" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="718" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Reddit feed</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><circle cx="925" cy="760" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="748" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Wiki report</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><circle cx="925" cy="790" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="778" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">Cloudflare config snapshot</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><circle cx="925" cy="820" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="947" y="808" width="252" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 0px"><span class="nm">AI usage meter</span><span class="age">14m</span><span class="tgs"></span></div></foreignObject><rect x="790" y="236.5" width="9" height="7" fill="#9A2A25"/><foreignObject x="807" y="228" width="196" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Koito<span class="sb">last song</span></span><span class="age">4m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="445" y="94.5" width="9" height="7" fill="#0397BF"/><foreignObject x="462" y="86" width="314" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 76px"><span class="nm">NOAA SWPC<span class="sb">space weather</span></span><span class="age">14m</span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span></div></foreignObject><circle cx="750" cy="522" r="8" fill="url(#hx)" stroke="#555" stroke-width="1.5"/><foreignObject x="772" y="510" width="156" height="24"><div class="lab4 sealed" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">work.json</span><span class="age">2m</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="1006.5" y="85" width="7" height="9" fill="#00205B"/><foreignObject x="915" y="98" width="236" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 112px"><span class="nm">OpenAlex</span><span class="age">5h</span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span><span class="tg I">ink</span></span></div></foreignObject><rect x="886.5" y="185" width="7" height="9" fill="#BC5B02"/><foreignObject x="852" y="198" width="138" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">GitHub</span><span class="age">5h</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><rect x="896.5" y="445" width="7" height="9" fill="#8E2B6B"/><foreignObject x="806" y="458" width="266" height="24"><div class="lab4" style="grid-template-columns:minmax(0,1fr) 34px 32px"><span class="nm">Google Calendar<span class="sb">holidays</span></span><span class="age">10h</span><span class="tgs"><span class="tg S">web</span></span></div></foreignObject><circle cx="430" cy="400" r="10" fill="#fff" stroke="#000" stroke-width="3.5"/><text x="440" y="362" text-anchor="middle" style="font:700 15px var(--sans);letter-spacing:.01em">Feeds Yard <tspan style="font:400 13px var(--sans)" fill="#555" dx="6">shared data folder</tspan></text><text x="440" y="381" text-anchor="middle" class="note4">dash and ink read straight from here</text><rect x="620" y="300" width="180" height="170" rx="10" fill="#00205B"/><text x="710" y="334" text-anchor="middle" style="font:700 12.5px var(--mono);letter-spacing:.14em;word-spacing:.1em" fill="#FFDC00">CENTRAL STATION</text><text x="710" y="355" text-anchor="middle" style="font:400 12.5px var(--mono)" fill="#fff">now.py</text><text x="710" y="412" text-anchor="middle" style="font:700 44px var(--mono)" fill="#FFDC00">0:39</text><text x="710" y="444" text-anchor="middle" style="font:400 13px var(--sans);letter-spacing:.01em" fill="#fff">next train: Now playing</text><rect x="800" y="266" width="96" height="24" fill="#FFDC00"/><text x="848" y="282.5" text-anchor="middle" style="font:700 12px var(--mono);letter-spacing:.14em" fill="#00205B">BOARDING</text><rect x="1080" y="250" width="150" height="140" rx="10" fill="#BA0C2F"/><text x="1155" y="280" text-anchor="middle" style="font:700 11.5px var(--mono);letter-spacing:.14em;word-spacing:.1em" fill="#fff">PLATFORM 1</text><text x="1155" y="312" text-anchor="middle" style="font:800 20px var(--sans);letter-spacing:.01em" fill="#fff">htunteza.com</text><text x="1155" y="336" text-anchor="middle" style="font:400 13px var(--sans);letter-spacing:.01em" fill="#fff">the public site</text><text x="1155" y="368" text-anchor="middle" style="font:700 12px var(--mono)" fill="#fff">1,374 visits today</text><rect x="1080" y="420" width="150" height="82" rx="10" fill="#00205B"/><text x="1155" y="444" text-anchor="middle" style="font:700 11.5px var(--mono);letter-spacing:.14em;word-spacing:.1em" fill="#FFDC00">PLATFORM 2</text><text x="1155" y="469" text-anchor="middle" style="font:800 20px var(--sans);letter-spacing:.01em" fill="#fff">Glance</text><text x="1155" y="488" text-anchor="middle" style="font:400 13px var(--sans);letter-spacing:.01em" fill="#fff">private dashboard</text><rect x="1080" y="518" width="150" height="82" rx="10" fill="#000"/><text x="1155" y="542" text-anchor="middle" style="font:700 11.5px var(--mono);letter-spacing:.14em;word-spacing:.1em" fill="#FFDC00">PLATFORM 3</text><text x="1155" y="567" text-anchor="middle" style="font:800 20px var(--sans);letter-spacing:.01em" fill="#fff">ink</text><text x="1155" y="586" text-anchor="middle" style="font:400 13px var(--sans);letter-spacing:.01em" fill="#fff">e-ink tablet</text><rect x="845" y="560" width="160" height="46" rx="8" fill="#fff" stroke="#000" stroke-width="3.5"/><text x="925" y="589" text-anchor="middle" style="font:800 17px var(--sans)">fib <tspan style="font:400 13px var(--sans)" fill="#555" dx="6">the laptop · open</tspan></text><circle cx="50" cy="50" r="15" fill="#fff" stroke="#9F7102" stroke-width="4.5"/><text x="50" y="54.5" text-anchor="middle" class="bt">F</text><text x="76" y="55" text-anchor="start" class="cap4" fill="#9F7102">FEEDS · weather, air, sport, news</text><circle cx="785" cy="40" r="15" fill="#fff" stroke="#9A2A25" stroke-width="4.5"/><text x="785" y="44.5" text-anchor="middle" class="bt">L</text><text x="811" y="45" text-anchor="start" class="cap4" fill="#9A2A25">NOW PLAYING · 5 min</text><circle cx="440" cy="70" r="15" fill="#fff" stroke="#0397BF" stroke-width="4.5"/><text x="440" y="74.5" text-anchor="middle" class="bt">A</text><text x="466" y="75" text-anchor="start" class="cap4" fill="#0397BF">NORTHERN LIGHTS · 15 min</text><circle cx="50" cy="520" r="15" fill="#fff" stroke="#BA0C2F" stroke-width="4.5"/><text x="50" y="524.5" text-anchor="middle" class="bt">Y</text><text x="76" y="525" text-anchor="start" class="cap4" fill="#BA0C2F">HOME-ONLY JOBS</text><circle cx="285" cy="842" r="15" fill="#fff" stroke="#767676" stroke-width="4.5"/><text x="285" y="846.5" text-anchor="middle" class="bt">J</text><text x="311" y="870" text-anchor="start" class="cap4" fill="#767676">PRIVATE SERVICES · sealed</text><circle cx="580" cy="848" r="15" fill="#fff" stroke="#1D4DA3" stroke-width="4.5"/><text x="580" y="852.5" text-anchor="middle" class="bt">H</text><text x="606" y="876" text-anchor="start" class="cap4" fill="#1D4DA3">WATCHING &amp; READING · hourly</text><circle cx="925" cy="860" r="15" fill="#fff" stroke="#000000" stroke-width="4.5"/><text x="925" y="864.5" text-anchor="middle" class="bt">W</text><text x="951" y="865" text-anchor="start" class="cap4" fill="#000000">LAPTOP JOBS · sealed</text><circle cx="1010" cy="440" r="15" fill="#fff" stroke="#8E2B6B" stroke-width="4.5"/><text x="1010" y="444.5" text-anchor="middle" class="bt">D</text><text x="986" y="422" text-anchor="end" class="cap4" fill="#8E2B6B">PUBLIC HOLIDAYS</text><circle cx="975" cy="80" r="15" fill="#fff" stroke="#00205B" stroke-width="4.5"/><text x="975" y="84.5" text-anchor="middle" class="bt">X1</text><text x="1000" y="60" text-anchor="start" class="cap4" fill="#00205B">PAPERS &amp; CITATIONS · 6 h</text><circle cx="810" cy="180" r="15" fill="#fff" stroke="#BC5B02" stroke-width="4.5"/><text x="810" y="184.5" text-anchor="middle" class="bt">X2</text><text x="836" y="162" text-anchor="start" class="cap4" fill="#BC5B02">CODE · 6 h</text><circle cx="840" cy="350" r="15" fill="#fff" stroke="#FFDC00" stroke-width="4.5"/><text x="840" y="354.5" text-anchor="middle" class="bt">S</text><text x="866" y="332" text-anchor="start" class="cap4" fill="#00205B">NOW.JSON → SITE</text><text x="866" y="376" class="note4">now.json · 23.4 KB · 2m old</text></svg></div><div class="legend3"><span><svg width="26" height="18"><rect y="6" width="26" height="6" fill="#1D4DA3"/><rect x="10" y="12" width="6" height="6" fill="#1D4DA3"/></svg> stop</span><span><svg width="22" height="22"><circle cx="11" cy="11" r="8" fill="#fff" stroke="#000" stroke-width="3"/></svg> interchange</span><span><i class="seal hatch"></i> sealed: name and time only</span><span>read by</span><span><span class="tg S">web</span> htunteza.com</span><span><span class="tg G">dash</span> Glance</span><span><span class="tg I">ink</span> e-ink tablet</span></div></div>
+ <div class="strips"></div>
+</div></div>
+</div>
+
+<div class="mob">
+<div class="m-status"><b>All 14 lines running</b><small>100% on time for 7 days · Bangkok time · board live</small></div>
+<section class="m-next"><div class="m-lb">Next departure</div>
+ <div class="r1"><span class="bul " style="--c:#9A2A25">L</span><b>Now playing</b><span class="cd">0:39</span></div>
+ <div class="r2"><b class="mt">18:15</b><em class="chip">BOARDING</em><span class="plb">platform</span><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span></div>
+</section>
+<section class="m-rows"><div class="m-lb">Then</div>
+ <div class="m-row"><b class="mt">18:15</b><span class="bul sm" style="--c:#0397BF">A</span><span class="mn">Northern lights</span><em></em><span class="pl"><b class="on">1</b><b class="on">2</b><b class="">3</b></span></div><div class="m-row"><b class="mt">18:17</b><span class="bul sm" style="--c:#00205B">X1</span><span class="mn">Papers & citations</span><em></em><span class="pl"><b class="on">1</b><b class="on">2</b><b class="on">3</b></span></div><div class="m-row"><b class="mt">18:22</b><span class="bul sm" style="--c:#9F7102">F</span><span class="mn">Feeds</span><em></em><span class="pl"><b class="on">1</b><b class="on">2</b><b class="on">3</b></span></div><div class="m-row"><b class="mt">18:47</b><span class="bul sm" style="--c:#BC5B02">X2</span><span class="mn">Code</span><em></em><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span></div><div class="m-row"><b class="mt">19:00</b><span class="bul sm" style="--c:#1D4DA3">H</span><span class="mn">Watching & reading</span><em></em><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span></div><div class="m-row"><b class="mt">07:20</b><span class="bul sm" style="--c:#8E2B6B">D</span><span class="mn">Public holidays</span><em>tomorrow</em><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span></div>
+ <div class="m-key"><span><b></b> lamp on: shown on that platform</span><span><b class="off"></b> off: not shown there</span></div>
+</section>
+<div class="m-info"><b>i</b>A sealed wagon has arrived. There is nothing to see here.</div>
+<div class="m-pad">
+<details class="m-d" data-k="oth"><summary><b>Other services</b><small>4 · no fixed time</small><i class="chev"></i></summary>
+ <div class="m-rows in"><div class="m-row"><b class="mt">--:--</b><span class="bul sm" style="--c:#BC5B02">P</span><span class="mn">Where I am</span><em>2m ago</em><span class="pl"><b class="on">1</b><b class="">2</b><b class="">3</b></span></div><div class="m-row"><b class="mt">--:--</b><span class="bul sm" style="--c:#767676">J</span><span class="mn">Private services</span><em>sealed · 2m</em><span class="pl"><b class="on">1</b><b class="on">2</b><b class="on">3</b></span></div><div class="m-row"><b class="mt">--:--</b><span class="bul sm" style="--c:#000000">W</span><span class="mn">Laptop jobs</span><em>sealed · 14m</em><span class="pl"><b class="">1</b><b class="">2</b><b class="">3</b></span></div><div class="m-row"><b class="mt">--:--</b><span class="bul sm" style="--c:#BA0C2F">Y</span><span class="mn">Home-only jobs</span><em>14m ago</em><span class="pl"><b class="">1</b><b class="">2</b><b class="">3</b></span></div></div></details>
+<details class="m-d" data-k="arr"><summary><b>Arrivals</b><small>last 18:12 · Feeds</small><i class="chev"></i></summary>
+ <div class="m-rows in"><div class="m-row ar"><b class="mt">18:12</b><span class="bul sm" style="--c:#9F7102">F</span><span class="mn">Feeds</span><em>arrived</em></div><div class="m-row ar"><b class="mt">18:10</b><span class="bul sm" style="--c:#9A2A25">L</span><span class="mn">Now playing</span><em>arrived</em></div><div class="m-row ar"><b class="mt">18:05</b><span class="bul sm" style="--c:#9A2A25">L</span><span class="mn">Now playing</span><em>arrived</em></div><div class="m-row ar"><b class="mt">18:02</b><span class="bul sm" style="--c:#9F7102">F</span><span class="mn">Feeds</span><em>arrived</em></div><div class="m-row ar"><b class="mt">18:00</b><span class="bul sm" style="--c:#9A2A25">L</span><span class="mn">Now playing</span><em>arrived</em></div><div class="m-row ar"><b class="mt">18:00</b><span class="bul sm" style="--c:#0397BF">A</span><span class="mn">Northern lights</span><em>arrived</em></div></div></details>
+</div>
+<h2 class="m-h"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Platforms 1–3</h2>
+<div class="m-pad"><div class="ptiles"><div class="ptile" style="--pc:#BA0C2F"><div class="n">1<small>PLATFORM</small></div><h3>htunteza.com</h3><em>the public site</em><span class="tg S">web</span><div class="nx"><span class="bul " style="--c:#9A2A25">L</span>18:15</div></div><div class="ptile" style="--pc:#00205B"><div class="n">2<small>PLATFORM</small></div><h3>Glance</h3><em>private dashboard</em><span class="tg G">dash</span><div class="nx"><span class="bul " style="--c:#0397BF">A</span>18:15</div></div><div class="ptile" style="--pc:#000"><div class="n">3<small>PLATFORM</small></div><h3>ink</h3><em>e-ink tablet</em><span class="tg I">ink</span><div class="nx"><span class="bul " style="--c:#00205B">X1</span>18:17</div></div></div></div>
+<h2 class="m-h"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v16M5 12l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Today</h2>
+<div class="m-pad"><div class="stats"><div class="stat y"><b>1,374</b><span>passengers today</span></div><div class="stat r"><b>4,854</b><span>bots turned away</span></div>
+<div class="stat"><b>100%</b><span>on time, 7 days</span></div><div class="stat"><b>14/14</b><span>lines running</span></div></div></div>
+<h2 class="m-h"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v16M5 12l7 8 7-8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Lines and stations</h2>
+<div class="m-pad"><div class="m-leg"><span><span class="tg S">web</span> htunteza.com</span><span><span class="tg G">dash</span> Glance</span><span><span class="tg I">ink</span> e-ink tablet</span><span><i class="mk sl"></i> sealed: name and time only</span></div>
+<details class="m-line" data-k="F" style="--c:#9F7102"><summary><span class="bul sm" style="--c:#9F7102">F</span><b>Feeds</b><small>8 stops · oldest 2h</small><i class="chev"></i></summary><div class="m-cap">weather, air, sport, news</div><div class="m-st"><i class="mk"></i><span class="nm">Open-Meteo<span class="sb">weather</span></span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span><span class="age">34m</span></div><div class="m-st"><i class="mk"></i><span class="nm">MET Norway<span class="sb">Trondheim weather</span></span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span><span class="age">1m</span></div><div class="m-st"><i class="mk"></i><span class="nm">WAQI<span class="sb">air quality</span></span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">ER-API<span class="sb">krone rate</span></span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">MLB<span class="sb">baseball</span></span><span class="tgs"><span class="tg S">web</span><span class="tg I">ink</span></span><span class="age">4m</span></div><div class="m-st"><i class="mk"></i><span class="nm">Jolpica F1<span class="sb">F1</span></span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span><span class="age">59m</span></div><div class="m-st"><i class="mk"></i><span class="nm">arXiv · medRxiv · PubMed<span class="sb">papers</span></span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span><span class="age">2h</span></div><div class="m-st"><i class="mk"></i><span class="nm">Cloudflare<span class="sb">bots blocked</span></span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span><span class="age">14m</span></div></details><details class="m-line" data-k="L" style="--c:#9A2A25"><summary><span class="bul sm" style="--c:#9A2A25">L</span><b>Now playing</b><small>1 stop · 4m</small><i class="chev"></i></summary><div class="m-cap">every 5 min</div><div class="m-st"><i class="mk"></i><span class="nm">Koito<span class="sb">last song</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">4m</span></div></details><details class="m-line" data-k="H" style="--c:#1D4DA3"><summary><span class="bul sm" style="--c:#1D4DA3">H</span><b>Watching & reading</b><small>7 stops · 14m</small><i class="chev"></i></summary><div class="m-cap">every hour</div><div class="m-st"><i class="mk"></i><span class="nm">Simkl<span class="sb">watching</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">Reading Jct</span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div><div class="m-st ind"><i class="mk"></i><span class="nm">AniList<span class="sb">manga</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div><div class="m-st ind"><i class="mk"></i><span class="nm">Calibre<span class="sb">books</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div><div class="m-st ind"><i class="mk"></i><span class="nm">Audiobookshelf<span class="sb">audiobooks</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">Unsplash<span class="sb">photos</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">Koito<span class="sb">top artists</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">14m</span></div></details><details class="m-line" data-k="A" style="--c:#0397BF"><summary><span class="bul sm" style="--c:#0397BF">A</span><b>Northern lights</b><small>1 stop · 14m</small><i class="chev"></i></summary><div class="m-cap">every 15 min</div><div class="m-st"><i class="mk"></i><span class="nm">NOAA SWPC<span class="sb">space weather</span></span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span></span><span class="age">14m</span></div></details><details class="m-line" data-k="D" style="--c:#8E2B6B"><summary><span class="bul sm" style="--c:#8E2B6B">D</span><b>Public holidays</b><small>1 stop · 10h</small><i class="chev"></i></summary><div class="m-cap">daily</div><div class="m-st"><i class="mk"></i><span class="nm">Google Calendar<span class="sb">holidays</span></span><span class="tgs"><span class="tg S">web</span></span><span class="age">10h</span></div></details><details class="m-line" data-k="P" style="--c:#BC5B02"><summary><span class="bul sm" style="--c:#BC5B02">P</span><b>Where I am</b><small>1 stop · 2m</small><i class="chev"></i></summary><div class="m-cap">no fixed time</div><div class="m-st"><i class="mk"></i><span class="nm">Based-in city</span><span class="tgs"><span class="tg S">web</span></span><span class="age">2m</span></div></details><details class="m-line" data-k="X1" style="--c:#00205B"><summary><span class="bul sm" style="--c:#00205B">X1</span><b>Papers & citations</b><small>1 stop · 5h</small><i class="chev"></i></summary><div class="m-cap">every 6 h</div><div class="m-st"><i class="mk"></i><span class="nm">OpenAlex</span><span class="tgs"><span class="tg S">web</span><span class="tg G">dash</span><span class="tg I">ink</span></span><span class="age">5h</span></div></details><details class="m-line" data-k="X2" style="--c:#BC5B02"><summary><span class="bul sm" style="--c:#BC5B02">X2</span><b>Code</b><small>1 stop · 5h</small><i class="chev"></i></summary><div class="m-cap">every 6 h</div><div class="m-st"><i class="mk"></i><span class="nm">GitHub</span><span class="tgs"><span class="tg S">web</span></span><span class="age">5h</span></div></details><details class="m-line" data-k="J" style="--c:#767676"><summary><span class="bul sm" style="--c:#767676">J</span><b>Private services</b><small>10 sealed · 14m</small><i class="chev"></i></summary><div class="m-cap">sealed: name and time only</div><div class="m-st"><i class="mk sl"></i><span class="nm">YNAB</span><span class="tgs"><span class="tg I">ink</span></span><span class="age">2m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Actual Jct</span><span class="tgs"><span class="tg I">ink</span></span><span class="age">2m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Usage dashboard</span><span class="tgs"><span class="tg G">dash</span><span class="tg I">ink</span></span><span class="age">4m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Pocket ID</span><span class="tgs"><span class="tg G">dash</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Tailscale</span><span class="tgs"><span class="tg G">dash</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">HostHatch</span><span class="tgs"><span class="tg G">dash</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">cron_watch</span><span class="tgs"><span class="tg G">dash</span><span class="tg I">ink</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">GoatCounter</span><span class="tgs"><span class="tg G">dash</span></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">YouTube</span><span class="tgs"><span class="tg G">dash</span></span><span class="age">9m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">work.json</span><span class="tgs"><span class="tg S">web</span></span><span class="age">2m</span></div></details><details class="m-line" data-k="W" style="--c:#000000"><summary><span class="bul sm" style="--c:#000000">W</span><b>Laptop jobs</b><small>7 sealed · 14m</small><i class="chev"></i></summary><div class="m-cap">sealed · runs on fib</div><div class="m-st"><i class="mk sl"></i><span class="nm">Shelfmark</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Calibre pull</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Screening room</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Reddit feed</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Wiki report</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">Cloudflare config snapshot</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk sl"></i><span class="nm">AI usage meter</span><span class="tgs"></span><span class="age">14m</span></div></details><details class="m-line" data-k="Y" style="--c:#BA0C2F"><summary><span class="bul sm" style="--c:#BA0C2F">Y</span><b>Home-only jobs</b><small>3 stops · 14m</small><i class="chev"></i></summary><div class="m-cap">data stays home</div><div class="m-st"><i class="mk sl"></i><span class="nm">Audiobook sorter</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">Hardcover backfill</span><span class="tgs"></span><span class="age">14m</span></div><div class="m-st"><i class="mk"></i><span class="nm">IMDb import</span><span class="tgs"></span><span class="age">14m</span></div></details>
+<a class="full" href="#"><img class="spot" src="ducks/train-spotter.svg" alt="">Full map <svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></div>
+</div><div class="mock">Mock A4 · departure hall</div></body></html>

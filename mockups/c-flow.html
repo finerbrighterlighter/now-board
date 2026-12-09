@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>now.htunteza.com — flow</title><link rel="stylesheet" href="base.css">
+<style>
+body { padding: 40px 56px; background: var(--grey); }
+h1 { font-size: 52px; font-weight: 800; letter-spacing: -.03em; color: var(--navy); }
+.sub { color: var(--muted); margin: 4px 0 26px; font-size: 17px; }
+.map { display: grid; grid-template-columns: 1fr 70px 300px 70px 1fr; align-items: stretch; }
+.col { display: flex; flex-direction: column; gap: 4px; }
+.col h3 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-weight: 400; }
+.row { background: var(--white); display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 14px; border-left: 6px solid var(--navy); }
+.row b { font-size: 17px; }
+.row .a { font: 700 17px var(--mono); }
+.row small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.row.late { border-left-color: var(--red); } .row.late .a { color: var(--red); }
+.row.cls { border-left-color: #bbb; color: #999; background: repeating-linear-gradient(45deg, #fff 0 8px, #f4f4f4 8px 16px); }
+.pipes { position: relative; }
+.pipes svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.station { background: var(--navy); color: var(--white); padding: 22px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.station h2 { font-size: 30px; font-weight: 800; }
+.station .tm { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; font-size: 14px; align-items: center; }
+.station .tm .m { font: 700 15px var(--mono); color: var(--yellow); }
+.pulse { width: 10px; height: 10px; background: var(--yellow); border-radius: 50%; }
+.station .big { font: 700 54px var(--mono); color: var(--yellow); line-height: 1; }
+.duck { font-size: 13px; opacity: .8; }
+.out .row { border-left-color: var(--yellow); }
+.log { margin-top: 24px; background: var(--board); color: #cfd6e6; font: 13px/1.7 var(--mono); padding: 14px 18px; }
+.log em { color: var(--yellow); font-style: normal; }
+.log .r { color: #ff7a90; }
+</style></head><body>
+<h1>Where now.json comes from</h1>
+<p class="sub">Live plumbing of htunteza.com. Grey rows are private. Times are "how long ago".</p>
+<div class="map">
+<div class="col"><h3>in · 18 feeds</h3>
+<div class="row"><b>listening</b><span class="a">1m</span><small>Koito scrobbles</small></div>
+<div class="row"><b>weather</b><span class="a">8m</span><small>Open-Meteo · 32° rain</small></div>
+<div class="row"><b>air</b><span class="a">3m</span><small>WAQI · AQI 82</small></div>
+<div class="row"><b>mlb</b><span class="a">1m</span><small>statsapi</small></div>
+<div class="row late"><b>aurora</b><span class="a">2h</span><small>NOAA · late, due every 30 min</small></div>
+<div class="row"><b>reading</b><span class="a">41m</span><small>AniList · Calibre · Audiobookshelf</small></div>
+<div class="row cls"><b>██████</b><span class="a">4m</span><small>classified</small></div>
+<div class="row cls"><b>████</b><span class="a">11m</span><small>classified</small></div>
+</div>
+<div class="pipes"><svg viewBox="0 0 70 400" preserveAspectRatio="none">
+<g fill="none" stroke="#00205B" stroke-width="2" stroke-dasharray="4 4"><path d="M0 30 C40 30 30 200 70 200"/><path d="M0 85 C40 85 30 200 70 200"/><path d="M0 140 C40 140 30 200 70 200"/><path d="M0 195 L70 200"/><path d="M0 250 C40 250 30 200 70 200" stroke="#BA0C2F"/><path d="M0 305 C40 305 30 200 70 200"/></g></svg></div>
+<div class="station"><h2>now.py<br>station</h2>
+<div class="big">00:47</div><div style="font-size:13px;opacity:.8">until next run (feeds, every 10 min)</div>
+<div class="tm"><span class="pulse"></span><span>listening</span><span class="m">15:45</span>
+<span class="pulse" style="opacity:.4"></span><span>feeds</span><span class="m">15:42</span>
+<span class="pulse" style="opacity:.4"></span><span>aurora</span><span class="m">15:45</span>
+<span class="pulse" style="opacity:.4"></span><span>hourly</span><span class="m">16:00</span>
+<span class="pulse" style="opacity:.4"></span><span>holidays</span><span class="m">07:21</span></div>
+<div class="duck">🦆 spot for one mascot duck</div></div>
+<div class="pipes"><svg viewBox="0 0 70 400" preserveAspectRatio="none"><g fill="none" stroke="#FFDC00" stroke-width="3"><path d="M0 200 C30 200 40 40 70 40"/><path d="M0 200 C30 200 40 120 70 120"/><path d="M0 200 C30 200 40 200 70 200"/><path d="M0 200 C30 200 40 290 70 290"/></g></svg></div>
+<div class="col out"><h3>out</h3>
+<div class="row"><b>now.json</b><span class="a">9m</span><small>23.4 KB · 19 sections · 18 ok</small></div>
+<div class="row"><b>openalex.json</b><span class="a">3h</span><small>3.4 KB</small></div>
+<div class="row"><b>github.json</b><span class="a">2h</span><small>10 KB</small></div>
+<div class="row"><b>readers</b><span class="a">312</span><small>today · site visitors + fib mirror</small></div>
+</div></div>
+<div class="log"><em>15:40:29</em> listening  ok   Ed Sheeran – Perfect<br><em>15:38:03</em> air        ok   AQI 82 → 82<br><em>15:35:29</em> listening  ok   no change<br><em>15:32:29</em> feeds      ok   10 sections, 0 changed<br><span class="r">15:30:29 aurora     late  NOAA timed out, kept last copy</span></div>
+<div class="mock-label">Mock C · flow map</div>
+</body></html>

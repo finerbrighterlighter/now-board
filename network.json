@@ -1,0 +1,898 @@
+{
+ "canvas": [
+  1240,
+  912
+ ],
+ "_doc": [
+  "Stations carry their own sealed wagon names; there is no separate janet.json.",
+  "Hubs: yard (Feeds Yard, ~/feeds) and central (now.py). Termini: site, glance, ink. fib is the hub box at the end of line W; it stays in `depots` and keeps the page hook `depot-fib`.",
+  "Line F ends at the yard. The yard to Central connector is the link 'yard-central' (line F colour).",
+  "A station with 'to' set (J10) runs a spur to that hub; the spur geometry is in links.",
+  "links: extra octilinear segments (spurs and connectors). Each has id, line, from, to, path.",
+  "Convention: every path runs in the flow direction, from its source end to the line's `to` end (P runs site to central, D runs from the stub tip to central). A line with `to` null ends at a buffer stop, clear of every box. The map generator draws its chevrons and arrowheads along this direction.",
+  "Every path is octilinear: each segment is horizontal, vertical or 45 degrees.",
+  "A line bullet sits on the first path point. If that point is on a box edge, the bullet sits 34 px along the path.",
+  "Job states: fib station is closed when fib is offline, maintenance when fib is online and the job is not ok, stale when fib.json `checked` is over 2 h old, unknown when fib.json is missing. oslo job: ok fresh, not ok late. Freshness is the status file's `checked`, not mtime.",
+  "MLB site (mlb_site.py output to ink) has no cron_watch job (feeds_mlb and feeds_mlb_teams watch the feeds files only), so it has no job station. Add one when a job exists.",
+  "labels: free notes on the map (x, y, text, anchor). The y values from 520 down moved 50 px in revision 1 to make room for the sidings; the legend is a strip at the bottom of the canvas.",
+  "Revision 2 (mockup A4): lines run on a 30 px row rhythm; labels are horizontal tables. Lines G and I are gone: Glance and ink read the Feeds Yard directly (derived in `Network.readers`). Lines carry display, caption and board names; public stations may carry a subtitle, sealed stations never.",
+  "Line S is the now.json trunk, Central to site. Line P (Where I am) is a short line into the left side of Central, under the Feeds line. H02a to H02c are indented stops on the H line (`indent`).",
+  "Revision 2 task 2: every line is solid and has its own colour. The map generator adds a 44 px legend row under the canvas."
+ ],
+ "hubs": [
+  {
+   "id": "yard",
+   "name": "Feeds Yard",
+   "x": 430,
+   "y": 390,
+   "w": 20,
+   "h": 20,
+   "note": "shared data folder"
+  },
+  {
+   "id": "central",
+   "name": "Central",
+   "x": 620,
+   "y": 300,
+   "w": 180,
+   "h": 170,
+   "note": "now.py"
+  }
+ ],
+ "termini": [
+  {
+   "id": "site",
+   "name": "htunteza.com",
+   "x": 1080,
+   "y": 250,
+   "w": 150,
+   "h": 140
+  },
+  {
+   "id": "glance",
+   "name": "Glance",
+   "x": 1080,
+   "y": 420,
+   "w": 150,
+   "h": 82
+  },
+  {
+   "id": "ink",
+   "name": "ink",
+   "x": 1080,
+   "y": 518,
+   "w": 150,
+   "h": 82
+  }
+ ],
+ "depots": [
+  {
+   "id": "fib",
+   "name": "Laptop (fib)",
+   "x": 845,
+   "y": 560,
+   "w": 160,
+   "h": 46
+  }
+ ],
+ "lines": [
+  {
+   "id": "F",
+   "name": "Feeds",
+   "colour": "#9F7102",
+   "every_s": 600,
+   "timer": "htb-now-feeds",
+   "pattern": "solid",
+   "path": [
+    [
+     50,
+     50
+    ],
+    [
+     50,
+     330
+    ],
+    [
+     120,
+     400
+    ],
+    [
+     430,
+     400
+    ]
+   ],
+   "to": "yard",
+   "display": "Feeds",
+   "board": "FEEDS",
+   "caption": "weather, air, sport, news"
+  },
+  {
+   "id": "L",
+   "name": "Listening",
+   "colour": "#9A2A25",
+   "every_s": 300,
+   "timer": "htb-now-listening",
+   "pattern": "solid",
+   "path": [
+    [
+     785,
+     40
+    ],
+    [
+     785,
+     300
+    ]
+   ],
+   "to": "central",
+   "display": "Now playing",
+   "board": "NOW PLAYING",
+   "caption": "every 5 min"
+  },
+  {
+   "id": "H",
+   "name": "Hourly",
+   "colour": "#1D4DA3",
+   "every_s": 3600,
+   "timer": "htb-now-hourly",
+   "pattern": "solid",
+   "path": [
+    [
+     580,
+     846
+    ],
+    [
+     580,
+     560
+    ],
+    [
+     670,
+     470
+    ]
+   ],
+   "to": "central",
+   "display": "Watching and reading",
+   "board": "WATCH & READ",
+   "caption": "every hour"
+  },
+  {
+   "id": "A",
+   "name": "Aurora",
+   "colour": "#0397BF",
+   "every_s": 900,
+   "timer": "htb-now-aurora",
+   "pattern": "solid",
+   "path": [
+    [
+     440,
+     70
+    ],
+    [
+     440,
+     110
+    ],
+    [
+     630,
+     300
+    ]
+   ],
+   "to": "central",
+   "display": "Northern lights",
+   "board": "NORTHERN LIGHTS",
+   "caption": "every 15 min"
+  },
+  {
+   "id": "D",
+   "name": "Holiday",
+   "colour": "#8E2B6B",
+   "every_s": 86400,
+   "timer": "htb-now-holidays",
+   "pattern": "solid",
+   "path": [
+    [
+     1010,
+     440
+    ],
+    [
+     800,
+     440
+    ]
+   ],
+   "to": "central",
+   "display": "Public holidays",
+   "board": "PUBLIC HOLIDAYS",
+   "caption": "daily"
+  },
+  {
+   "id": "P",
+   "name": "Loop",
+   "colour": "#2E7D4F",
+   "pattern": "solid",
+   "path": [
+    [
+     470,
+     450
+    ],
+    [
+     620,
+     450
+    ]
+   ],
+   "to": "central",
+   "display": "Where I am",
+   "board": "WHERE I AM",
+   "caption": "no fixed time"
+  },
+  {
+   "id": "X1",
+   "name": "OpenAlex",
+   "colour": "#00205B",
+   "cron": "17 */6 * * *",
+   "pattern": "solid",
+   "path": [
+    [
+     975,
+     80
+    ],
+    [
+     1140,
+     80
+    ],
+    [
+     1160,
+     100
+    ],
+    [
+     1160,
+     250
+    ]
+   ],
+   "to": "site",
+   "display": "Papers and citations",
+   "board": "PAPERS",
+   "caption": "every 6 h"
+  },
+  {
+   "id": "X2",
+   "name": "GitHub",
+   "colour": "#BC5B02",
+   "cron": "47 */6 * * *",
+   "pattern": "solid",
+   "path": [
+    [
+     810,
+     180
+    ],
+    [
+     980,
+     180
+    ],
+    [
+     1080,
+     280
+    ]
+   ],
+   "to": "site",
+   "display": "Code",
+   "board": "CODE",
+   "caption": "every 6 h"
+  },
+  {
+   "id": "J",
+   "name": "Janet",
+   "colour": "#767676",
+   "pattern": "solid",
+   "path": [
+    [
+     285,
+     840
+    ],
+    [
+     285,
+     545
+    ],
+    [
+     430,
+     400
+    ]
+   ],
+   "to": "yard",
+   "display": "Private services",
+   "board": "PRIVATE",
+   "caption": "sealed: name and time only"
+  },
+  {
+   "id": "S",
+   "name": "now.json",
+   "colour": "#FFDC00",
+   "pattern": "solid",
+   "path": [
+    [
+     800,
+     350
+    ],
+    [
+     1080,
+     350
+    ]
+   ],
+   "to": "site",
+   "display": "now.json → site",
+   "board": "NOW.JSON → SITE",
+   "caption": "to the site"
+  },
+  {
+   "id": "W",
+   "name": "fib line",
+   "colour": "#000000",
+   "pattern": "solid",
+   "path": [
+    [
+     925,
+     858
+    ],
+    [
+     925,
+     606
+    ]
+   ],
+   "to": "fib",
+   "display": "Laptop jobs",
+   "board": "LAPTOP JOBS",
+   "caption": "sealed · runs on fib"
+  },
+  {
+   "id": "Y",
+   "name": "Yard sidings",
+   "colour": "#BA0C2F",
+   "pattern": "solid",
+   "path": [
+    [
+     50,
+     520
+    ],
+    [
+     50,
+     662
+    ]
+   ],
+   "to": null,
+   "display": "Home-only jobs",
+   "board": "HOME-ONLY JOBS",
+   "caption": "data stays home"
+  }
+ ],
+ "links": [
+  {
+   "id": "yard-central",
+   "line": "F",
+   "from": "yard",
+   "to": "central",
+   "path": [
+    [
+     450,
+     400
+    ],
+    [
+     620,
+     400
+    ]
+   ]
+  },
+  {
+   "id": "J10-spur",
+   "line": "J",
+   "from": "J10",
+   "to": "central",
+   "path": [
+    [
+     750,
+     522
+    ],
+    [
+     750,
+     470
+    ]
+   ]
+  }
+ ],
+ "labels": [
+  {
+   "x": 70,
+   "y": 668,
+   "text": "buffer stop · data stays home",
+   "anchor": "start"
+  }
+ ],
+ "stations": [
+  {
+   "id": "F01",
+   "name": "Open-Meteo",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 90,
+   "label": "right",
+   "feed": "weather",
+   "file": "weather/weather.json",
+   "subtitle": "weather"
+  },
+  {
+   "id": "F02",
+   "name": "MET Norway",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 120,
+   "label": "right",
+   "feed": "weather",
+   "file": "weather/trondheim.json",
+   "subtitle": "Trondheim weather"
+  },
+  {
+   "id": "F03",
+   "name": "WAQI",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 150,
+   "label": "right",
+   "feed": "air",
+   "file": null,
+   "subtitle": "air quality"
+  },
+  {
+   "id": "F04",
+   "name": "ER-API",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 180,
+   "label": "right",
+   "feed": "nok",
+   "file": null,
+   "subtitle": "krone rate"
+  },
+  {
+   "id": "F05",
+   "name": "MLB",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 210,
+   "label": "right",
+   "feed": "mlb",
+   "file": null,
+   "subtitle": "baseball"
+  },
+  {
+   "id": "F06",
+   "name": "Jolpica F1",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 240,
+   "label": "right",
+   "feed": "f1",
+   "file": null,
+   "subtitle": "Formula 1"
+  },
+  {
+   "id": "F07",
+   "name": "arXiv · medRxiv · PubMed",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 270,
+   "label": "right",
+   "feed": "research",
+   "file": null,
+   "subtitle": "papers"
+  },
+  {
+   "id": "F08",
+   "name": "Cloudflare",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 300,
+   "label": "right",
+   "feed": "cloudflare",
+   "file": null,
+   "subtitle": "bots blocked"
+  },
+  {
+   "id": "L01",
+   "name": "Koito",
+   "line": "L",
+   "kind": "stop",
+   "x": 785,
+   "y": 240,
+   "label": "right",
+   "section": "listening",
+   "subtitle": "last song"
+  },
+  {
+   "id": "H01",
+   "name": "Simkl",
+   "line": "H",
+   "kind": "stop",
+   "x": 580,
+   "y": 622,
+   "label": "right",
+   "section": "watching",
+   "subtitle": "watching"
+  },
+  {
+   "id": "H02",
+   "name": "Reading Junction",
+   "line": "H",
+   "kind": "transfer",
+   "x": 580,
+   "y": 652,
+   "label": "right",
+   "section": "reading"
+  },
+  {
+   "id": "H02a",
+   "name": "AniList",
+   "line": "H",
+   "kind": "stop",
+   "x": 580,
+   "y": 682,
+   "label": "right",
+   "section": "reading",
+   "source": "anilist",
+   "subtitle": "manga",
+   "indent": 1
+  },
+  {
+   "id": "H02b",
+   "name": "Calibre",
+   "line": "H",
+   "kind": "stop",
+   "x": 580,
+   "y": 712,
+   "label": "right",
+   "section": "reading",
+   "source": "book",
+   "subtitle": "books",
+   "indent": 1
+  },
+  {
+   "id": "H02c",
+   "name": "Audiobookshelf",
+   "line": "H",
+   "kind": "stop",
+   "x": 580,
+   "y": 742,
+   "label": "right",
+   "section": "reading",
+   "source": "audiobook",
+   "subtitle": "audiobooks",
+   "indent": 1
+  },
+  {
+   "id": "H03",
+   "name": "Unsplash",
+   "line": "H",
+   "kind": "stop",
+   "x": 580,
+   "y": 772,
+   "label": "right",
+   "section": "photos",
+   "subtitle": "photos"
+  },
+  {
+   "id": "H04",
+   "name": "Koito",
+   "line": "H",
+   "kind": "stop",
+   "x": 580,
+   "y": 802,
+   "label": "right",
+   "section": "top_artists",
+   "subtitle": "top artists"
+  },
+  {
+   "id": "A01",
+   "name": "NOAA SWPC",
+   "line": "A",
+   "kind": "stop",
+   "x": 440,
+   "y": 98,
+   "label": "right",
+   "feed": "aurora",
+   "subtitle": "space weather"
+  },
+  {
+   "id": "D01",
+   "name": "Google Calendar",
+   "line": "D",
+   "kind": "stop",
+   "x": 935,
+   "y": 440,
+   "label": "below",
+   "section": "holidays",
+   "subtitle": "holidays"
+  },
+  {
+   "id": "P01",
+   "name": "Based-in city",
+   "line": "P",
+   "kind": "stop",
+   "x": 524,
+   "y": 450,
+   "label": "below",
+   "section": "place"
+  },
+  {
+   "id": "X01",
+   "name": "OpenAlex",
+   "line": "X1",
+   "kind": "stop",
+   "x": 1010,
+   "y": 80,
+   "label": "below",
+   "feed": "openalex"
+  },
+  {
+   "id": "X02",
+   "name": "GitHub",
+   "line": "X2",
+   "kind": "stop",
+   "x": 890,
+   "y": 180,
+   "label": "below",
+   "feed": "github"
+  },
+  {
+   "id": "J01",
+   "name": "YNAB",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 800,
+   "label": "right",
+   "feed": "budget",
+   "sealed": true,
+   "wagon": "LEDGER"
+  },
+  {
+   "id": "J02",
+   "name": "Actual Junction",
+   "line": "J",
+   "kind": "transfer",
+   "x": 285,
+   "y": 770,
+   "label": "right",
+   "feed": "budget",
+   "sealed": true,
+   "wagon": "LEDGER"
+  },
+  {
+   "id": "J03",
+   "name": "Usage dashboard",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 740,
+   "label": "right",
+   "feed": "usage",
+   "sealed": true,
+   "wagon": "TOKENS"
+  },
+  {
+   "id": "J04",
+   "name": "Pocket ID",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 710,
+   "label": "right",
+   "feed": "pocketid",
+   "sealed": true,
+   "wagon": "KEYRING"
+  },
+  {
+   "id": "J05",
+   "name": "Tailscale",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 680,
+   "label": "right",
+   "feed": "tailscale",
+   "sealed": true,
+   "wagon": "BURROW"
+  },
+  {
+   "id": "J06",
+   "name": "HostHatch",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 650,
+   "label": "right",
+   "feed": "hosthatch",
+   "sealed": true,
+   "wagon": "BOILER"
+  },
+  {
+   "id": "J07",
+   "name": "cron_watch",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 620,
+   "label": "right",
+   "feed": "cronwatch",
+   "sealed": true,
+   "wagon": "NIGHTWATCH"
+  },
+  {
+   "id": "J08",
+   "name": "GoatCounter",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 590,
+   "label": "right",
+   "feed": "goatcounter",
+   "sealed": true,
+   "wagon": "HEADCOUNT"
+  },
+  {
+   "id": "J09",
+   "name": "YouTube",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 560,
+   "label": "right",
+   "feed": "youtube",
+   "sealed": true,
+   "wagon": "TELLY"
+  },
+  {
+   "id": "J10",
+   "name": "work.json",
+   "line": "J",
+   "kind": "stop",
+   "x": 750,
+   "y": 522,
+   "label": "right",
+   "section": "work",
+   "sealed": true,
+   "wagon": "TIMESHEET",
+   "to": "central"
+  },
+  {
+   "id": "W01",
+   "name": "Shelfmark",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 640,
+   "label": "right",
+   "job": "shelfmark_push",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "BOOKCART",
+   "onward": "to Google Drive"
+  },
+  {
+   "id": "W02",
+   "name": "Calibre pull",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 670,
+   "label": "right",
+   "job": "calibre_db_pull",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "SPINE"
+  },
+  {
+   "id": "W03",
+   "name": "Screening room",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 700,
+   "label": "right",
+   "job": "screen_taste",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "SCREENING"
+  },
+  {
+   "id": "W04",
+   "name": "Reddit feed",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 730,
+   "label": "right",
+   "job": "multireddit",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "SCROLL"
+  },
+  {
+   "id": "W05",
+   "name": "Wiki report",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 760,
+   "label": "right",
+   "job": "wiki_weekly_report",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "MINUTES"
+  },
+  {
+   "id": "W06",
+   "name": "Cloudflare config snapshot",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 790,
+   "label": "right",
+   "job": "cloudflare_export",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "BEACON"
+  },
+  {
+   "id": "W07",
+   "name": "AI usage meter",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 820,
+   "label": "right",
+   "job": "usage_collect",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "METER",
+   "onward": "on to Usage dashboard"
+  },
+  {
+   "id": "Y01",
+   "name": "Audiobook sorter",
+   "line": "Y",
+   "kind": "stop",
+   "x": 50,
+   "y": 558,
+   "label": "right",
+   "job": "abs_inbox",
+   "host": "oslo",
+   "sealed": true,
+   "wagon": "MAILBAG"
+  },
+  {
+   "id": "Y02",
+   "name": "Hardcover backfill",
+   "line": "Y",
+   "kind": "stop",
+   "x": 50,
+   "y": 588,
+   "label": "right",
+   "job": "hc_backfill",
+   "host": "oslo"
+  },
+  {
+   "id": "Y03",
+   "name": "IMDb import",
+   "line": "Y",
+   "kind": "stop",
+   "x": 50,
+   "y": 618,
+   "label": "right",
+   "job": "dmm_imdb",
+   "host": "oslo"
+  }
+ ]
+}

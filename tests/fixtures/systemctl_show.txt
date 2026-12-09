@@ -1,0 +1,3 @@
+NextElapseUSecRealtime=Tue 2026-12-08 16:22:06 +07
+LastTriggerUSec=Tue 2026-12-08 16:12:29 +07
+Result=success

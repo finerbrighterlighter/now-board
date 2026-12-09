@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>now.htunteza.com — tiles</title><link rel="stylesheet" href="base.css">
+<style>
+body { padding: 40px 56px; }
+h1 { font-size: 64px; font-weight: 300; letter-spacing: -.03em; line-height: 1; }
+.sub { font-size: 18px; color: var(--muted); margin: 8px 0 28px; }
+h2 { font-size: 26px; font-weight: 300; margin: 22px 0 10px; }
+h2::after { content: ""; display: block; width: 32px; height: 3px; background: var(--red); margin-top: 4px; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 150px; gap: 4px; }
+.t { padding: 14px; position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; }
+.t .n { font-size: 15px; font-weight: 700; text-transform: lowercase; }
+.t .age { font: 700 44px var(--mono); line-height: 1; letter-spacing: -.04em; }
+.t .age small { font-size: 18px; letter-spacing: 0; }
+.t .v { font-size: 13px; opacity: .85; }
+.wide { grid-column: span 2; }
+.big { grid-column: span 2; grid-row: span 2; }
+.navy { background: var(--navy); color: var(--white); }
+.yel { background: var(--yellow); color: var(--ink); }
+.gry { background: var(--grey); }
+.red { background: var(--red); color: var(--white); }
+.cls { background: repeating-linear-gradient(45deg, #e6e6e6 0 10px, #f4f4f4 10px 20px); color: #999; }
+.cls .age { font-size: 28px; }
+.t .dot { position: absolute; top: 14px; right: 14px; }
+.bar { height: 6px; background: #ffffff33; margin-top: 6px; } .bar i { display: block; height: 100%; background: var(--yellow); }
+.gry .bar, .yel .bar { background: #0001; } .gry .bar i, .yel .bar i { background: var(--navy); }
+.big .age { font-size: 96px; }
+.big .track { font-size: 22px; font-weight: 700; }
+</style></head><body>
+<h1>now, under the hood</h1>
+<p class="sub">Every tile is one pipe. Number = how long ago it last moved. Bar = time until it moves again.</p>
+
+<h2>coming in</h2>
+<div class="grid">
+<div class="t big navy"><span class="dot"></span><span class="n">listening · koito</span><div><div class="track">Perfect — Ed Sheeran</div><div class="age">1<small>m</small></div><div class="bar"><i style="width:80%"></i></div><div class="v">every 5 min · next 15:45</div></div></div>
+<div class="t yel"><span class="n">weather</span><div><div class="age">8<small>m</small></div><div class="v">32°, rain · Bangkok</div></div></div>
+<div class="t gry"><span class="n">air</span><div><div class="age">3<small>m</small></div><div class="v">AQI 82 moderate</div></div></div>
+<div class="t navy"><span class="n">mlb</span><div><div class="age">1<small>m</small></div><div class="v">off-season · spring in 73 d</div></div></div>
+<div class="t red"><span class="n">aurora · late</span><div><div class="age">2<small>h</small></div><div class="v">expected every 30 min</div></div></div>
+<div class="t gry"><span class="n">nok fx</span><div><div class="age">3<small>h</small></div><div class="v">3.42 THB</div></div></div>
+<div class="t navy"><span class="n">f1</span><div><div class="age">26<small>m</small></div><div class="v">Abu Dhabi GP</div></div></div>
+<div class="t cls"><span class="n">██████</span><div><div class="age">4m</div><div class="v">classified</div></div></div>
+<div class="t cls"><span class="n">████</span><div><div class="age">11m</div><div class="v">classified</div></div></div>
+</div>
+
+<h2>going out</h2>
+<div class="grid">
+<div class="t wide yel"><span class="n">now.json</span><div><div class="age">9<small>m</small></div><div class="v">23.4 KB · 19 sections · 18 ok</div></div></div>
+<div class="t navy"><span class="n">openalex.json</span><div><div class="age">3<small>h</small></div><div class="v">3.4 KB</div></div></div>
+<div class="t gry"><span class="n">github.json</span><div><div class="age">2<small>h</small></div><div class="v">10 KB</div></div></div>
+<div class="t wide navy"><span class="dot"></span><span class="n">readers today</span><div><div class="age">312</div><div class="v">htunteza.com visitors + fib mirror</div></div></div>
+</div>
+<div class="mock-label">Mock B · Metro tiles</div>
+</body></html>

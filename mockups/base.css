@@ -1,0 +1,12 @@
+@font-face { font-family: "Atk"; src: url("fonts/AtkinsonHyperlegibleNext.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "AtkMono"; src: url("fonts/AtkinsonHyperlegibleMono.woff2") format("woff2"); font-weight: 200 800; }
+:root {
+  --navy: #00205B; --yellow: #FFDC00; --red: #BA0C2F; --white: #fff; --grey: #F2F2F2;
+  --ink: #000; --muted: #555; --board: #0F1A33; --rule: #DDD;
+  --sans: "Atk", system-ui, sans-serif; --mono: "AtkMono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--sans); color: var(--ink); background: var(--white); }
+.mono { font-family: var(--mono); }
+.dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--white); vertical-align: middle; }
+.mock-label { position: fixed; right: 8px; bottom: 8px; font: 12px var(--mono); background: var(--ink); color: var(--white); padding: 3px 8px; }

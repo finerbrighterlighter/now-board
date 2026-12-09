@@ -1,0 +1,9 @@
+[Unit]
+Description=now_board: write board.json for the now page
+
+# ops/deploy.sh fills @DIR@ from NOW_BOARD_DIR in .env and installs the result.
+[Service]
+Type=oneshot
+WorkingDirectory=%h/@DIR@
+EnvironmentFile=%h/@DIR@/.env
+ExecStart=/usr/bin/python3 %h/@DIR@/board.py --network %h/@DIR@/network.json --state %h/@DIR@/state --out %h/@DIR@/www/board.json

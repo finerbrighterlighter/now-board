@@ -1,0 +1,140 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>now.htunteza.com — oslo central</title><link rel="stylesheet" href="base.css">
+<style>
+body { background: var(--navy); color: var(--white); padding: 36px 56px 48px; }
+header { display: flex; justify-content: space-between; align-items: end; border-bottom: 4px solid var(--yellow); padding-bottom: 14px; gap: 20px; }
+h1 { font-size: 46px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+h1 small { display: block; font-size: 14px; font-weight: 400; opacity: .7; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 4px; }
+.clock { font: 700 42px var(--mono); text-align: right; }
+.clock span { font: 400 13px var(--sans); display: block; opacity: .7; }
+.lede { margin: 14px 0 26px; font-size: 16px; opacity: .8; max-width: 70ch; }
+
+.map { display: grid; grid-template-columns: minmax(0,1fr) 56px 320px 56px minmax(0,1fr); }
+.col h3 { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--yellow); font-weight: 700; margin-bottom: 8px; }
+.list { display: flex; flex-direction: column; gap: 4px; }
+.row { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; background: #ffffff0d; padding: 8px 12px 8px 8px; min-height: 54px; }
+.row .via { font-size: 13px; opacity: .7; line-height: 1.25; }
+.row .age { font: 700 18px var(--mono); text-align: right; }
+.row .age small { display: block; font: 400 11px var(--sans); opacity: .6; }
+.flap { display: inline-flex; gap: 2px; }
+.flap b { display: inline-grid; place-items: center; width: 19px; height: 28px; background: var(--board); color: var(--yellow); font: 700 17px var(--mono); border-radius: 2px; position: relative; }
+.flap b::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #000b; }
+.row.late { box-shadow: inset 4px 0 0 var(--red); }
+.row.late .age { color: #ff8da1; }
+.tag { font: 700 10px var(--mono); letter-spacing: .08em; padding: 2px 5px; margin-left: 6px; vertical-align: 2px; }
+.tag.red { background: var(--red); color: var(--white); }
+.tag.yel { background: var(--yellow); color: var(--navy); }
+.row.cls { background: repeating-linear-gradient(45deg, #ffffff10 0 7px, transparent 7px 14px); }
+.row.cls .flap b { color: #ffdc0066; }
+.row.cls .via, .row.cls .age { opacity: .45; }
+
+.pipes { position: relative; }
+.pipes svg { position: absolute; inset: 22px 0 0 0; width: 100%; height: calc(100% - 22px); overflow: visible; }
+
+.station { background: var(--white); color: var(--navy); padding: 22px 22px 18px; display: flex; flex-direction: column; gap: 12px; align-self: start; margin-top: 22px; }
+.station h2 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--red); }
+.station .name { font: 800 30px var(--sans); line-height: 1; }
+.station .count { font: 700 64px var(--mono); line-height: 1; letter-spacing: -.03em; }
+.station .count small { display: block; font: 400 13px var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 4px; }
+.dep { width: 100%; border-collapse: collapse; font-size: 14px; }
+.dep th { text-align: left; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 400; padding-bottom: 4px; }
+.dep td { padding: 5px 0; border-top: 1px solid var(--rule); }
+.dep td:last-child { text-align: right; font: 700 15px var(--mono); }
+.dep tr.now td { font-weight: 700; }
+.dep tr.now td:first-child::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-right: 6px; }
+.duck { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--rule); padding-top: 10px; }
+.duck svg { flex: none; }
+
+.out .row { grid-template-columns: 1fr auto; padding-left: 14px; box-shadow: inset 4px 0 0 var(--yellow); }
+.out .row b { font-size: 16px; }
+.out .big { font: 700 28px var(--mono); }
+
+.stats { display: flex; gap: 36px; margin-top: 26px; font-size: 13px; opacity: .85; }
+.stats b { font: 700 26px var(--mono); display: block; color: var(--yellow); }
+
+.log { margin-top: 24px; background: var(--board); color: #cfd6e6; font: 13px/1.75 var(--mono); padding: 14px 18px; border-top: 3px solid var(--yellow); }
+.log h3 { font: 700 11px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--yellow); margin-bottom: 6px; }
+.log em { color: var(--yellow); font-style: normal; }
+.log .r { color: #ff8da1; }
+.log .g { opacity: .5; }
+
+@media (max-width: 760px) {
+  body { padding: 20px 18px 32px; }
+  header { flex-direction: column; align-items: start; }
+  h1 { font-size: 32px; } .clock { font-size: 30px; text-align: left; }
+  .map { grid-template-columns: 1fr; gap: 0; }
+  .pipes { height: 34px; } .pipes svg { display: none; }
+  .pipes::before { content: "▼"; display: block; text-align: center; color: var(--yellow); font-size: 18px; line-height: 34px; }
+  .station { margin-top: 0; }
+  .flap b { width: 16px; height: 24px; font-size: 14px; }
+  .stats { flex-wrap: wrap; gap: 18px 28px; }
+}
+</style></head><body>
+<header>
+  <h1><small>now.htunteza.com · oslo central</small>Arrivals, station, departures</h1>
+  <div class="clock">15:41:07<span>Bangkok · board 12 s old · refresh 30 s</span></div>
+</header>
+<p class="lede">The live data behind htunteza.com. Feeds arrive, the station packs them into now.json, the site picks it up. Striped rows are private: you see when they ran, not what they carry.</p>
+
+<div class="map">
+  <div class="col"><h3>Arrivals · 18 feeds</h3><div class="list">
+    <div class="row"><span class="flap"><b>L</b><b>I</b><b>S</b><b>T</b><b>E</b><b>N</b></span><span class="via">Koito<br>Ed Sheeran – Perfect</span><span class="age">1m<small>ago</small></span></div>
+    <div class="row"><span class="flap"><b>W</b><b>E</b><b>A</b><b>T</b><b>H</b><b>R</b></span><span class="via">Open-Meteo<br>32° rain</span><span class="age">8m<small>ago</small></span></div>
+    <div class="row"><span class="flap"><b>A</b><b>I</b><b>R</b><b> </b><b> </b><b> </b></span><span class="via">WAQI<br>AQI 82 moderate</span><span class="age">3m<small>ago</small></span></div>
+    <div class="row"><span class="flap"><b>M</b><b>L</b><b>B</b><b> </b><b> </b><b> </b></span><span class="via">statsapi<br>off-season</span><span class="age">1m<small>ago</small></span></div>
+    <div class="row late"><span class="flap"><b>A</b><b>U</b><b>R</b><b>O</b><b>R</b><b>A</b></span><span class="via">NOAA SWPC<span class="tag red">DELAYED</span><br>due every 30 min</span><span class="age">2h<small>ago</small></span></div>
+    <div class="row"><span class="flap"><b>R</b><b>E</b><b>A</b><b>D</b><b> </b><b> </b></span><span class="via">AniList · Calibre · ABS<br>3 items</span><span class="age">41m<small>ago</small></span></div>
+    <div class="row cls"><span class="flap"><b>█</b><b>█</b><b>█</b><b>█</b><b>█</b><b> </b></span><span class="via">classified</span><span class="age">4m<small>ago</small></span></div>
+    <div class="row cls"><span class="flap"><b>█</b><b>█</b><b>█</b><b> </b><b> </b><b> </b></span><span class="via">classified</span><span class="age">11m<small>ago</small></span></div>
+    <div class="row" style="justify-content:center;min-height:34px;background:none;opacity:.6;font-size:13px;display:block;text-align:center">+ 10 more · show all</div>
+  </div></div>
+
+  <div class="pipes"><svg viewBox="0 0 56 520" preserveAspectRatio="none">
+    <g fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="3 4">
+      <path d="M0 27 C30 27 26 170 56 170"/><path d="M0 85 C30 85 26 170 56 170"/><path d="M0 143 C30 143 26 170 56 170"/>
+      <path d="M0 201 C30 201 26 170 56 170"/><path d="M0 317 C30 317 26 170 56 170"/>
+      <path d="M0 375 C30 375 26 170 56 170"/><path d="M0 433 C30 433 26 170 56 170"/></g>
+    <path d="M0 259 C30 259 26 170 56 170" fill="none" stroke="#BA0C2F" stroke-width="2" stroke-dasharray="3 4"/>
+  </svg></div>
+
+  <div class="station">
+    <h2>The station</h2>
+    <div class="name">now.py</div>
+    <div class="count">00:47<small>until the next run: feeds</small></div>
+    <table class="dep"><tr><th>Train</th><th>Every</th><th>Next</th></tr>
+      <tr class="now"><td>feeds</td><td>10 min</td><td>15:42</td></tr>
+      <tr><td>listening</td><td>5 min</td><td>15:45</td></tr>
+      <tr><td>aurora</td><td>15 min</td><td>15:45</td></tr>
+      <tr><td>hourly</td><td>1 h</td><td>16:00</td></tr>
+      <tr><td>holidays</td><td>1 day</td><td>07:21</td></tr></table>
+    <div class="duck"><svg width="40" height="34" viewBox="0 0 40 34"><ellipse cx="20" cy="23" rx="15" ry="9" fill="#FFDC00"/><circle cx="29" cy="11" r="7" fill="#FFDC00"/><path d="M35 11 l5 2 -5 2z" fill="#BA0C2F"/><circle cx="30.5" cy="9.5" r="1.3" fill="#00205B"/><rect x="24" y="2" width="11" height="3" fill="#00205B"/><rect x="27" y="-1" width="5" height="4" fill="#00205B"/></svg>Station master duck (kit pose).</div>
+  </div>
+
+  <div class="pipes"><svg viewBox="0 0 56 520" preserveAspectRatio="none">
+    <g fill="none" stroke="#FFDC00" stroke-width="2.5"><path d="M0 170 C26 170 30 27 56 27"/><path d="M0 170 C26 170 30 85 56 85"/><path d="M0 170 C26 170 30 143 56 143"/><path d="M0 170 C26 170 30 211 56 211"/></g>
+  </svg></div>
+
+  <div class="col out"><h3>Departures · public files</h3><div class="list">
+    <div class="row"><span><b>now.json</b><span class="tag yel">BOARDING</span><br><span class="via">23.4 KB · 19 sections · 18 ok</span></span><span class="age">9m<small>ago</small></span></div>
+    <div class="row"><span><b>openalex.json</b><br><span class="via">3.4 KB · papers</span></span><span class="age">3h<small>ago</small></span></div>
+    <div class="row"><span><b>github.json</b><br><span class="via">10 KB · repos</span></span><span class="age">2h<small>ago</small></span></div>
+    <div class="row" style="min-height:76px"><span><b>Passengers today</b><br><span class="via">htunteza.com visitors + fib mirror</span></span><span class="big">312</span></div>
+  </div></div>
+</div>
+
+<div class="stats">
+  <div><b>18 / 19</b>sections on time</div>
+  <div><b>1</b>delayed</div>
+  <div><b>4,448</b>bots turned away this week</div>
+  <div><b>99.3%</b>on time, last 7 days</div>
+</div>
+
+<div class="log"><h3>Station log</h3>
+<em>15:40:29</em> listening  ok    Ed Sheeran – Perfect<br>
+<em>15:38:03</em> air        ok    AQI 82 <span class="g">(no change)</span><br>
+<em>15:35:29</em> listening  ok    <span class="g">no change</span><br>
+<em>15:32:29</em> feeds      ok    10 sections, 2 changed<br>
+<span class="r">15:30:29 aurora     late  NOAA timed out, kept last copy</span><br>
+<em>15:30:12</em> ████       ok    <span class="g">classified</span></div>
+<div class="mock-label">Mock C+A · station board</div>
+</body></html>
