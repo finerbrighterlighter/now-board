@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="media/station-master-dark.svg">
-    <img src="media/station-master.svg" width="160" alt="The station master duck with a flip departure board">
-  </picture>
+  <img src="media/train-spotter.svg" width="180" alt="The train spotter duck: green beanie, binoculars and a passing locomotive">
 </p>
 
 <h1 align="center">now-board</h1>
