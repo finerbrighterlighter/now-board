@@ -1,32 +1,95 @@
-# now_board
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="media/station-master-dark.svg">
+    <img src="media/station-master.svg" width="160" alt="The station master duck with a flip departure board">
+  </picture>
+</p>
 
-now_board draws a live metro map of the owner's data plumbing. It runs at https://now.htunteza.com/.
+<h1 align="center">now-board</h1>
+
+<p align="center">A live departure hall for a personal data pipeline. Each feed is a train line.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.11%2B%20stdlib%20only-3776AB?logo=python&logoColor=white" alt="Python 3.11+, standard library only">
+  <img src="https://img.shields.io/badge/javascript-no%20libraries-F7DF1E?logo=javascript&logoColor=black" alt="JavaScript, no libraries">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-00205b" alt="Code licence: MIT"></a>
+  <a href="LICENSE-ART"><img src="https://img.shields.io/badge/art-CC%20BY%204.0-00205b" alt="Artwork licence: CC BY 4.0"></a>
+  <a href="https://now.htunteza.com/"><img src="https://img.shields.io/badge/live-now.htunteza.com-ffdc00" alt="Live: now.htunteza.com"></a>
+  <a href="https://github.com/finerbrighterlighter/now-board/commits"><img src="https://img.shields.io/github/last-commit/finerbrighterlighter/now-board" alt="Last commit"></a>
+  <img src="https://img.shields.io/github/repo-size/finerbrighterlighter/now-board" alt="Repository size">
+</p>
+
+now-board shows the data plumbing behind [htunteza.com](https://htunteza.com) as a railway station.
 Each line is a data feed. Each station is a source. Each train is a timer run or a cron run.
+The departures board, the platform lamps and the network map all update every 30 seconds.
+
+**See it live: [now.htunteza.com](https://now.htunteza.com/)**. The raw data is at [now.htunteza.com/board.json](https://now.htunteza.com/board.json).
+
+<p align="center">
+  <img src="media/hero-desktop.jpg" width="72%" alt="The departure hall on a desktop: flip clock, departures board and platforms">
+  <img src="media/hero-phone.jpg" width="22%" alt="The departure hall on a phone: status first, next trains below">
+</p>
+
+The page is public, but the cargo is not. A station that carries the owner's own data is sealed.
+The map shows its name and age, never a value. See [The sealed rule](#the-sealed-rule).
+
+## How it works
+
+```mermaid
+flowchart LR
+  F["feeds folder<br/>cron collectors"] --> B["board.py<br/>every minute"]
+  T["systemd timers<br/>cron_watch status"] --> B
+  N["network.json<br/>lines and stations"] --> B
+  B --> J["www/board.json"]
+  J --> P["web page<br/>app.js polls every 30 s"]
+  G["gen/gen_map.py"] --> P
+  N --> G
+```
+
+| Part | What it does |
+|---|---|
+| `network.json` | The map model: lines, stations, hubs, termini and links |
+| `board.py` | Reads the feed ages, timers, cron status and visitor count, then writes `board.json` |
+| `gen/gen_map.py` | Draws the network map (SVG) and writes `web/index.html` from the template |
+| `web/` | The page: plain HTML, CSS and JavaScript, with subset fonts and inlined ducks |
+| `ops/` | `deploy.sh`, the systemd service template and the timer |
+
+## Quick start
+
+```bash
+conda create -y -n now_board python=3.13 pytest   # once
+conda activate now_board
+python -m pytest -q                               # runs the tests
+cp .env.example .env                              # then fill in .env
+python3 board.py --out web/board.json             # builds a board from your inputs
+python3 gen/gen_map.py                            # rebuilds the map and the page
+```
+
+The runtime uses only the Python standard library. Open `web/index.html` through a local web server to see the page with your `board.json`.
 
 ## Layout
 
 ```text
 network.json          map model: lines, stations, hubs, termini, links
-board.py              CLI: reads oslo state, writes www/board.json (timer, every minute)
+board.py              CLI: reads the remote state, writes www/board.json (timer, every minute)
 board/
 ├── model.py          loads and checks network.json
-├── sources.py        readers: feeds ages, timers, cron, place, passengers
+├── sources.py        readers: feed ages, timers, cron, place, passengers
 └── build.py          builds board.json (build_board is pure; read_inputs does the I/O)
 gen/gen_map.py        writes web/map-wide.svg, web/strip.html, web/index.html
 web/                  the page: index.tmpl.html, app.js, app.css, duck.svg, ducks/, fonts/
 ops/                  deploy.sh, now-board.service.in, now-board.timer
-.env.example          settings template (copy to .env, which git ignores)
 tools/                weight.py (page budget), subset_fonts.sh, make_duck.py
-tests/                pytest tests
-docs/specs/           design spec
-mockups/              visual mockups (v2/A4, the departure hall, is the live design)
+tests/                pytest tests and node tests (logic.test.mjs)
+docs/                 design spec and design evaluation
+mockups/              visual mockups (v2/A4 is the live design)
+media/                README images
+.env.example          settings template (copy to .env, which git ignores)
 ```
 
-All runtime code uses the Python standard library only.
+## The page
 
-## Page (revision 2, the departure hall)
-
-The page follows mockup A4. One DOM serves the desktop and the phone (switch at 760 px).
+The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves the desktop and the phone (switch at 760 px).
 
 | Part | Content |
 |---|---|
@@ -45,9 +108,10 @@ The page follows mockup A4. One DOM serves the desktop and the phone (switch at 
 
 ## Test
 
-1. Create the environment once: `~/miniconda3/bin/conda create -y -n now_board python=3.13 pytest`.
-2. Run `~/miniconda3/bin/conda run -n now_board python -m pytest -q` from the repo root.
+1. Run `python -m pytest -q` from the repository root.
+2. Run `node --test tests/logic.test.mjs` for the page logic.
 3. After a change to `network.json` or `web/index.tmpl.html`, run `python3 gen/gen_map.py` and commit the outputs.
+4. Run `python3 tools/weight.py` to check the page weight budget.
 
 ## Settings
 
@@ -79,7 +143,7 @@ Run `ops/deploy.sh` on the deploy machine. It is safe to run again.
 
 On the remote, a Caddy container serves `www/` read-only. The Caddy config lives in the duck_station repo.
 
-## Jobs, lines W and Y, and the fib push
+## Jobs, lines W and Y, and the laptop push
 
 A station can bind to a cron_watch job. Its keys are `"job"` (the cron_watch name) and `"host"` (`"fib"` or `"oslo"`).
 Example: `{"job": "...", "host": "fib"}`.
@@ -105,3 +169,21 @@ Set `TZ` in `.env` to the zone of the remote's cron daemon. Change it if that zo
 
 A station is sealed when its data is the owner's own data. The map shows its name and age only.
 It never shows a value. A sealed station in `network.json` must have a `wagon` code name.
+
+## Credits
+
+| Part | Source |
+|---|---|
+| Ducks | [duck-mascot](https://github.com/finerbrighterlighter/duck-mascot) kit by Htun Teza, CC BY 4.0. The status ducks and the favicon come from `tools/make_duck.py`. |
+| Colours | The chart palette of [house-style](https://github.com/finerbrighterlighter/house-style) |
+| Fonts | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono) by the [Braille Institute](https://www.brailleinstitute.org/freefont/), SIL OFL 1.1 |
+
+## Licence
+
+| Part | Licence |
+|---|---|
+| Code: `board.py`, `board/`, `gen/`, `web/` (code), `tools/`, `ops/`, `tests/` | MIT, see `LICENSE` |
+| Artwork: the ducks in `web/` and `media/`, the mockups and the screenshots | CC BY 4.0, see `LICENSE-ART` |
+| Fonts in `web/fonts/` and `mockups/` | SIL OFL 1.1, see the `*-OFL.txt` files next to them |
+
+For the ducks, give credit: "Duck mascot by Htun Teza, CC BY 4.0", with a link to the kit repository.
