@@ -1,7 +1,7 @@
 [Unit]
 Description=now_board: write board.json for the now page
 
-# ops/deploy.sh fills @DIR@ from NOW_BOARD_DIR in .env and installs the result.
+# ops/deploy.sh replaces each DIR placeholder with NOW_BOARD_DIR from .env, then installs the unit.
 [Service]
 Type=oneshot
 WorkingDirectory=%h/@DIR@

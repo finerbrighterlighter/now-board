@@ -1,7 +1,7 @@
 """Build a small duck SVG from a duck_mascot kit file: no shadow, quarter-size whole coordinates, one path per colour run.
 Usage: python3 tools/make_duck.py SRC DST [DROP]
 DROP is a regex of group ids to remove. The default removes the shadow only.
-web/duck.svg (favicon): station-master.svg with DROP "shadow|flap_board".
+web/duck.svg (favicon): train-spotter.svg with DROP "shadow|locomotive".
 web/ducks/*.svg: on-time, departed, maintenance, delayed and train-spotter with the default DROP."""
 import re, sys
 
