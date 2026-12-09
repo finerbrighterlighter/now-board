@@ -179,7 +179,7 @@ It never shows a value. A sealed station in `network.json` must have a `wagon` c
 
 | Part | Licence |
 |---|---|
-| Code: `board.py`, `board/`, `gen/`, `web/` (code), `tools/`, `ops/`, `tests/` | MIT, see `LICENSE` |
+| Code: `board.py`, `board/`, `gen/`, `web/` (code), `tools/`, `ops/`, `tests/` | MIT, see `LICENSE` (scope in `NOTICE`) |
 | Artwork: the ducks in `web/` and `media/`, the mockups and the screenshots | CC BY 4.0, see `LICENSE-ART` |
 | Fonts in `web/fonts/` and `mockups/` | SIL OFL 1.1, see the `*-OFL.txt` files next to them |
 
