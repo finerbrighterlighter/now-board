@@ -222,11 +222,12 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
     now_age = (now - updated).total_seconds() if updated else None
     notes = _notes(now_json, zone, now)
 
-    stations, sealed, per_line = [], [], {}
+    stations, sealed, per_line, ages = [], [], {}, {}
     events, fib_ev, trains = [], {}, {}
     for st in net.stations.values():
         age, state = _station_age_state(net, st, inp, now)
         per_line.setdefault(st.line, []).append(state)
+        ages[st.id] = age
         if age is not None and age >= 0 and not (st.host == "fib" and inp.fib is False):
             at = now - timedelta(seconds=age)
             if st.host == "fib":  # one push from fib = one arrival, whatever the job count
@@ -254,6 +255,13 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
 
     lines = [_line_entry(net, ln, inp, now, per_line.get(ln.id, []), now_age)
              for ln in net.lines.values()]
+
+    for e in lines:  # wagons with new cargo: data that reached the yard after the last train left
+        stops = net.wagon_stops(e["id"])
+        last = src._parse_iso(e["last_run"]) if e["last_run"] else None
+        if stops and last:
+            gone = (now - last).total_seconds()
+            e["loaded"] = [st.id for st in stops if ages[st.id] is not None and 0 <= ages[st.id] < gone]
 
     freight = sorted((st for st in net.stations.values() if st.sealed), key=lambda st: st.id)
     for e in lines:

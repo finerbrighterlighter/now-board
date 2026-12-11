@@ -114,6 +114,17 @@ class Network:
             out.append("ink")
         return out
 
+    def wagon_stops(self, line_id: str) -> list[Station]:
+        """Stops whose cargo waits in the Feeds Yard for a timed train, hub-nearest first.
+
+        A collector drops each stop's cargo in the yard; the line's timer train takes what waits there.
+        Only a timed line whose every stop reads the yard (`feed`) has wagons. Other lines fetch their
+        own data on each run, so every train of theirs is full.
+        """
+        ln = self.lines[line_id]
+        mine = [st for st in self.stations.values() if st.line == line_id]
+        return mine if ln.timer and mine and all(st.feed for st in mine) else []
+
     def readers(self, line_id: str) -> list[int]:
         """Platforms that read a line: 1 site, 2 Glance, 3 ink (union over its stations)."""
         seen: set[str] = set()

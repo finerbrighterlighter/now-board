@@ -28,6 +28,13 @@
   // The time a row shows: the departed train keeps its time for the window; later, or with no new board, the next expected
   // time (next_run plus whole periods, in ms) that is still ahead.
   const nextAt = (t, period, gone, now) => gone || !(period > 0) || isNaN(t) || t >= now ? t : t + (Math.floor((now - t) / period) + 1) * period;
+  // Cargo text of a yard train. names: the wagon stop names, hub-nearest first; loaded: the names with new cargo.
+  // The furthest loaded wagon names the stop where the train starts.
+  function cargoText(names, loaded) {
+    const n = names.filter(x => loaded.includes(x));
+    if (!n.length) return "no new cargo yet";
+    return `${n.length}/${names.length} new · from ${n[n.length - 1]}`;
+  }
   /* logic:end */
 
   let board = null;    // last good board
@@ -224,13 +231,31 @@
       li.classList.toggle("now", !i && !isNaN(t));
       if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i]);
     });
-    // Phone card: the first train, its status and its lamps. Platform tiles: the first train that calls there.
+    // Yard trains: light the wagons whose stop has new cargo.
+    rows.forEach(({ li, l }) => {
+      const w = $(".wagons", li);
+      if (!w) return;
+      const cars = $$(".cars i", w), got = Array.isArray(l.loaded) ? l.loaded : [];
+      cars.forEach(i => i.classList.toggle("on", got.includes(i.dataset.st)));
+      const msg = cargoText(cars.map(i => i.title), cars.filter(i => got.includes(i.dataset.st)).map(i => i.title));
+      const c = $(".cargo", w);
+      if (c.textContent !== msg) c.textContent = msg;
+    });
+    // Phone card: the first train, its status, its lamps and its wagons. Platform tiles: the first train that calls there.
     const first = rows[0] && !isNaN(rows[0].t) ? rows[0] : null, card = $("#next-dep"), chip = $(".chip", card);
     nextTrain(card, first, now);
     chip.hidden = !first;
     if (first && chip.textContent !== first.status) chip.textContent = first.status;
     const on = first ? lit(first.li) : [];
     $$(".lamps b", card).forEach((b, n) => b.classList.toggle("on", !!on[n]));
+    const fw = first && $(".wagons", first.li), cw = $(".wagons", card);
+    const key = fw ? first.l.id + ":" + $$(".cars i.on", fw).map(i => i.dataset.st).join() : "";
+    if (!fw) { if (cw) cw.replaceWith(); }
+    else if (!cw || cw.dataset.k !== key) {
+      const copy = fw.cloneNode(true);
+      copy.dataset.k = key;
+      if (cw) cw.replaceWith(copy); else card.append(copy);
+    }
     [1, 2, 3].forEach(n => nextTrain($("#plat-" + n), rows.find(e => !isNaN(e.t) && lit(e.li)[n - 1]), now));
   }
 

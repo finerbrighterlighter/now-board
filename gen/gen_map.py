@@ -504,6 +504,15 @@ def board_lines(net: Network) -> tuple[list[Line], list[Line]]:
     return timed, [ln for ln in lines if ln not in timed]
 
 
+def _wagons(net: Network, line_id: str) -> str:
+    """The wagons of a yard train, hub-nearest first. The page lights a wagon when its stop has new cargo."""
+    stops = net.wagon_stops(line_id)
+    if not stops:
+        return ""
+    cars = "".join(f'<i data-st="{st.id}" title="{escape(st.name)}"></i>' for st in stops)
+    return f'<span class="wagons"><span class="cars" aria-hidden="true">{cars}</span><small class="cargo"></small></span>'
+
+
 def render_rows(net: Network, lines: list[Line], rem: str = "st") -> str:
     """Return the board rows of `lines`. The page fills the time and the remarks (`em.rem`), and sorts the rows.
 
@@ -518,7 +527,7 @@ def render_rows(net: Network, lines: list[Line], rem: str = "st") -> str:
             f'<span class="t">{_flap("--:--", 5, "y" + seal)}<b class="pt">--:--</b></span>'
             f'<span class="bul">{ln.id}</span>'
             f'<span class="tr">{_flap(ln.board, FLAP_CELLS, seal.strip())}<b class="pn">{escape(ln.display)}</b></span>'
-            f'{_lamps(net, ln.id)}<em class="rem {rem}"></em></li>')
+            f'{_lamps(net, ln.id)}<em class="rem {rem}"></em>{_wagons(net, ln.id)}</li>')
     return "\n".join(out)
 
 

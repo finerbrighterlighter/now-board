@@ -552,3 +552,13 @@ def test_stops_run_from_most_to_least_frequent():
         assert mine == sorted(mine, key=hub), f"{ln.id}: list order is not hub-nearest first"
         assert [st.refresh_s for st in mine] == sorted(st.refresh_s for st in mine), \
             f"{ln.id}: a rarer stop sits nearer the hub than a more frequent one"
+
+
+def test_yard_train_row_has_one_wagon_per_stop_hub_nearest_first():
+    net = load_network(str(ROOT / "network.json"))
+    html = (ROOT / "web" / "index.html").read_text()
+    row = re.search(r'<li class="row" data-line="F">.*?</li>', html, re.S).group(0)
+    assert re.findall(r'data-st="(\w+)"', row) == [st.id for st in net.wagon_stops("F")]
+    assert [st.id for st in net.wagon_stops("F")][0] == "F05" and len(net.wagon_stops("F")) == 9
+    # only the yard train has wagons
+    assert html.count('class="wagons"') == 1

@@ -357,3 +357,17 @@ def test_a_spur_is_its_own_train():
     inp.now_json["work"] = {"ok": True, "fetched_at": "2026-12-08T08:58:20Z", "data": {}}
     arr = [(e["origin"], e["stops"]) for e in b.build_board(NET, inp, NOW)["arrivals"] if e["line"] == "J"]
     assert ("work.json", 1) in arr and ("YNAB", 3) in arr
+
+
+def test_loaded_wagons_are_cargo_newer_than_the_last_train():
+    # The Feeds train left 570 s ago. MLB (100 s) and WAQI (200 s) reached the yard after it; Cloudflare (1000 s) did not.
+    reg = {"mlb": {"limit": 7200, "age": 100.0}, "air": {"limit": 7200, "age": 200.0},
+           "cloudflare": {"limit": 7200, "age": 1000.0}}
+    inp = b.Inputs(registry=reg, timers={"F": {"last": NOW - timedelta(seconds=570),
+                                               "next": NOW + timedelta(seconds=30), "result": "success"}})
+    board = b.build_board(NET, inp, NOW)
+    assert _line(board, "F")["loaded"] == ["F05", "F03"]  # hub-nearest first
+    # Lines that fetch their own data on each run have no wagons to light.
+    assert all("loaded" not in e for e in board["lines"] if e["id"] != "F")
+    # No last run known: nothing to compare with, so no wagon field.
+    assert "loaded" not in _line(b.build_board(NET, b.Inputs(registry=reg), NOW), "F")

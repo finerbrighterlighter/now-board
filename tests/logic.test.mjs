@@ -6,8 +6,8 @@ import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../web/app.js", import.meta.url), "utf8");
 const block = src.split("/* logic:begin */")[1].split("/* logic:end */")[0];
-const { track, overdue, departedNow, nextAt, DEPART_MS } =
-  new Function(block + "; return { track, overdue, departedNow, nextAt, DEPART_MS };")();
+const { track, overdue, departedNow, nextAt, cargoText, DEPART_MS } =
+  new Function(block + "; return { track, overdue, departedNow, nextAt, cargoText, DEPART_MS };")();
 
 const T = s => Date.parse("2026-12-08T10:" + s + "Z");  // "00:00" -> 10:00:00
 const LAST = "2026-12-08T09:55:00Z", NEXT = "2026-12-08T10:00:00Z", NEXT2 = "2026-12-08T10:05:00Z", LAST2 = NEXT;
@@ -82,4 +82,12 @@ test("missing times never count as departed", () => {
   assert.equal(overdue("", "", T("00:00")), false);
   assert.equal(overdue(undefined, undefined, T("00:00")), false);
   assert.equal(track(undefined, undefined, undefined, T("00:00")).mark, 0);
+});
+
+test("cargo text names the furthest loaded wagon", () => {
+  const names = ["MLB", "WAQI", "ER-API"];
+  assert.equal(cargoText(names, []), "no new cargo yet");
+  assert.equal(cargoText(names, ["MLB"]), "1/3 new · from MLB");
+  assert.equal(cargoText(names, ["WAQI", "MLB"]), "2/3 new · from WAQI");
+  assert.equal(cargoText(names, names), "3/3 new · from ER-API");
 });

@@ -338,3 +338,11 @@ footer{padding-block:8px 32px;font-size:.85rem;color:#444}
   *{transition:none!important}
   .flap b.f,#info.sw{animation:none}
 }
+/* wagons of a yard train: one per stop, hub-nearest first; lit = new cargo waits in the yard */
+.wagons{grid-column:3/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px}
+.cars{display:flex;gap:4px;flex:none}
+.cars i{width:22px;height:12px;border:1.5px solid #8090b8;border-radius:2px}
+.cars i.on{background:var(--yellow);border-color:var(--yellow)}
+.cargo{font:700 12px/1.3 var(--mono);letter-spacing:.06em;color:var(--yellow)}
+#next-dep .wagons{margin-top:12px}
+@media (max-width:760px){.cars{gap:3px}.cars i{width:15px;height:10px}.cargo{font-size:11px;letter-spacing:.02em}}
