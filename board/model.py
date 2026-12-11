@@ -8,6 +8,8 @@ KINDS = {"stop", "transfer"}
 LABELS = {"left", "right", "above", "below", "rot45"}
 HOSTS = {"fib", "oslo"}
 PATTERNS = {"solid", "dashed", "dotted", "double"}
+# L2 loading: how a stop's data enters a hub (README "The model: five levels").
+LOADINGS = {"collector", "direct", "job"}
 BOARD_MAX = 16
 # Platform number -> terminus id. The page lights lamps 1, 2, 3 from this.
 PLATFORMS = {1: "site", 2: "glance", 3: "ink"}
@@ -38,6 +40,7 @@ class Line:
     caption: str = ""  # short text under the name on the map
     board: str = ""  # split-flap name, 16 characters or fewer
     branches: list[Branch] = field(default_factory=list)
+    train: dict | None = None  # L4: {"from": hub, "to": "central"}; None = no scheduled move into Central
 
 
 @dataclass
@@ -62,6 +65,7 @@ class Station:
     subtitle: str | None = None  # plain words under a public station name; never on sealed stations
     indent: int = 0  # 1 = drawn indented under its line (H02a to H02c)
     refresh_s: int | None = None  # how often the source refreshes; sets the stop order on its line
+    loading: str | None = None  # L2: collector, direct or job (default: job for a job station, else direct)
 
 
 @dataclass
@@ -88,6 +92,15 @@ class Link:
 
 
 @dataclass
+class Read:
+    """L5: a reader polls a hub. Drawn as a thin dashed line; it carries no train."""
+    frm: str
+    to: str
+    path: list[list[int]]
+    text: str = ""
+
+
+@dataclass
 class Network:
     lines: dict[str, Line]
     stations: dict[str, Station]
@@ -97,6 +110,12 @@ class Network:
     links: list[Link]
     canvas: tuple[int, int] = (1328, 780)
     labels: list[dict] = field(default_factory=list)  # free map notes: x, y, text, anchor, buffer
+    reads: list[Read] = field(default_factory=list)
+
+    def reaches_central(self, st: Station) -> bool:
+        """True when the stop's data ends up at Central: by a train, by its line, or by a spur."""
+        ln = self.lines[st.line]
+        return st.to == "central" or ln.train is not None or ln.to == "central"
 
     def station_readers(self, st: Station) -> list[str]:
         """Termini that read a station: wiring for site, feed lists for Glance and ink."""
@@ -115,15 +134,15 @@ class Network:
         return out
 
     def wagon_stops(self, line_id: str) -> list[Station]:
-        """Stops whose cargo waits in the Feeds Yard for a timed train, hub-nearest first.
+        """Stops whose cargo waits in a hub for the line's train, hub-nearest first.
 
-        A collector drops each stop's cargo in the yard; the line's timer train takes what waits there.
-        Only a timed line whose every stop reads the yard (`feed`) has wagons. Other lines fetch their
-        own data on each run, so every train of theirs is full.
+        Only a line with an L4 train out of a hub, whose every stop is a collector, has wagons.
+        A direct stop loads when the train leaves, so its wagon would never show anything.
         """
         ln = self.lines[line_id]
         mine = [st for st in self.stations.values() if st.line == line_id]
-        return mine if ln.timer and mine and all(st.feed for st in mine) else []
+        ok = ln.train is not None and ln.train.get("from") != "stops" and mine
+        return mine if ok and all(st.loading == "collector" for st in mine) else []
 
     def readers(self, line_id: str) -> list[int]:
         """Platforms that read a line: 1 site, 2 Glance, 3 ink (union over its stations)."""
@@ -174,6 +193,9 @@ def load_network(path: str) -> Network:
             raise ValueError(f"line {ln.id}: bad pattern {ln.pattern}")
         if ln.to is not None and ln.to not in ends:
             raise ValueError(f"line {ln.id}: unknown end {ln.to}")
+        if ln.train is not None and (ln.train.get("from") not in ends and ln.train.get("from") != "stops"
+                                     or ln.train.get("to") != "central"):
+            raise ValueError(f"line {ln.id}: a train runs from a hub or from the stops to central")
         if not ln.display or not ln.caption or not ln.board:
             raise ValueError(f"line {ln.id}: needs display, caption and board")
         if len(ln.board) > BOARD_MAX:
@@ -213,6 +235,12 @@ def load_network(path: str) -> Network:
             raise ValueError(f"station {st.id}: sealed station must not have a subtitle")
         if st.to is not None and st.to not in ends:
             raise ValueError(f"station {st.id}: unknown end {st.to}")
+        if st.loading is None:
+            st.loading = "job" if st.job else "direct"
+        if st.loading not in LOADINGS:
+            raise ValueError(f"station {st.id}: loading is collector, direct or job")
+        if (st.loading == "job") != bool(st.job):
+            raise ValueError(f"station {st.id}: a job station has loading job, and only a job station")
         stations[st.id] = st
 
     links: list[Link] = []
@@ -227,9 +255,17 @@ def load_network(path: str) -> Network:
         _check_path(f"link {lk.id}", lk.path)
         links.append(lk)
 
+    reads: list[Read] = []
+    for r in raw.get("reads", []):
+        rd = Read(frm=r["from"], to=r["to"], path=r["path"], text=r.get("text", ""))
+        if rd.frm not in ends or rd.to not in ends:
+            raise ValueError(f"read {rd.frm}->{rd.to}: unknown end")
+        _check_path(f"read {rd.frm}->{rd.to}", rd.path)
+        reads.append(rd)
+
     w, h = raw.get("canvas", [1328, 780])
     labels = raw.get("labels", [])
     for lb in labels:
         if not {"x", "y", "text"} <= set(lb):
             raise ValueError(f"label needs x, y and text: {lb}")
-    return Network(lines, stations, hubs, termini, depots, links, (w, h), labels)
+    return Network(lines, stations, hubs, termini, depots, links, (w, h), labels, reads)

@@ -85,7 +85,7 @@ def test_pax_only_in_site_terminus(svg):
     assert len(pax_in(ids["term-site"])) == 1
     assert not (pax_in(ids["term-site"])[0].text or "")  # the page writes the count
     for tid, words in (("site", "PLATFORM 1 htunteza.com the public site"),
-                       ("glance", "PLATFORM 2 Glance private dashboard"), ("ink", "PLATFORM 3 ink e-ink tablet")):
+                       ("glance", "PLATFORM 2 Glance reads the Feeds Yard"), ("ink", "PLATFORM 3 ink reads the Feeds Yard")):
         assert " ".join(t.text or "" for t in ids[f"term-{tid}"].iter(SVG_NS + "text")).strip() == words
 
 
@@ -146,7 +146,8 @@ def test_phone_list_is_one_details_per_line(net, strip):
         assert sm.count('<span class="sum-age"></span>') == 1 and '<i class="chev"></i>' in sm, lid
         assert body.count("<li ") == sum(1 for st in net.stations.values() if st.line == lid), lid
         assert f'<p class="lcap">{net.lines[lid].caption.replace("&", "&amp;")}</p>' in body, lid
-    assert "9 stops · oldest <" in summary("F")
+    assert "8 stops · oldest <" in summary("F")
+    assert "1 stop · <" in summary("A")
     assert "1 stop · <" in summary("L")
     assert "10 sealed · <" in summary("J") and "7 sealed · <" in summary("W")
     assert "3 stops · oldest <" in summary("Y")  # one sealed, two public
@@ -179,9 +180,9 @@ def test_lines_are_solid_with_one_colour_each(net, svg):
 
 def test_line_captions(net, svg):
     caps = [t.text for t in ET.fromstring(svg).iter(SVG_NS + "text") if (t.get("class") or "") == "lc"]
-    for want in ("FEEDS · weather, air, sport, news, space", "NOW PLAYING · 5 min", "NORTHERN LIGHTS",
+    for want in ("FEEDS · weather, air, sport, news, space", "NOW PLAYING · 5 min", "NORTHERN LIGHTS · 15 min",
                  "WATCHING AND READING · hourly", "PAPERS AND CITATIONS · 6 h", "CODE · 6 h", "PRIVATE SERVICES · sealed",
-                 "LAPTOP JOBS · sealed", "PUBLIC HOLIDAYS", "HOME-ONLY JOBS", "WHERE I AM", "NOW.JSON → SITE"):
+                 "LAPTOP JOBS · sealed", "PUBLIC HOLIDAYS", "HOME-ONLY JOBS", "WHERE I AM"):
         assert caps.count(want) == 1, want
 
 
@@ -211,7 +212,7 @@ def test_legend_is_one_row(svg):
     g = _ids(svg)["legend"]
     texts = [t for t in g.iter(SVG_NS + "text")]
     assert len({t.get("y") for t in texts}) == 1
-    assert [t.text for t in texts] == ["stop", "interchange", "sealed: name and time only", "read by",
+    assert [t.text for t in texts] == ["stop", "interchange", "sealed: name and time only", "reads a hub", "read by",
                                        "htunteza.com", "Glance", "e-ink tablet"]
     assert [u.get("href") for u in g.iter(SVG_NS + "use")] == ["#tw", "#td", "#ti"]
 
@@ -385,7 +386,8 @@ def test_arrowheads_only_into_hubs_and_termini(net, svg):
     want |= {f"head-{k.id}" for k in net.links if k.to != "yard"}
     assert heads == want
     assert {"head-F", "head-J", "head-Y"}.isdisjoint(heads)
-    assert {"head-S", "head-W", "head-yard-central", "head-J10-spur"} <= heads
+    assert {"head-W", "head-yard-central", "head-yard-central-A", "head-J10-spur", "head-X1", "head-X2"} <= heads
+    assert "head-S" not in heads and "head-A" not in heads  # A ends in the yard; its train leaves by its link
     for lid, ln in net.lines.items():
         if f"head-{lid}" in heads:  # the tip sits on the end of the path
             x, y = ln.path[-1]
@@ -508,7 +510,7 @@ def test_live_behaviour_static_checks():
     for remark in ("BOARDING", "ON TIME", "DELAYED", "TOMORROW", "CLOSED", "MAINTENANCE", "DEPARTED"):
         assert f'"{remark}"' in js, remark
     for words in ("lines running", "1 line delayed: ", " lines delayed", "Laptop jobs closed: the laptop is off.",
-                  ": maintenance", "closed · laptop off", '"sealed · arrived "', '"arrived "'):
+                  ": maintenance", "closed · laptop off", '"sealed · "', "li.dataset.verb"):
         assert words in js, words
     # BOARDING comes from the clock only (next run in 60 s or less), never from the polled train share
     assert "train > 0.9" not in js and ".train >" not in js
@@ -557,8 +559,22 @@ def test_stops_run_from_most_to_least_frequent():
 def test_yard_train_row_has_one_wagon_per_stop_hub_nearest_first():
     net = load_network(str(ROOT / "network.json"))
     html = (ROOT / "web" / "index.html").read_text()
-    row = re.search(r'<li class="row" data-line="F">.*?</li>', html, re.S).group(0)
+    row = re.search(r'<li class="row" data-line="F"[^>]*>.*?</li>', html, re.S).group(0)
     assert re.findall(r'data-st="(\w+)"', row) == [st.id for st in net.wagon_stops("F")]
-    assert [st.id for st in net.wagon_stops("F")][0] == "F05" and len(net.wagon_stops("F")) == 9
+    assert [st.id for st in net.wagon_stops("F")][0] == "F05" and len(net.wagon_stops("F")) == 8
     # only the yard train has wagons
-    assert html.count('class="wagons"') == 1
+    assert html.count('class="wagons"') == 2  # the Feeds and Northern lights trains
+
+
+def test_read_links_are_dashed_and_carry_no_train(net, svg):
+    g = _ids(svg)["reads"]
+    paths = list(g.iter(SVG_NS + "path"))
+    assert len(paths) == len(net.reads) == 1 and all(p.get("stroke-dasharray") for p in paths)
+    assert [t.text for t in g.iter(SVG_NS + "text")] == ["site reads Central"]
+    assert not any(t.get("data-line") == "S" for t in ET.fromstring(svg).iter(SVG_NS + "g"))
+
+
+def test_other_service_rows_say_how_the_cargo_moves():
+    html = (ROOT / "web" / "index.html").read_text()
+    verbs = dict(re.findall(r'<li class="row[^"]*" data-line="(\w+)" data-verb="(\w+)"', html))
+    assert {k: verbs[k] for k in ("P", "J", "W", "Y")} == {"P": "arrived", "J": "loaded", "W": "pushed", "Y": "loaded"}

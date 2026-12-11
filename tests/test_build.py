@@ -121,8 +121,8 @@ def test_ticker_late_aurora():
     board = b.build_board(NET, inp, NOW)
     t = [x for x in board["ticker"] if "Aurora" in x][0]
     assert t.startswith("The 15:26 Aurora") and "solar weather" in t  # Bangkok time
-    assert board["ticker"][-1] == "A sealed wagon has arrived. There is nothing to see here."
-    assert board["lines_running"].endswith("/12")
+    assert board["ticker"][-1] == "A sealed wagon waits in the yard. There is nothing to see here."
+    assert board["lines_running"].endswith("/11")
 
 
 def test_ticker_boarding():
@@ -208,7 +208,7 @@ def test_fib_stations_closed_when_offline():
     assert e["state"] == "closed" and e["age_s"] == 300
     assert _line(board, "W")["state"] == "closed"
     assert FIB_OFF in board["ticker"]
-    assert board["ticker"][-1] == "A sealed wagon has arrived. There is nothing to see here."
+    assert board["ticker"][-1] == "A sealed wagon waits in the yard. There is nothing to see here."
 
 
 def test_fib_closed_note_follows_local_hour():
@@ -241,7 +241,7 @@ def test_fib_job_failing_is_maintenance():
     assert _ent(board, "W03")["state"] == "maintenance"
     assert _ent(board, "W02")["state"] == "fresh"
     assert _line(board, "W")["state"] == "maintenance"
-    assert board["lines_running"].endswith("/12") and board["lines_running"].startswith("12/")
+    assert board["lines_running"].endswith("/11") and board["lines_running"].startswith("11/")
 
 
 def test_fib_json_missing_unknown_and_old_stale():
@@ -316,27 +316,25 @@ def test_arrivals_newest_first_capped_and_public():
     for e in arr:
         assert set(e) <= {"at", "line", "origin", "sealed", "stops"} and e["line"] in NET.lines
         assert e["sealed"] is True if "sealed" in e else True
-    # fib jobs collapse into one arrival from "fib", stamped with the newest fib.json check
-    fib = [e for e in b.build_board(NET, job_inputs(), NOW, )["arrivals"] if e["origin"] == "fib"]
-    assert len(fib) <= 1
+    # Arrivals are trains into Central: no laptop job, home-only job or yard-only cargo ever arrives
+    assert not {e["line"] for e in arr} & {"W", "Y"}
+    assert all(e["origin"] == "work.json" for e in arr if e["line"] == "J")
     text = json.dumps(board, ensure_ascii=False)
     for job in FIB_JOBS + ["abs_inbox"]:
         assert not _leaks(job, text), job
     assert len(text) < 8192
 
 
-def test_arrivals_skip_closed_fib_and_missing_ages():
-    assert not any(e["origin"] == "fib" for e in b.build_board(NET, job_inputs(fib=False), NOW)["arrivals"])
+def test_arrivals_skip_missing_ages():
     assert b.build_board(NET, b.Inputs(), NOW)["arrivals"] == []
 
 
 def test_arrivals_origin_is_the_station_name():
     board = b.build_board(NET, job_inputs(), NOW)
     for e in board["arrivals"]:  # names repeat across lines (Koito on L and H): match name and line
-        if e["origin"] != "fib":
-            st = [s for s in NET.stations.values() if s.name == e["origin"] and s.line == e["line"]]
-            assert len(st) == 1, e
-            assert ("sealed" in e) == st[0].sealed
+        st = [s for s in NET.stations.values() if s.name == e["origin"] and s.line == e["line"]]
+        assert len(st) == 1, e
+        assert ("sealed" in e) == st[0].sealed
 
 
 def test_one_run_is_one_train_named_after_its_furthest_stop():
@@ -351,12 +349,12 @@ def test_one_run_is_one_train_named_after_its_furthest_stop():
     assert arr[0]["at"] == b._iso(NOW - timedelta(seconds=100))  # the train is in when its last stop is in
 
 
-def test_a_spur_is_its_own_train():
-    # J10 (work.json) runs on a spur straight to Central, so it never stacks with the main J line.
+def test_only_the_spur_of_private_services_arrives():
+    # J10 (work.json) runs on a spur straight to Central. The rest of line J stays in the yard: it never arrives.
     inp = full_inputs()
     inp.now_json["work"] = {"ok": True, "fetched_at": "2026-12-08T08:58:20Z", "data": {}}
     arr = [(e["origin"], e["stops"]) for e in b.build_board(NET, inp, NOW)["arrivals"] if e["line"] == "J"]
-    assert ("work.json", 1) in arr and ("YNAB", 3) in arr
+    assert arr == [("work.json", 1)]
 
 
 def test_loaded_wagons_are_cargo_newer_than_the_last_train():

@@ -38,7 +38,7 @@ The board hangs at Central, a through station. A train collects cargo at the sto
 flowchart LR
   S["stops<br/>data sources"] -- "collectors drop wagons" --> Y["Feeds Yard<br/>hub"]
   Y -- "Feeds train<br/>every 10 min" --> C["Central<br/>now.json"]
-  C -- "trunk" --> P1["platform 1<br/>site"]
+  C -. "site reads Central" .-> P1["platform 1<br/>site"]
   Y -. "read the yard directly" .-> P2["platform 2<br/>Glance"]
   Y -.-> P3["platform 3<br/>ink"]
 ```
@@ -63,12 +63,12 @@ L1  STOP      a data source                     refresh clock, sealed or public
 
 | Line | L2 loading | L3 hub | L4 train | L5 readers |
 |---|---|---|---|---|
-| Feeds | collector, 9 stops | Yard | Yard to Central, every 10 min | site via Central; Glance and ink via the Yard |
+| Feeds | collector, 8 stops | Yard | Yard to Central, every 10 min | site via Central; Glance and ink via the Yard |
 | Watching and reading | direct, 7 stops | Central | stops to Central, every hour | site |
 | Now playing, Public holidays | direct, 1 stop | Central | stop to Central, every 5 min and daily | site |
 | Where I am | direct, 1 stop | Central | none of its own: now.py updates it on its other runs | site |
 | Papers, Code | direct, 1 stop | Central (same folder as now.json) | stop to Central, cron every 6 h | site, Glance; Papers also ink |
-| Northern lights | none (shuttle) | Yard | Yard to Central, every 15 min | site, Glance |
+| Northern lights | collector, 1 stop (NOAA SWPC) | Yard | Yard to Central, every 15 min | site via Central; Glance via the Yard |
 | Private services | collector, 10 stops | Yard | none | Glance and ink via the Yard; work.json via Central |
 | Laptop jobs | job, 7 stops | fib | none (fib pushes its status) | none |
 | Home-only jobs | job, 3 stops | Home | none | none |
@@ -80,7 +80,7 @@ Rules that follow from the levels:
 3. A platform lamp is an L5 fact: the platform reads the hub where the line's cargo rests.
 4. Stop order is an L1 fact: the refresh clock decides the order on every line.
 
-The map does not yet show all of this. Three changes are planned: read links from the Yard to Glance and ink, Papers and Code ending at Central, and the trunk drawn as a read link. A solid line will be a train or a loading route (L2 to L4). A thin dashed line will be a reader polling a hub (L5).
+On the map, a solid line is a loading route or a train (L2 to L4). A thin grey dashed line is a reader that polls a hub (L5): "site reads Central". Glance and ink read the Yard; their platform boxes and the Yard note say so. `network.json` holds the model: `loading` on each stop, `train` on each line that moves data into Central, and `reads` for the read links. The code derives the departure rows, the wagons, the arrivals and the row remarks from these fields.
 
 ### Terms
 
@@ -96,12 +96,11 @@ The map does not yet show all of this. Three changes are planned: read links fro
 | Cargo | L2 | Data that a stop hands to a train. Only data newer than the last train is cargo | Wagon lights, arrivals |
 | Wagon | L2 | The part of a train that holds the cargo of one stop. A sealed wagon has a code name, such as LEDGER | Wagon lights on the Feeds row, freight train on the map |
 | Calling at | L2 | A train calls at a stop only when it loads new cargo there. It passes a stop with old data | Arrivals: "4 stops" |
-| From | L2 | The furthest stop with new cargo: the place where the train starts | Feeds row: "4/9 new · from WAQI"; arrivals: the name of the row |
+| From | L2 | The furthest stop with new cargo: the place where the train starts | Feeds row: "4/8 new · from WAQI"; arrivals: the name of the row |
 | Departure | L4 | A train about to leave Central for its platforms | Departures board |
-| Arrival | L4 | A train that reached Central with cargo | Arrivals list |
+| Arrival | L4 | A train that reached Central with cargo. Cargo that stays in the Yard, at fib or at home never arrives | Arrivals list |
 | Platform lamp | L5 | Lit when that terminus reads the cargo of the line | Lamps 1, 2 and 3 on each row |
-| Shuttle | L4 | A line with no stops that moves cargo between two hubs: Northern lights, yard to Central | Line A |
-| Trunk | L5 | Line S: the site reads now.json from Central. Nothing runs on it | Line S |
+| Read link | L5 | A reader that polls a hub. Nothing runs on it | Grey dashed line: "site reads Central" |
 | Buffer stop | L3 | The end of line Y, where the data stays home | Bar at the end of line Y |
 | Sealed | L1 | Cargo of the owner's own data: the board shows the name and the time only | Hatched mark, hatched row |
 | Freight train | L2 | The sealed cargo of line J, parked in the yard. It has no L4 run | Parked train with a code name on the map |
@@ -111,10 +110,10 @@ The map does not yet show all of this. Three changes are planned: read links fro
 Three rules follow for the stops and the wagons:
 
 1. On each line, the most frequent stop sits next to the hub, and the least frequent stop is the furthest. A test checks this order.
-2. Only the Feeds train has wagon lights. Its collectors drop cargo in the yard on their own schedules, so a Feeds train often leaves with some old data. Every other line fetches its own data on each run, so its trains are always full.
+2. Only the Feeds and Northern lights trains have wagon lights. Their collectors drop cargo in the yard on their own schedules, so a train often leaves with some old data. Every other train fetches its own data when it leaves, so it is always full.
 3. The left wagons light most often, because the frequent stops sit nearest the hub. Each collector runs on its own clock, so the lights do not always fill in order. The furthest lit wagon names the stop the train starts from.
 
-Remarks on the board: `BOARDING` (leaves in under a minute), `DEPARTED` (left in the last minute), `ON TIME`, `DELAYED` (the line is late), `TOMORROW`, `CLOSED`, `MAINTENANCE`, `NO DATA`.
+Remarks on the board: `BOARDING` (leaves in under a minute), `DEPARTED` (left in the last minute), `ON TIME`, `DELAYED` (the line is late), `TOMORROW`, `CLOSED`, `MAINTENANCE`, `NO DATA`. Other services say how their cargo moved: "arrived" (Where I am reaches Central), "loaded" (Private services and Home-only jobs stay in a hub) and "pushed" (Laptop jobs report from fib).
 
 ## How it works
 

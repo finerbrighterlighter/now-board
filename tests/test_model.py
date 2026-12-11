@@ -14,7 +14,7 @@ BINDINGS = {
     "F02": ("F", "weather", "weather/trondheim.json", None, None, False, None, None, None),
     "F03": ("F", "air", None, None, None, False, None, None, None),
     "F04": ("F", "nok", None, None, None, False, None, None, None),
-    "F09": ("F", "aurora", "aurora/aurora.json", None, None, False, None, None, None),
+    "A01": ("A", "aurora", "aurora/aurora.json", None, None, False, None, None, None),
     "F05": ("F", "mlb", None, None, None, False, None, None, None),
     "F06": ("F", "f1", None, None, None, False, None, None, None),
     "F07": ("F", "research", None, None, None, False, None, None, None),
@@ -63,13 +63,14 @@ def _real():
 
 def test_loads_real_network():
     net = _real()
-    assert set(net.lines) == {"F", "L", "H", "A", "D", "P", "X1", "X2", "J", "S", "W", "Y"}
+    assert set(net.lines) == {"F", "L", "H", "A", "D", "P", "X1", "X2", "J", "W", "Y"}
     assert set(net.hubs) == {"central", "yard"}
     assert set(net.termini) == {"site", "glance", "ink"}
     assert set(net.depots) == {"fib"}
     assert net.lines["L"].every_s == 300 and net.lines["L"].timer == "htb-now-listening"
     assert net.lines["X1"].cron == "17 */6 * * *"
-    assert net.lines["S"].to == "site"
+    assert net.lines["A"].to == "yard" and net.lines["A"].train == {"from": "yard", "to": "central"}
+    assert [(r.frm, r.to) for r in net.reads] == [("central", "site")]  # the trunk is a read link, not a line
     assert net.stations["H02"].kind == "transfer" and net.stations["J02"].kind == "transfer"
 
 
@@ -184,16 +185,15 @@ LABELS_TABLE = {
     "J": ("Private services", "PRIVATE", "sealed: name and time only"),
     "W": ("Laptop jobs", "LAPTOP JOBS", "sealed · runs on fib"),
     "Y": ("Home-only jobs", "HOME-ONLY JOBS", "data stays home"),
-    "S": ("now.json → site", "NOW.JSON → SITE", "to the site"),
 }
 
 SUBTITLES = {"F01": "weather", "F02": "Trondheim weather", "F03": "air quality", "F04": "krone rate",
              "F05": "baseball", "F06": "Formula 1", "F07": "papers", "F08": "bots blocked", "L01": "last song",
              "H01": "watching", "H02a": "manga", "H02b": "books", "H02c": "audiobooks", "H03": "photos",
-             "H04": "top artists", "F09": "space weather", "D01": "holidays"}
+             "H04": "top artists", "D01": "holidays"}
 
 # Platform lamps 1 site, 2 Glance, 3 ink, as on the A4 board.
-READERS = {"L": [1], "A": [1], "X1": [1, 2, 3], "F": [1, 2, 3], "X2": [1], "H": [1], "D": [1],
+READERS = {"L": [1], "A": [1, 2], "X1": [1, 2, 3], "F": [1, 2, 3], "X2": [1], "H": [1], "D": [1],
            "P": [1], "J": [1, 2, 3], "W": [], "Y": []}
 
 
@@ -236,7 +236,6 @@ def test_line_needs_labels_and_short_board_name(tmp_path):
 def test_readers_per_line():
     net = _real()
     assert {lid: net.readers(lid) for lid in READERS} == READERS
-    assert net.readers("S") == []
 
 
 def test_map_rhythm_is_30px():
@@ -244,3 +243,25 @@ def test_map_rhythm_is_30px():
     for lid, xs in (("F", 50), ("W", 925), ("Y", 50), ("J", 285)):
         ys = sorted(s.y for s in net.stations.values() if s.line == lid and s.x == xs)
         assert {b - a for a, b in zip(ys, ys[1:])} == {30}, lid
+
+
+def test_loading_and_trains_follow_the_model():
+    net = _real()
+    load = {lid: {st.loading for st in net.stations.values() if st.line == lid and st.to is None} for lid in net.lines}
+    assert load["F"] == load["A"] == load["J"] == {"collector"}
+    assert load["W"] == load["Y"] == {"job"}
+    assert all(load[l] == {"direct"} for l in ("L", "H", "D", "P", "X1", "X2"))
+    trains = {lid: (ln.train or {}).get("from") for lid, ln in net.lines.items()}
+    assert trains == {"F": "yard", "A": "yard", "L": "stops", "H": "stops", "D": "stops", "X1": "stops",
+                      "X2": "stops", "P": None, "J": None, "W": None, "Y": None}
+    # wagons only where collector cargo waits in a hub for a train
+    assert [lid for lid in net.lines if net.wagon_stops(lid)] == ["F", "A"]
+    # data that reaches Central: every stop of a train line, P, and the J10 spur; not the yard, fib or home
+    far = {st.id for st in net.stations.values() if not net.reaches_central(st)}
+    assert far == {s.id for s in net.stations.values() if s.line in ("W", "Y") or (s.line == "J" and s.id != "J10")}
+
+
+def test_loading_must_match_job(tmp_path):
+    s = {"id": "A01", "name": "x", "line": "A", "x": 0, "y": 0, "feed": "f", "loading": "job"}
+    with pytest.raises(ValueError, match="job station"):
+        load_network(_write(tmp_path, stations=[s]))

@@ -18,7 +18,6 @@ DEFAULT_SECTION_EVERY_S = 3600  # section stations on lines with no timer (P, J)
 FIB_STALE_S = 2 * 3600  # fib.json older than this while fib is online: stale
 FIB_CLOSED_NIGHT = "Services from the laptop are suspended for the night. Replacement buses are not available."
 FIB_CLOSED_DAY = "Services from the laptop are suspended. Replacement buses are not available."
-S_LIMIT_S = 600  # now.json overall age limit for line S
 HISTORY_DAYS = 7
 ARRIVALS_MAX = 10  # newest arrival events in board.json
 OUTPUT_FEEDS = ("openalex.json", "github.json")
@@ -173,8 +172,6 @@ def _line_entry(net, ln, inp, now, station_states, now_age):
         state = _worst(station_states)
         if last and nxt and nxt > last:
             train = min(1.0, max(0.0, (now - last).total_seconds() / (nxt - last).total_seconds()))
-    elif ln.id == "S":
-        state = state_for(now_age, S_LIMIT_S, None)
     else:
         state = _worst(station_states)
     if ln.id == "W" and inp.fib is False:
@@ -202,7 +199,7 @@ def _ticker(net, entries, zone, now, fib_closed=False):
     if fib_closed:
         h = now.astimezone(tz).hour
         out.append(FIB_CLOSED_NIGHT if h >= 19 or h < 7 else FIB_CLOSED_DAY)
-    out.append("A sealed wagon has arrived. There is nothing to see here.")
+    out.append("A sealed wagon waits in the yard. There is nothing to see here.")
     return out
 
 
@@ -223,20 +220,17 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
     notes = _notes(now_json, zone, now)
 
     stations, sealed, per_line, ages = [], [], {}, {}
-    events, fib_ev, trains = [], {}, {}
+    events, trains = [], {}
     for st in net.stations.values():
         age, state = _station_age_state(net, st, inp, now)
         per_line.setdefault(st.line, []).append(state)
         ages[st.id] = age
-        if age is not None and age >= 0 and not (st.host == "fib" and inp.fib is False):
+        # Arrivals are trains that reach Central. Cargo that stays in the yard, at fib or at home never arrives.
+        if age is not None and age >= 0 and net.reaches_central(st):
             at = now - timedelta(seconds=age)
-            if st.host == "fib":  # one push from fib = one arrival, whatever the job count
-                if st.line not in fib_ev or at > fib_ev[st.line]["_at"]:
-                    fib_ev[st.line] = {"_at": at, "line": st.line, "origin": "fib", "sealed": True}
-            else:
-                ln = net.lines[st.line]
-                key = (st.line, st.to, _run(net, ln, inp, at))
-                trains.setdefault(key, []).append((st, at))
+            ln = net.lines[st.line]
+            key = (st.line, st.to, _run(net, ln, inp, at))
+            trains.setdefault(key, []).append((st, at))
         if st.sealed:
             sealed.append({"station": st.name, "wagon": st.wagon,
                            "age_s": None if age is None else round(age), "state": state})
@@ -291,7 +285,6 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
         if far.sealed:
             ev["sealed"] = True
         events.append(ev)
-    events += fib_ev.values()
     events.sort(key=lambda e: e["_at"], reverse=True)  # stable: network order breaks ties
     arrivals = [{"at": _iso(e.pop("_at")), **e} for e in events[:ARRIVALS_MAX]]
 

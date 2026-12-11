@@ -200,9 +200,11 @@
     $$("#other-rows .row").forEach(li => {
       const id = li.dataset.line, st = (by[id] || {}).state, n = newest[id];
       const ns = n == null ? null : n + elapsed() / 1000, rem = $(".rem", li);
-      // "sealed · arrived 1 min ago" and the maintenance remark overflow the remark column: they keep the short age.
+      // "sealed · loaded 1m ago" and the maintenance remark overflow the remark column: they keep the short age.
+      // The verb comes from the model: only data that reaches Central "arrived"; yard cargo is "loaded", fib "pushed".
       const sealed = li.classList.contains("sl"), a = sealed || st === "maintenance" ? age(ns) : ageLong(ns);
-      const kind = li.classList.contains("sl") ? "sealed · arrived " : "arrived ";
+      const verb = (li.dataset.verb || "arrived") + " ";
+      const kind = sealed ? "sealed · " + verb : verb;
       const v = st === "closed" ? "closed · laptop off" : st === "maintenance" ? "maintenance" + (a ? ` · ${a} ago` : "")
         : a ? kind + a + " ago" : "";
       if (rem.textContent !== v) rem.textContent = v;

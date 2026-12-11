@@ -34,7 +34,7 @@ BULLET_IN = 40  # bullet distance along a line that starts on a box edge
 ROW = 30        # a label under or over a horizontal line sits one row away
 LEGEND_H = 44   # the legend row sits under the canvas of network.json
 DASH = {"dashed": "12 7", "dotted": "0.1 12"}
-ORDER = ["J", "Y", "W", "H", "P", "D", "A", "X2", "X1", "L", "S", "F"]  # later lines lie on top
+ORDER = ["J", "Y", "W", "H", "P", "D", "A", "X2", "X1", "L", "F"]  # later lines lie on top
 FREIGHT = "J"  # the sealed line: its train has no timetable and shows one wagon code name
 
 # Reader tags: terminus id -> (word, symbol id, width, fill). The widths fit 11 px mono text.
@@ -46,7 +46,8 @@ TERM_SUB = {"site": "the public site", "glance": "private dashboard", "ink": "e-
 TERM_FILL = {"site": RED, "glance": NAVY, "ink": "#000"}
 YARD_NOTE = "dash and ink read straight from here"
 # Lines whose map caption is the name only: no room for more, or a note next to the line says it.
-PLAIN_CAPTION = {"S", "P", "D", "Y", "A"}  # A: a short track between the yard and Central
+PLAIN_CAPTION = {"P", "D", "Y"}
+READ_STROKE = 'fill="none" stroke="#7a8296" stroke-width="2.5" stroke-dasharray="7 6"'  # L5: a reader polls a hub
 
 # Advance widths of Atkinson Hyperlegible Next at weight 600, per 1000 em, for U+0020 to U+007E.
 _ADV = [303, 298, 362, 730, 604, 953, 727, 195, 324, 324, 485, 598, 252, 369, 253, 424, 656, 430, 569, 592,
@@ -314,6 +315,9 @@ def _legend(net: Network, y: int, w: int) -> list[str]:
     p.append(f'<circle cx="{x + 9:g}" cy="{by - 5}" r="8" fill="url(#hatch)" stroke="#555" stroke-width="1.5"/>')
     x += 26
     word("sealed: name and time only")
+    p.append(f'<path d="M{x:g} {by - 5}h30" {READ_STROKE}/>')
+    x += 38
+    word("reads a hub")
     word("read by", 12)
     for t, b in net.termini.items():
         if t in TAGS:
@@ -357,6 +361,14 @@ def render_svg(net: Network, demo: bool = False) -> str:
             x, y, ux, uy = _at(ln.path, _plen(ln.path))
             p.append(f'<path class="buf" d="M{_f(x - uy * 14)} {_f(y + ux * 14)}L{_f(x + uy * 14)} {_f(y - ux * 14)}"/>')
     p.append("</g>")
+    # ---- read links (L5): a reader polls a hub; nothing runs on them ----
+    p.append('<g id="reads">')
+    for r in net.reads:
+        p.append(f'<path d="M{"L".join(f"{x} {y}" for x, y in r.path)}" {READ_STROKE}/>')
+        if r.text:
+            (x0, y0), (x1, _) = r.path[0], r.path[-1]
+            p.append(f'<text class="note" x="{(x0 + x1) / 2:g}" y="{y0 - 8}" text-anchor="middle">{escape(r.text)}</text>')
+    p.append("</g>")
     p += ['<g id="heads" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">', *heads, "</g>"]
 
     # ---- hubs ----
@@ -388,7 +400,7 @@ def render_svg(net: Network, demo: bool = False) -> str:
                  f' fill="{TERM_FILL.get(b.id, NAVY)}"/>'
                  f'<text class="lc m" x="{cx:g}" y="{b.y + y1}" fill="{cap}">PLATFORM {number.get(b.id, "")}</text>'
                  f'<text class="big m w" x="{cx:g}" y="{b.y + y2}">{escape(b.name)}</text>'
-                 f'<text class="sub m w" x="{cx:g}" y="{b.y + y3}">{escape(TERM_SUB.get(b.id, ""))}</text>'
+                 f'<text class="sub m w" x="{cx:g}" y="{b.y + y3}">{escape(b.note or TERM_SUB.get(b.id, ""))}</text>'
                  + (f'<text class="pax m w" x="{cx:g}" y="{b.y + 118}">{"1,374 passengers today" if demo else ""}</text>'
                     if b.id == "site" else "") + "</g>")
     # fib is the hub box at the end of line W. The hook stays `depot-fib`; the page writes text.state.
@@ -408,10 +420,11 @@ def render_svg(net: Network, demo: bool = False) -> str:
     for lb in net.labels:
         p.append(f'<text class="note" x="{lb["x"]}" y="{lb["y"]}" text-anchor="{lb.get("anchor", "start")}">'
                  f'{escape(lb["text"])}</text>')
-    if "S" in net.lines:  # the page writes the size and age of now.json under the trunk caption
-        x, y = _bullet_at(net, net.lines["S"])
-        p.append(f'<text id="trunk-note" class="note" x="{x + 26:g}" y="{y + 26:g}">'
-                 f'{"now.json · 23.4 KB · 2 min old" if demo else ""}</text>')
+    for r in net.reads:  # the page writes the size and age of now.json under the site's read link
+        if r.frm == "central" and r.to == "site":
+            (x0, y0), (x1, _) = r.path[0], r.path[-1]
+            p.append(f'<text id="trunk-note" class="note" x="{(x0 + x1) / 2:g}" y="{y0 + 20}" text-anchor="middle">'
+                     f'{"now.json · 23.4 KB · 2 min old" if demo else ""}</text>')
     p.append("</g>")
 
     # ---- bullets and captions ----
@@ -497,7 +510,7 @@ def _lamps(net: Network, lid: str) -> str:
 
 def board_lines(net: Network) -> tuple[list[Line], list[Line]]:
     """Return (lines with a timetable, other services). A line without stations and without a timer or cron
-    (the trunk S) has no row; a timed carrier line with no stations (A: yard to Central) keeps its row."""
+    has no row."""
     used = {st.line for st in net.stations.values()}
     lines = [ln for ln in net.lines.values() if ln.id in used or ln.every_s or ln.cron]
     timed = [ln for ln in lines if ln.every_s or ln.cron]
@@ -522,8 +535,11 @@ def render_rows(net: Network, lines: list[Line], rem: str = "st") -> str:
         mine = [st for st in net.stations.values() if st.line == ln.id]
         sealed = bool(mine) and all(st.sealed for st in mine)
         seal = " seal" if sealed else ""
+        # What the "other services" remark says: only data that reaches Central arrives.
+        verb = ("arrived" if all(net.reaches_central(st) for st in mine)
+                else "pushed" if ln.to in net.depots else "loaded")
         out.append(
-            f'<li class="row{" sl" if sealed else ""}" data-line="{ln.id}">'
+            f'<li class="row{" sl" if sealed else ""}" data-line="{ln.id}" data-verb="{verb}">'
             f'<span class="t">{_flap("--:--", 5, "y" + seal)}<b class="pt">--:--</b></span>'
             f'<span class="bul">{ln.id}</span>'
             f'<span class="tr">{_flap(ln.board, FLAP_CELLS, seal.strip())}<b class="pn">{escape(ln.display)}</b></span>'
