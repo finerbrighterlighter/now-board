@@ -43,31 +43,72 @@ flowchart LR
   Y -.-> P3["platform 3<br/>ink"]
 ```
 
-| Term | What it means here | Where it shows |
-|---|---|---|
-| Line | One route with one schedule: a timer, a cron or a set of jobs | Coloured line on the map, one row on the board |
-| Stop | One data source on a line, such as Open-Meteo or YNAB | Mark and row on the map, row in the line list |
-| Transfer | A stop where a branch joins, such as Reading Junction | Ring mark on the map |
-| Station | Central only: the place where the board hangs | Page header |
-| Hub | A place where lines meet and cargo rests: Feeds Yard, Central, fib | Boxes on the map |
-| Terminus | A reader at the end of the network: site, Glance or ink. Each one is a numbered platform | Platform tiles 1 to 3 |
-| Train | One run of a line. On a timer or cron line, one firing. On another line, one interval of its most frequent stop. fib jobs are one train per push from fib | Board row, map train |
-| Cargo | Data that a stop hands to a train. Only data newer than the last train is cargo | Wagon lights, arrivals |
-| Wagon | The part of a train that holds the cargo of one stop. A sealed wagon has a code name, such as LEDGER | Wagon lights on the Feeds row, freight train on the map |
-| Calling at | A train calls at a stop only when it loads new cargo there. It passes a stop with old data | Arrivals: "4 stops" |
-| From | The furthest stop with new cargo: the place where the train starts | Feeds row: "4/9 new · from WAQI"; arrivals: the name of the row |
-| Departure | A train about to leave Central for its platforms | Departures board |
-| Arrival | A train that reached Central with cargo | Arrivals list |
-| Platform lamp | Lit when that terminus reads the cargo of the line | Lamps 1, 2 and 3 on each row |
-| Shuttle | A line with no stops that moves cargo between two hubs: Northern lights, yard to Central | Line A |
-| Trunk | Line S, which carries now.json from Central to the site | Line S |
-| Buffer stop | The end of line Y, where the data stays home | Bar at the end of line Y |
-| Sealed | Cargo of the owner's own data: the board shows the name and the time only | Hatched mark, hatched row |
-| Freight train | The line J train, where every wagon is sealed | Parked train with a code name on the map |
-| Passengers | Requests for the public files today | "Passengers today" card |
-| Bots blocked | Requests that Cloudflare stopped this week | "Bots blocked" card |
+### The model: five levels
 
-Three rules follow from these terms:
+Each part of the board belongs to one level. A "line" is not a level: it is the path that one stop's data takes up the levels.
+
+```
+L5  PLATFORM  a reader polls a hub              site reads Central · Glance and ink read the Yard
+L4  TRAIN     a scheduled move into Central     a timer or a cron; one run is one train
+L3  HUB       a place where data rests          Yard · Central · fib · Home
+L2  LOADING   how a stop's data enters a hub    collector · direct · job
+L1  STOP      a data source                     refresh clock, sealed or public
+```
+
+| Loading (L2) | What it is | Lines |
+|---|---|---|
+| Collector | A cron writes the data into a hub on its own clock. The data waits there for a train or a reader. | Feeds, Private services |
+| Direct | The train fetches the data itself when it leaves. Loading and the train are one event. | Watching and reading, Now playing, Papers, Code, Public holidays, Where I am |
+| Job | A cron job does work and reports its status to a hub. The data goes elsewhere or stays home. | Laptop jobs, Home-only jobs |
+
+| Line | L2 loading | L3 hub | L4 train | L5 readers |
+|---|---|---|---|---|
+| Feeds | collector, 9 stops | Yard | Yard to Central, every 10 min | site via Central; Glance and ink via the Yard |
+| Watching and reading | direct, 7 stops | Central | stops to Central, every hour | site |
+| Now playing, Public holidays | direct, 1 stop | Central | stop to Central, every 5 min and daily | site |
+| Where I am | direct, 1 stop | Central | none of its own: now.py updates it on its other runs | site |
+| Papers, Code | direct, 1 stop | Central (same folder as now.json) | stop to Central, cron every 6 h | site, Glance; Papers also ink |
+| Northern lights | none (shuttle) | Yard | Yard to Central, every 15 min | site, Glance |
+| Private services | collector, 10 stops | Yard | none | Glance and ink via the Yard; work.json via Central |
+| Laptop jobs | job, 7 stops | fib | none (fib pushes its status) | none |
+| Home-only jobs | job, 3 stops | Home | none | none |
+
+Rules that follow from the levels:
+
+1. A departure exists only where an L4 train exists. Where I am, Private services, Laptop jobs and Home-only jobs have none, so they sit under "Other services".
+2. Wagon lights show L2 cargo that waits between trains. Only a collector line with an L4 train has them: Feeds.
+3. A platform lamp is an L5 fact: the platform reads the hub where the line's cargo rests.
+4. Stop order is an L1 fact: the refresh clock decides the order on every line.
+
+The map does not yet show all of this. Three changes are planned: read links from the Yard to Glance and ink, Papers and Code ending at Central, and the trunk drawn as a read link. A solid line will be a train or a loading route (L2 to L4). A thin dashed line will be a reader polling a hub (L5).
+
+### Terms
+
+| Term | Level | What it means here | Where it shows |
+|---|---|---|---|
+| Line | L2–L4 | The path that the data of its stops takes: loading, hub and train. Each line has one colour | Coloured line on the map, one row on the board |
+| Stop | L1 | One data source on a line, such as Open-Meteo or YNAB | Mark and row on the map, row in the line list |
+| Transfer | L1 | A stop where a branch joins, such as Reading Junction | Ring mark on the map |
+| Station | L3 | Central only: the place where the board hangs | Page header |
+| Hub | L3 | A place where lines meet and cargo rests: Feeds Yard, Central, fib | Boxes on the map |
+| Terminus | L5 | A reader at the end of the network: site, Glance or ink. Each one is a numbered platform | Platform tiles 1 to 3 |
+| Train | L4 | One run of a line. On a timer or cron line, one firing. On another line, one interval of its most frequent stop. fib jobs are one train per push from fib | Board row, map train |
+| Cargo | L2 | Data that a stop hands to a train. Only data newer than the last train is cargo | Wagon lights, arrivals |
+| Wagon | L2 | The part of a train that holds the cargo of one stop. A sealed wagon has a code name, such as LEDGER | Wagon lights on the Feeds row, freight train on the map |
+| Calling at | L2 | A train calls at a stop only when it loads new cargo there. It passes a stop with old data | Arrivals: "4 stops" |
+| From | L2 | The furthest stop with new cargo: the place where the train starts | Feeds row: "4/9 new · from WAQI"; arrivals: the name of the row |
+| Departure | L4 | A train about to leave Central for its platforms | Departures board |
+| Arrival | L4 | A train that reached Central with cargo | Arrivals list |
+| Platform lamp | L5 | Lit when that terminus reads the cargo of the line | Lamps 1, 2 and 3 on each row |
+| Shuttle | L4 | A line with no stops that moves cargo between two hubs: Northern lights, yard to Central | Line A |
+| Trunk | L5 | Line S: the site reads now.json from Central. Nothing runs on it | Line S |
+| Buffer stop | L3 | The end of line Y, where the data stays home | Bar at the end of line Y |
+| Sealed | L1 | Cargo of the owner's own data: the board shows the name and the time only | Hatched mark, hatched row |
+| Freight train | L2 | The sealed cargo of line J, parked in the yard. It has no L4 run | Parked train with a code name on the map |
+| Passengers | L5 | Requests for the public files today | "Passengers today" card |
+| Bots blocked | L5 | Requests that Cloudflare stopped this week | "Bots blocked" card |
+
+Three rules follow for the stops and the wagons:
 
 1. On each line, the most frequent stop sits next to the hub, and the least frequent stop is the furthest. A test checks this order.
 2. Only the Feeds train has wagon lights. Its collectors drop cargo in the yard on their own schedules, so a Feeds train often leaves with some old data. Every other line fetches its own data on each run, so its trains are always full.
