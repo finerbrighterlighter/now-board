@@ -46,7 +46,7 @@ TERM_SUB = {"site": "the public site", "glance": "private dashboard", "ink": "e-
 TERM_FILL = {"site": RED, "glance": NAVY, "ink": "#000"}
 YARD_NOTE = "dash and ink read straight from here"
 # Lines whose map caption is the name only: no room for more, or a note next to the line says it.
-PLAIN_CAPTION = {"S", "P", "D", "Y"}
+PLAIN_CAPTION = {"S", "P", "D", "Y", "A"}  # A: a short track between the yard and Central
 
 # Advance widths of Atkinson Hyperlegible Next at weight 600, per 1000 em, for U+0020 to U+007E.
 _ADV = [303, 298, 362, 730, 604, 953, 727, 195, 324, 324, 485, 598, 252, 369, 253, 424, 656, 430, 569, 592,
@@ -370,11 +370,12 @@ def render_svg(net: Network, demo: bool = False) -> str:
                      f' style="font-size:44px;font-weight:700">0:00</text>'
                      f'<text id="next-train" class="sub m w" x="{cx:g}" y="{b.y + 144}">{"next train: Now playing" if demo else ""}</text>'
                      "</g>")
-        else:  # the Feeds Yard: an interchange ring with its name over it
+        else:  # the Feeds Yard: an interchange ring, its name to the left over line F (line A leaves upwards)
+            lx = cx - 22
             p.append(f'<g id="hub-{b.id}"><circle cx="{cx:g}" cy="{cy:g}" r="10" fill="#fff" stroke="#000" stroke-width="3.5"/>'
-                     f'<text class="m" x="{cx:g}" y="{cy - 38:g}" style="font-size:15px;font-weight:700">{escape(b.name)}'
+                     f'<text x="{lx:g}" y="{cy - 38:g}" text-anchor="end" style="font-size:15px;font-weight:700">{escape(b.name)}'
                      f'<tspan class="sb" dx="6">{escape(b.note or "")}</tspan></text>'
-                     + (f'<text class="note m" x="{cx:g}" y="{cy - 19:g}">{YARD_NOTE}</text>' if b.id == "yard" else "")
+                     + (f'<text class="note" x="{lx:g}" y="{cy - 19:g}" text-anchor="end">{YARD_NOTE}</text>' if b.id == "yard" else "")
                      + "</g>")
     # ---- termini: platform tiles ----
     number = {t: n for n, t in PLATFORMS.items()}
@@ -495,9 +496,10 @@ def _lamps(net: Network, lid: str) -> str:
 
 
 def board_lines(net: Network) -> tuple[list[Line], list[Line]]:
-    """Return (lines with a timetable, other services). A line without stations (the trunk) has no row."""
+    """Return (lines with a timetable, other services). A line without stations and without a timer or cron
+    (the trunk S) has no row; a timed carrier line with no stations (A: yard to Central) keeps its row."""
     used = {st.line for st in net.stations.values()}
-    lines = [ln for ln in net.lines.values() if ln.id in used]
+    lines = [ln for ln in net.lines.values() if ln.id in used or ln.every_s or ln.cron]
     timed = [ln for ln in lines if ln.every_s or ln.cron]
     return timed, [ln for ln in lines if ln not in timed]
 
@@ -508,7 +510,8 @@ def render_rows(net: Network, lines: list[Line], rem: str = "st") -> str:
     `rem` is the remark style: "st" is a status chip (timetable rows), "txt" is plain text (other services)."""
     out = []
     for ln in lines:
-        sealed = all(st.sealed for st in net.stations.values() if st.line == ln.id)
+        mine = [st for st in net.stations.values() if st.line == ln.id]
+        sealed = bool(mine) and all(st.sealed for st in mine)
         seal = " seal" if sealed else ""
         out.append(
             f'<li class="row{" sl" if sealed else ""}" data-line="{ln.id}">'

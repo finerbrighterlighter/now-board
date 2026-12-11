@@ -146,7 +146,7 @@ def test_phone_list_is_one_details_per_line(net, strip):
         assert sm.count('<span class="sum-age"></span>') == 1 and '<i class="chev"></i>' in sm, lid
         assert body.count("<li ") == sum(1 for st in net.stations.values() if st.line == lid), lid
         assert f'<p class="lcap">{net.lines[lid].caption.replace("&", "&amp;")}</p>' in body, lid
-    assert "8 stops · oldest <" in summary("F")
+    assert "9 stops · oldest <" in summary("F")
     assert "1 stop · <" in summary("L")
     assert "10 sealed · <" in summary("J") and "7 sealed · <" in summary("W")
     assert "3 stops · oldest <" in summary("Y")  # one sealed, two public
@@ -179,7 +179,7 @@ def test_lines_are_solid_with_one_colour_each(net, svg):
 
 def test_line_captions(net, svg):
     caps = [t.text for t in ET.fromstring(svg).iter(SVG_NS + "text") if (t.get("class") or "") == "lc"]
-    for want in ("FEEDS · weather, air, sport, news", "NOW PLAYING · 5 min", "NORTHERN LIGHTS · 15 min",
+    for want in ("FEEDS · weather, air, sport, news, space", "NOW PLAYING · 5 min", "NORTHERN LIGHTS",
                  "WATCHING AND READING · hourly", "PAPERS AND CITATIONS · 6 h", "CODE · 6 h", "PRIVATE SERVICES · sealed",
                  "LAPTOP JOBS · sealed", "PUBLIC HOLIDAYS", "HOME-ONLY JOBS", "WHERE I AM", "NOW.JSON → SITE"):
         assert caps.count(want) == 1, want
@@ -319,7 +319,8 @@ def test_board_rows_follow_the_network(net):
         assert [b.text for b in lamps] == ["1", "2", "3"]
         rem = next(el for el in li.iter("em") if "rem" in _cls(el))
         assert not (rem.text or "") and len(rem) == 0  # the page writes the remark
-        sealed = all(st.sealed for st in net.stations.values() if st.line == ln.id)
+        mine = [st for st in net.stations.values() if st.line == ln.id]
+        sealed = bool(mine) and all(st.sealed for st in mine)
         assert ("sl" in _cls(li)) == sealed, ln.id
     for n in (1, 2, 3):
         call = next(el for el in ids[f"plat-{n}"].iter("div") if "calling" in _cls(el))

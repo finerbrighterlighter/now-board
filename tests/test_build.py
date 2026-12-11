@@ -332,8 +332,8 @@ def test_arrivals_skip_closed_fib_and_missing_ages():
 
 def test_arrivals_origin_is_the_station_name():
     board = b.build_board(NET, job_inputs(), NOW)
-    names = {s.name: s for s in NET.stations.values()}
-    for e in board["arrivals"]:
+    for e in board["arrivals"]:  # names repeat across lines (Koito on L and H): match name and line
         if e["origin"] != "fib":
-            assert names[e["origin"]].line == e["line"]
-            assert ("sealed" in e) == names[e["origin"]].sealed
+            st = [s for s in NET.stations.values() if s.name == e["origin"] and s.line == e["line"]]
+            assert len(st) == 1, e
+            assert ("sealed" in e) == st[0].sealed

@@ -12,12 +12,12 @@
 <g id="ln-H"><path id="line-H" class="ln" d="M580 846 L580 570 Q580 560 587.1 552.9 L670 470" stroke="#1D4DA3"/></g>
 <g id="ln-P"><path id="line-P" class="ln" d="M470 450 L620 450" stroke="#2E7D4F"/></g>
 <g id="ln-D"><path id="line-D" class="ln" d="M1010 440 L800 440" stroke="#8E2B6B"/></g>
-<g id="ln-A"><path id="line-A" class="ln" d="M440 70 L440 100 Q440 110 447.1 117.1 L630 300" stroke="#0397BF"/></g>
+<g id="ln-A"><path id="line-A" class="ln" d="M440 390 L440 348 Q440 338 450 338 L620 338" stroke="#0397BF"/></g>
 <g id="ln-X2"><path id="line-X2" class="ln" d="M810 180 L970 180 Q980 180 987.1 187.1 L1080 280" stroke="#BC5B02"/></g>
 <g id="ln-X1"><path id="line-X1" class="ln" d="M975 80 L1130 80 Q1140 80 1147.1 87.1 L1152.9 92.9 Q1160 100 1160 110 L1160 250" stroke="#00205B"/></g>
 <g id="ln-L"><path id="line-L" class="ln" d="M785 40 L785 300" stroke="#9A2A25"/></g>
 <g id="ln-S"><path id="line-S" class="ln" d="M800 350 L1080 350" stroke="#FFDC00"/></g>
-<g id="ln-F"><path id="line-F" class="ln" d="M50 50 L50 320 Q50 330 57.1 337.1 L112.9 392.9 Q120 400 130 400 L430 400" stroke="#9F7102"/></g>
+<g id="ln-F"><path id="line-F" class="ln" d="M50 50 L50 350 Q50 360 57.1 367.1 L82.9 392.9 Q90 400 100 400 L430 400" stroke="#9F7102"/></g>
 </g>
 <g id="heads" stroke="#fff" stroke-width="1.5" stroke-linejoin="round">
 <path id="head-yard-central" d="M620 400L607 410L607 390Z" fill="#9F7102"/>
@@ -26,13 +26,13 @@
 <path id="head-H" d="M670 470L667.9 486.3L653.7 472.1Z" fill="#1D4DA3"/>
 <path id="head-P" d="M620 450L607 460L607 440Z" fill="#2E7D4F"/>
 <path id="head-D" d="M800 440L813 430L813 450Z" fill="#8E2B6B"/>
-<path id="head-A" d="M630 300L613.7 297.9L627.9 283.7Z" fill="#0397BF"/>
+<path id="head-A" d="M620 338L607 348L607 328Z" fill="#0397BF"/>
 <path id="head-X2" d="M1080 280L1063.7 277.9L1077.9 263.7Z" fill="#BC5B02"/>
 <path id="head-X1" d="M1160 250L1150 237L1170 237Z" fill="#00205B"/>
 <path id="head-L" d="M785 300L775 287L795 287Z" fill="#9A2A25"/>
 <path id="head-S" d="M1080 350L1067 360L1067 340Z" fill="#FFDC00"/>
 </g>
-<g id="hub-yard"><circle cx="440" cy="400" r="10" fill="#fff" stroke="#000" stroke-width="3.5"/><text class="m" x="440" y="362" style="font-size:15px;font-weight:700">Feeds Yard<tspan class="sb" dx="6">shared data folder</tspan></text><text class="note m" x="440" y="381">dash and ink read straight from here</text></g>
+<g id="hub-yard"><circle cx="440" cy="400" r="10" fill="#fff" stroke="#000" stroke-width="3.5"/><text x="418" y="362" text-anchor="end" style="font-size:15px;font-weight:700">Feeds Yard<tspan class="sb" dx="6">shared data folder</tspan></text><text class="note" x="418" y="381" text-anchor="end">dash and ink read straight from here</text></g>
 <g id="hub-central"><rect x="620" y="300" width="180" height="170" rx="10" fill="#00205B"/><text id="central-name" class="lc m" x="710" y="334" fill="#FFDC00">CENTRAL STATION</text><text class="mono m w" x="710" y="355" style="font-size:12.5px;font-weight:400">now.py</text><text id="countdown" class="mono m" x="710" y="412" fill="#FFDC00" style="font-size:44px;font-weight:700">0:00</text><text id="next-train" class="sub m w" x="710" y="444"></text></g>
 <g id="term-site"><rect x="1080" y="250" width="150" height="140" rx="10" fill="#BA0C2F"/><text class="lc m" x="1155" y="280" fill="#fff">PLATFORM 1</text><text class="big m w" x="1155" y="312">htunteza.com</text><text class="sub m w" x="1155" y="336">the public site</text><text class="pax m w" x="1155" y="368"></text></g>
 <g id="term-glance"><rect x="1080" y="420" width="150" height="82" rx="10" fill="#00205B"/><text class="lc m" x="1155" y="444" fill="#FFDC00">PLATFORM 2</text><text class="big m w" x="1155" y="469">Glance</text><text class="sub m w" x="1155" y="488">private dashboard</text></g>
@@ -55,7 +55,7 @@
 <g id="st-H02c"><rect class="mark" x="585" y="738.5" width="9" height="7" fill="#1D4DA3"/><text x="618" y="747">Audiobookshelf<tspan class="sb" dx="9">audiobooks</tspan></text><text class="age" x="848" y="746.5"></text><use href="#tw" x="858" y="742"/></g>
 <g id="st-H03"><rect class="mark" x="585" y="768.5" width="9" height="7" fill="#1D4DA3"/><text x="602" y="777">Unsplash<tspan class="sb" dx="9">photos</tspan></text><text class="age" x="848" y="776.5"></text><use href="#tw" x="858" y="772"/></g>
 <g id="st-H04"><rect class="mark" x="585" y="798.5" width="9" height="7" fill="#1D4DA3"/><text x="602" y="807">Koito<tspan class="sb" dx="9">top artists</tspan></text><text class="age" x="848" y="806.5"></text><use href="#tw" x="858" y="802"/></g>
-<g id="st-A01"><rect class="mark" x="445" y="94.5" width="9" height="7" fill="#0397BF"/><text x="462" y="103">NOAA SWPC<tspan class="sb" dx="9">space weather</tspan></text><text class="age" x="691" y="102.5"></text><use href="#tw" x="701" y="98"/><use href="#td" x="737" y="98"/></g>
+<g id="st-F09"><rect class="mark" x="55" y="326.5" width="9" height="7" fill="#9F7102"/><text x="72" y="335">NOAA SWPC<tspan class="sb" dx="9">space weather</tspan></text><text class="age" x="352" y="334.5"></text><use href="#tw" x="362" y="330"/><use href="#td" x="398" y="330"/></g>
 <g id="st-D01"><rect class="mark" x="931.5" y="445" width="7" height="9" fill="#8E2B6B"/><text x="804" y="475">Google Calendar<tspan class="sb" dx="9">holidays</tspan></text><text class="age" x="1023" y="474.5"></text><use href="#tw" x="1033" y="470"/></g>
 <g id="st-P01"><rect class="mark" x="520.5" y="455" width="7" height="9" fill="#2E7D4F"/><text x="436" y="485">Based-in city</text><text class="age" x="571" y="484.5"></text><use href="#tw" x="581" y="480"/></g>
 <g id="st-X01"><rect class="mark" x="1006.5" y="85" width="7" height="9" fill="#00205B"/><text x="892" y="115">OpenAlex</text><text class="age" x="1006" y="114.5"></text><use href="#tw" x="1016" y="110"/><use href="#td" x="1052" y="110"/><use href="#ti" x="1096" y="110"/></g>
@@ -84,10 +84,10 @@
 <text id="trunk-note" class="note" x="866" y="376"></text>
 </g>
 <g id="bullets">
-<circle cx="50" cy="50" r="15" fill="#fff" stroke="#9F7102" stroke-width="4.5"/><text class="bt" x="50" y="54.5">F</text><text class="lc" x="76" y="55" text-anchor="start" fill="#9F7102">FEEDS · weather, air, sport, news</text>
+<circle cx="50" cy="50" r="15" fill="#fff" stroke="#9F7102" stroke-width="4.5"/><text class="bt" x="50" y="54.5">F</text><text class="lc" x="76" y="55" text-anchor="start" fill="#9F7102">FEEDS · weather, air, sport, news, space</text>
 <circle cx="785" cy="40" r="15" fill="#fff" stroke="#9A2A25" stroke-width="4.5"/><text class="bt" x="785" y="44.5">L</text><text class="lc" x="811" y="45" text-anchor="start" fill="#9A2A25">NOW PLAYING · 5 min</text>
 <circle cx="580" cy="846" r="15" fill="#fff" stroke="#1D4DA3" stroke-width="4.5"/><text class="bt" x="580" y="850.5">H</text><text class="lc" x="606" y="851" text-anchor="start" fill="#1D4DA3">WATCHING AND READING · hourly</text>
-<circle cx="440" cy="70" r="15" fill="#fff" stroke="#0397BF" stroke-width="4.5"/><text class="bt" x="440" y="74.5">A</text><text class="lc" x="466" y="75" text-anchor="start" fill="#0397BF">NORTHERN LIGHTS · 15 min</text>
+<circle cx="440" cy="350" r="15" fill="#fff" stroke="#0397BF" stroke-width="4.5"/><text class="bt" x="440" y="354.5">A</text><text class="lc" x="466" y="355" text-anchor="start" fill="#0397BF">NORTHERN LIGHTS</text>
 <circle cx="1010" cy="440" r="15" fill="#fff" stroke="#8E2B6B" stroke-width="4.5"/><text class="bt" x="1010" y="444.5">D</text><text class="lc" x="986" y="422" text-anchor="end" fill="#8E2B6B">PUBLIC HOLIDAYS</text>
 <circle cx="470" cy="450" r="15" fill="#fff" stroke="#2E7D4F" stroke-width="4.5"/><text class="bt" x="470" y="454.5">P</text><text class="lc" x="496" y="432" text-anchor="start" fill="#2E7D4F">WHERE I AM</text>
 <circle cx="975" cy="80" r="15" fill="#fff" stroke="#00205B" stroke-width="4.5"/><text class="bt" x="975" y="84.5">X1</text><text class="lc" x="1001" y="62" text-anchor="start" fill="#00205B">PAPERS AND CITATIONS · 6 h</text>
@@ -98,10 +98,10 @@
 <circle cx="50" cy="520" r="15" fill="#fff" stroke="#BA0C2F" stroke-width="4.5"/><text class="bt" x="50" y="524.5">Y</text><text class="lc" x="76" y="525" text-anchor="start" fill="#BA0C2F">HOME-ONLY JOBS</text>
 </g>
 <g id="trains">
-<g class="train" data-line="F" style="offset-path:path('M50 50 L50 320 Q50 330 57.1 337.1 L112.9 392.9 Q120 400 130 400 L430 400');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
+<g class="train" data-line="F" style="offset-path:path('M50 50 L50 350 Q50 360 57.1 367.1 L82.9 392.9 Q90 400 100 400 L430 400');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
 <g class="train" data-line="L" style="offset-path:path('M785 40 L785 300');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
 <g class="train" data-line="H" style="offset-path:path('M580 846 L580 570 Q580 560 587.1 552.9 L670 470');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
-<g class="train" data-line="A" style="offset-path:path('M440 70 L440 100 Q440 110 447.1 117.1 L630 300');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
+<g class="train" data-line="A" style="offset-path:path('M440 390 L440 348 Q440 338 450 338 L620 338');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
 <g class="train" data-line="D" style="offset-path:path('M1010 440 L800 440');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
 <g class="train" data-line="X1" style="offset-path:path('M975 80 L1130 80 Q1140 80 1147.1 87.1 L1152.9 92.9 Q1160 100 1160 110 L1160 250');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>
 <g class="train" data-line="X2" style="offset-path:path('M810 180 L970 180 Q980 180 987.1 187.1 L1080 280');offset-distance:0%;offset-rotate:auto"><rect x="-15" y="-7" width="30" height="14" rx="5" fill="#fff" stroke="#00205B" stroke-width="2.5"/><rect x="-10" y="-3" width="5" height="5" fill="#00205B"/><rect x="-2.5" y="-3" width="5" height="5" fill="#00205B"/><rect x="5" y="-3" width="5" height="5" fill="#00205B"/></g>

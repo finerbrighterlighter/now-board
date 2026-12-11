@@ -116,9 +116,12 @@ class Network:
     def readers(self, line_id: str) -> list[int]:
         """Platforms that read a line: 1 site, 2 Glance, 3 ink (union over its stations)."""
         seen: set[str] = set()
-        for st in self.stations.values():
-            if st.line == line_id:
-                seen.update(self.station_readers(st))
+        mine = [st for st in self.stations.values() if st.line == line_id]
+        for st in mine:
+            seen.update(self.station_readers(st))
+        ln = self.lines[line_id]
+        if not mine and ln.to == "central":  # a carrier line with no stations (A: yard to Central)
+            seen.add("site")
         return [n for n, t in PLATFORMS.items() if t in seen]
 
 

@@ -14,6 +14,7 @@ BINDINGS = {
     "F02": ("F", "weather", "weather/trondheim.json", None, None, False, None, None, None),
     "F03": ("F", "air", None, None, None, False, None, None, None),
     "F04": ("F", "nok", None, None, None, False, None, None, None),
+    "F09": ("F", "aurora", "aurora/aurora.json", None, None, False, None, None, None),
     "F05": ("F", "mlb", None, None, None, False, None, None, None),
     "F06": ("F", "f1", None, None, None, False, None, None, None),
     "F07": ("F", "research", None, None, None, False, None, None, None),
@@ -26,7 +27,6 @@ BINDINGS = {
     "H02c": ("H", None, None, "reading", "audiobook", False, None, None, None),
     "H03": ("H", None, None, "photos", None, False, None, None, None),
     "H04": ("H", None, None, "top_artists", None, False, None, None, None),
-    "A01": ("A", "aurora", None, None, None, False, None, None, None),
     "D01": ("D", None, None, "holidays", None, False, None, None, None),
     "P01": ("P", None, None, "place", None, False, None, None, None),
     "X01": ("X1", "openalex", None, None, None, False, None, None, None),
@@ -173,7 +173,7 @@ def test_station_binds_exactly_one(tmp_path):
 
 # line -> display, board, caption (owner-approved names, decision H3)
 LABELS_TABLE = {
-    "F": ("Feeds", "FEEDS", "weather, air, sport, news"),
+    "F": ("Feeds", "FEEDS", "weather, air, sport, news, space"),
     "L": ("Now playing", "NOW PLAYING", "every 5 min"),
     "H": ("Watching and reading", "WATCH & READ", "every hour"),
     "A": ("Northern lights", "NORTHERN LIGHTS", "every 15 min"),
@@ -190,10 +190,10 @@ LABELS_TABLE = {
 SUBTITLES = {"F01": "weather", "F02": "Trondheim weather", "F03": "air quality", "F04": "krone rate",
              "F05": "baseball", "F06": "Formula 1", "F07": "papers", "F08": "bots blocked", "L01": "last song",
              "H01": "watching", "H02a": "manga", "H02b": "books", "H02c": "audiobooks", "H03": "photos",
-             "H04": "top artists", "A01": "space weather", "D01": "holidays"}
+             "H04": "top artists", "F09": "space weather", "D01": "holidays"}
 
 # Platform lamps 1 site, 2 Glance, 3 ink, as on the A4 board.
-READERS = {"L": [1], "A": [1, 2], "X1": [1, 2, 3], "F": [1, 2, 3], "X2": [1], "H": [1], "D": [1],
+READERS = {"L": [1], "A": [1], "X1": [1, 2, 3], "F": [1, 2, 3], "X2": [1], "H": [1], "D": [1],
            "P": [1], "J": [1, 2, 3], "W": [], "Y": []}
 
 
