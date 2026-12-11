@@ -228,9 +228,9 @@ def test_committed_map_and_strip_are_current(svg, strip):
 
 
 def test_index_inlines_map_and_strip(net, svg, strip):
-    from gen.gen_map import render_index
-    tmpl = (ROOT / "web" / "index.tmpl.html").read_text(encoding="utf-8")
-    page = render_index(net, tmpl)
+    from gen.gen_map import render_hall
+    tmpl = (ROOT / "web" / "hall.tmpl.html").read_text(encoding="utf-8")
+    page = render_hall(net, tmpl)
     for mark in ("<!--MAP-->", "<!--STRIP-->", "/*LINECSS*/"):
         assert mark in tmpl and mark not in page, mark
     assert svg.strip() in page and strip.strip() in page
@@ -246,9 +246,9 @@ def test_index_inlines_map_and_strip(net, svg, strip):
 
 
 def test_committed_index_is_current(net):
-    from gen.gen_map import render_index
-    tmpl = (ROOT / "web" / "index.tmpl.html").read_text(encoding="utf-8")
-    assert (ROOT / "web" / "index.html").read_text(encoding="utf-8") == render_index(net, tmpl)
+    from gen.gen_map import render_hall
+    tmpl = (ROOT / "web" / "hall.tmpl.html").read_text(encoding="utf-8")
+    assert (ROOT / "web" / "hall.html").read_text(encoding="utf-8") == render_hall(net, tmpl)
 
 
 # Revision 2 (mockup A4): the ids that app.js fills. CLAUDE.md lists them.
@@ -261,7 +261,7 @@ STATUS_DUCKS = ("on-time", "departed", "maintenance", "delayed")
 
 def _page_root():
     """The page as an element tree. The page is well-formed apart from the void tags and the doctype."""
-    html = _web("index.html").split("<body>", 1)[1].split("</body>", 1)[0]
+    html = _web("hall.html").split("<body>", 1)[1].split("</body>", 1)[0]
     html = re.sub(r"<(img|use|meta|link)\b([^>]*?)/?>", r"<\1\2/>", html).replace(' hidden>', ' hidden="">')
     return ET.fromstring("<body>" + html.replace(" open>", ' open="">') + "</body>")
 
@@ -272,7 +272,7 @@ def _cls(el):
 
 def test_hall_sections_and_hooks():
     # H1: header, sign band, information line, board, platforms, stats, wall map. No ticker band.
-    page, css, js = _web("index.html"), _web("app.css"), _web("app.js")
+    page, css, js = _web("hall.html"), _web("app.css"), _web("app.js")
     for old in ("ticker", "belt", 'id="dep"', 'id="c-pax"', 'class="hubs"'):
         assert old not in page, old
     assert "ticker" not in css and "#ticker" not in js
@@ -330,7 +330,7 @@ def test_board_rows_follow_the_network(net):
 
 def test_ducks():
     # H5: one status duck beside the time (four files, one shown) and one train-spotter duck.
-    page, css, js = _web("index.html"), _web("app.css"), _web("app.js")
+    page, css, js = _web("hall.html"), _web("app.css"), _web("app.js")
     root = _page_root()
     imgs = [el for el in root.iter("img")]
     slot = next(el for el in root.iter() if el.get("id") == "duck-status")
@@ -430,7 +430,7 @@ def _web(name):
 
 def test_theme_colour_and_sticky_header():
     # Owner decision R5: navy browser chrome; the header stays on top.
-    for page in (_web("index.html"), _web("index.tmpl.html")):
+    for page in (_web("hall.html"), _web("hall.tmpl.html")):
         assert '<meta name="theme-color" content="#00205B">' in page
     css = _web("app.css")
     top = re.search(r"\.top\{([^}]*)\}", css).group(1)
@@ -441,7 +441,7 @@ def test_theme_colour_and_sticky_header():
 
 def test_no_sealed_wagons_card():
     # Owner decision R6: the Sealed Wagons tile is gone from the markup, the styles and the script.
-    for page in (_web("index.html"), _web("index.tmpl.html")):
+    for page in (_web("hall.html"), _web("hall.tmpl.html")):
         assert "Sealed wagons" not in page
         assert 'id="wagons"' not in page and 'class="sealed"' not in page and "data-fib" not in page
     css, js = _web("app.css"), _web("app.js")
@@ -492,7 +492,7 @@ def test_closed_and_maintenance_hooks(net, svg):
 
 def test_index_assets_carry_current_hash():
     import hashlib
-    html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "web" / "hall.html").read_text(encoding="utf-8")
     for name in ("app.js", "app.css"):
         h = hashlib.sha256((ROOT / "web" / name).read_bytes()).hexdigest()[:8]
         assert f'{name}?v={h}"' in html, name
@@ -558,7 +558,7 @@ def test_stops_run_from_most_to_least_frequent():
 
 def test_yard_train_row_has_one_wagon_per_stop_hub_nearest_first():
     net = load_network(str(ROOT / "network.json"))
-    html = (ROOT / "web" / "index.html").read_text()
+    html = (ROOT / "web" / "hall.html").read_text()
     row = re.search(r'<li class="row" data-line="F"[^>]*>.*?</li>', html, re.S).group(0)
     assert re.findall(r'data-st="(\w+)"', row) == [st.id for st in net.wagon_stops("F")]
     assert [st.id for st in net.wagon_stops("F")][0] == "F05" and len(net.wagon_stops("F")) == 8
@@ -575,6 +575,6 @@ def test_read_links_are_dashed_and_carry_no_train(net, svg):
 
 
 def test_other_service_rows_say_how_the_cargo_moves():
-    html = (ROOT / "web" / "index.html").read_text()
+    html = (ROOT / "web" / "hall.html").read_text()
     verbs = dict(re.findall(r'<li class="row[^"]*" data-line="(\w+)" data-verb="(\w+)"', html))
     assert {k: verbs[k] for k in ("P", "J", "W", "Y")} == {"P": "arrived", "J": "loaded", "W": "pushed", "Y": "loaded"}

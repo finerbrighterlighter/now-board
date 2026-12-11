@@ -1,4 +1,4 @@
-"""Map generator for now_board: network.json -> web/map-wide.svg, web/strip.html, web/index.html.
+"""Map generator for now_board: network.json -> web/map-wide.svg, web/strip.html, web/hall.html; station -> web/index.html, web/station.js.
 
 Stdlib only. The drawing follows mockup A4 (the departure hall wall map): solid lines, a caption on
 each line, station tables (name, grey subtitle, age column, reader tags) and one legend row.
@@ -554,8 +554,8 @@ def render_calling(net: Network, platform: int) -> str:
                    for ln in timed + other if platform in net.readers(ln.id))
 
 
-def render_index(net: Network, template: str) -> str:
-    """Return the page: the template with the map, the line list, the board rows and the line colours inlined."""
+def render_hall(net: Network, template: str) -> str:
+    """Return the departure hall: the template with the map, the line list, the board rows and the line colours inlined."""
     css = "".join(f'[data-line="{lid}"]{{--c:{ln.colour}}}' for lid, ln in net.lines.items())
     timed, other = board_lines(net)
     out = (template.replace("/*LINECSS*/", css)
@@ -579,7 +579,41 @@ def bust_cache(html: str, webdir: pathlib.Path) -> str:
             # the live Caddy allowlist has no /ducks/*: inline each duck as a data URI
             return f'{m.group(1)}data:image/svg+xml;base64,{base64.b64encode(f.read_bytes()).decode()}"'
         return f'{m.group(1)}{m.group(2)}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:8]}"'
-    return re.sub(r'((?:href|src)=")(app\.js|app\.css|map-wide\.svg|duck\.svg|ducks/[\w-]+\.svg)"', tag, html)
+    return re.sub(r'((?:href|src)=")(app\.js|app\.css|map-wide\.svg|duck\.svg|station\.js|ducks/[\w-]+\.svg)"', tag, html)
+
+
+def _v(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
+
+
+def render_station(template: str) -> str:
+    """Return the front page (the pixel station): the template with asset hashes and the hall files to prefetch."""
+    web = ROOT / "web"
+    assets = ["hall.html?embed", f"app.css?v={_v(web / 'app.css')}", f"app.js?v={_v(web / 'app.js')}"]
+    def duck(m: re.Match) -> str:  # inline SVG: gzip packs it far better than a base64 data URI
+        svg = (web / "ducks" / f"{m.group(1)}.svg").read_text(encoding="utf-8").strip()
+        return svg.replace("<svg ", f'<svg data-duck="{m.group(1)}" aria-hidden="true" ', 1)
+    page = re.sub(r"<!--DUCK:([\w-]+)-->", duck, template.replace("/*HALLASSETS*/", ", ".join(f'"{a}"' for a in assets)))
+    return bust_cache(page, web)
+
+
+ESBUILD = ["npx", "--yes", "esbuild@0.24.2"]
+NODE_BIN = pathlib.Path.home() / ".config/nvm/versions/node/v25.9.0/bin"
+
+
+def station_banner(src: pathlib.Path, ducks: pathlib.Path) -> str:
+    """First line of web/station.js: the hashes of its source and of the duck bundle, so a test can see a stale build."""
+    return f"/* now_board station.js: minified from station/station.js sha {_v(src)}; ducks.json {_v(ducks)} */\n"
+
+
+def build_station(src: pathlib.Path, ducks: pathlib.Path) -> str:
+    """Minify the station script with esbuild (a build tool on fib only; the page has no build step at run time)."""
+    import os
+    import subprocess
+    env = dict(os.environ, PATH=f"{NODE_BIN}{os.pathsep}{os.environ.get('PATH', '')}")
+    out = subprocess.run([*ESBUILD, str(src), "--minify", "--target=es2020", "--legal-comments=none", "--log-level=warning"],
+                         check=True, capture_output=True, text=True, env=env).stdout
+    return station_banner(src, ducks) + out.replace("__DUCKS_V__", _v(ducks))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -587,8 +621,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--network", default=str(ROOT / "network.json"))
     ap.add_argument("--svg", default=str(ROOT / "web" / "map-wide.svg"))
     ap.add_argument("--strip", default=str(ROOT / "web" / "strip.html"))
-    ap.add_argument("--tmpl", default=str(ROOT / "web" / "index.tmpl.html"))
+    ap.add_argument("--hall-tmpl", default=str(ROOT / "web" / "hall.tmpl.html"))
+    ap.add_argument("--hall", default=str(ROOT / "web" / "hall.html"))
+    ap.add_argument("--station-tmpl", default=str(ROOT / "web" / "station.tmpl.html"))
     ap.add_argument("--index", default=str(ROOT / "web" / "index.html"))
+    ap.add_argument("--no-js", action="store_true", help="skip the esbuild step for web/station.js")
     ap.add_argument("--demo", action="store_true", help="fill sample ages (layout check only)")
     a = ap.parse_args(argv)
     net = load_network(a.network)
@@ -599,9 +636,16 @@ def main(argv: list[str] | None = None) -> int:
 
     write(a.svg, render_svg(net, a.demo))
     write(a.strip, render_strip(net))
-    tmpl = pathlib.Path(a.tmpl)
-    if tmpl.is_file() and not a.demo:  # the page never holds demo ages; its asset hashes need the new map
-        write(a.index, render_index(net, tmpl.read_text(encoding="utf-8")))
+    if a.demo:  # the pages never hold demo ages
+        return 0
+    tmpl = pathlib.Path(a.hall_tmpl)
+    if tmpl.is_file():  # its asset hashes need the new map
+        write(a.hall, render_hall(net, tmpl.read_text(encoding="utf-8")))
+    if not a.no_js:
+        write(str(ROOT / "web" / "station.js"), build_station(ROOT / "station" / "station.js", ROOT / "web" / "ducks.json"))
+    st = pathlib.Path(a.station_tmpl)
+    if st.is_file():  # after station.js and app.*: the page holds their hashes
+        write(a.index, render_station(st.read_text(encoding="utf-8")))
     return 0
 
 

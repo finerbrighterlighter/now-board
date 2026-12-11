@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central · data railway</title>
+<meta name="description" content="A living pixel station for the data plumbing behind htunteza.com, with its departure hall. Not a serious page.">
+<meta name="theme-color" content="#00205B">
+<link rel="preload" href="fonts/ahn.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="duck.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/ahn.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/ahm.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--dim:#aebbd8;--bg:#e9e5da;--hh:76px;
+  --sans:"Atkinson Hyperlegible Next",system-ui,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+html,body{margin:0;height:100%;background:var(--bg);font:400 15px/1.4 var(--sans);color:var(--navy)}
+body{display:flex;flex-direction:column}
+p,h1{margin:0}
+/* header: the same parts as the departure hall (hall.html), in a compact size so the station keeps the screen */
+.top{flex:none;position:relative;z-index:30;background:var(--navy);color:#fff}
+.top .wrap{display:flex;align-items:center;gap:14px;padding:10px 18px}
+.logo{flex:none;width:44px;height:44px;background:var(--yellow);color:var(--navy);font:800 12px/1 var(--sans);display:flex;align-items:flex-end;padding:5px;position:relative}
+.logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.eyebrow{color:var(--dim);font:700 10.5px/1 var(--mono);letter-spacing:.16em;word-spacing:.15em;text-transform:uppercase}
+h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
+.clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
+#duck-status svg{display:none;width:46px;height:auto}
+#duck-status[data-state=on-time] [data-duck=on-time],#duck-status[data-state=departed] [data-duck=departed],
+#duck-status[data-state=maintenance] [data-duck=maintenance],#duck-status[data-state=delayed] [data-duck=delayed]{display:block}
+.flap{display:inline-flex;gap:3px}
+.flap b{flex:none;position:relative;width:26px;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
+.flap b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
+.flap b.f{animation:flipx .22s ease-out}
+@keyframes flipx{from{transform:rotateX(90deg)}}
+#status{margin-top:5px;font-size:12.5px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+/* zoom: floats on the scene, top right */
+.zoom{position:fixed;top:calc(var(--hh) + 10px);right:12px;z-index:8;display:flex;align-items:center;gap:4px;padding:4px;background:rgba(0,32,91,.88)}
+.zoom button{min-width:34px;height:32px;padding:0 8px;border:2px solid var(--yellow);background:none;color:var(--yellow);font:800 15px/1 var(--mono);cursor:pointer}
+.zoom button:hover,.zoom button:focus-visible{background:var(--yellow);color:var(--navy)}
+.zoom span{min-width:44px;text-align:center;color:#fff;font:700 12.5px/1 var(--mono)}
+/* the way into the departure hall: a line at the foot of the departures panel */
+.dep .more{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid rgba(200,210,234,.35);color:var(--yellow);font:800 12.5px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
+.dep .more svg{width:15px;height:15px}
+.dep .more:hover,.dep .more:focus-visible{text-decoration:underline;outline:none}
+.dep.folded .more{margin-top:5px;padding-top:5px}
+/* the departure hall: hall.html in a frame over the scene; it opens out of the departures panel */
+#hall{position:fixed;left:0;right:0;bottom:0;top:var(--hh);z-index:20;background:var(--grey);clip-path:inset(0);transition:clip-path .38s cubic-bezier(.2,.7,.2,1)}
+#hall[hidden]{display:none}
+#hall iframe{display:block;width:100%;height:100%;border:0}
+#hallx{position:absolute;right:14px;top:12px;z-index:2;display:flex;align-items:center;gap:6px;padding:8px 12px;border:0;background:var(--navy);color:#fff;font:800 13px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 18px rgba(0,20,60,.3)}
+#hallx svg{width:15px;height:15px}
+#hallx:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (max-width:600px){.top .wrap{gap:8px;padding:8px 10px}.logo{width:34px;height:34px;padding:4px;font-size:10px}.logo::after{top:4px;right:4px;width:6px;height:6px}
+  .eyebrow,#status{display:none}h1{margin:0;font-size:17px;line-height:1.15}.clk{gap:8px}#duck-status svg{width:30px}
+  .flap{gap:2px}.flap b{width:18px;height:28px;font:700 18px/28px var(--mono)}
+  .zoom{right:8px;top:calc(var(--hh) + 8px)}.zoom button{min-width:28px;height:28px;padding:0 6px}.zoom span{min-width:36px;font-size:11px}
+  #hallx{right:8px;top:8px;padding:7px 10px}}
+@media (prefers-reduced-motion:reduce){#hall{transition:none}.flap b.f{animation:none}}
+*{box-sizing:border-box}
+#view{flex:1;position:relative;min-height:0}
+#cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
+#wrap{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#sizer{position:relative;flex:none}
+#hud{position:absolute;left:0;top:0;width:0;height:0}
+.zoom button{min-width:36px;height:34px;padding:0 10px;border:2px solid var(--yellow);background:none;color:var(--yellow);font:800 16px/1 ui-monospace,monospace;cursor:pointer}
+.zoom button:hover,.zoom button:focus-visible{background:var(--yellow);color:var(--navy)}
+.zoom span{min-width:46px;text-align:center;color:#fff;font:700 13px/1 ui-monospace,monospace}
+.plate{position:absolute;left:0;top:0;display:flex;gap:8px;align-items:center;padding:6px 9px;background:var(--navy);color:#fff;white-space:nowrap;cursor:pointer;border:0;font:inherit;text-align:left}
+.plate>b{width:28px;height:28px;display:grid;place-items:center;background:var(--yellow);color:var(--navy);font:800 16px/1 system-ui}
+.plate strong{display:block;font-size:14px;line-height:1.15}
+.plate small{display:block;font-size:11.5px;color:#c8d2ea;line-height:1.2}
+.ttag{position:absolute;left:0;top:0;display:flex;gap:5px;align-items:center;padding:3px 7px 3px 3px;background:rgba(255,255,255,.95);border:2px solid #00205B;color:#00205B;font:700 11.5px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.ttag>b{min-width:20px;height:20px;padding:0 3px;display:grid;place-items:center;font:800 11px/1 system-ui}
+.plate .led{display:block;margin-top:3px;padding:2px 5px;background:#000;color:#ffb000;font:700 11px/1.2 ui-monospace,monospace;letter-spacing:.04em;font-style:normal}
+.tip{position:fixed;z-index:9;max-width:290px;display:flex;background:#fff;color:var(--navy);font-size:13.5px;line-height:1.4;box-shadow:0 10px 24px rgba(0,20,60,.28);pointer-events:auto;cursor:pointer;border-radius:6px;overflow:hidden}
+.tip .stub{flex:none;width:44px;display:grid;place-items:start center;padding-top:12px;background:var(--navy);color:var(--yellow);font:800 18px/1 "Atkinson Hyperlegible Next",system-ui,sans-serif;border-right:2px dashed #fff}
+.tip .body{padding:10px 12px 11px}
+.tip b{font-weight:800}
+.tip small{display:block;margin-top:4px;color:#4a5878}
+.ttag.mini{padding:3px}
+.tip[hidden]{display:none}
+.wxbox{position:fixed;left:12px;bottom:12px;z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 13px/1.3 "Atkinson Hyperlegible Next",system-ui,sans-serif;text-align:left;cursor:pointer;box-shadow:0 6px 18px rgba(0,20,60,.25)}
+.wxbox[hidden]{display:none}
+.wxbox .city{font-weight:800;font-size:14px;letter-spacing:.01em}
+.wxbox .now{font-size:13.5px}
+.wxbox .t{font-weight:800;font-size:20px;vertical-align:-2px;margin-right:2px}
+.wxbox small{color:#c8d2ea;font-size:12px}
+.wxbox small.aur{color:#8ff0b8}
+.wxbox:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (max-width:600px){.wxbox{left:8px;bottom:8px;min-width:0;padding:7px 10px 8px;font-size:12px}.wxbox .t{font-size:17px}}
+.dep{position:fixed;right:12px;bottom:12px;z-index:8;width:250px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 13px/1.3 "Atkinson Hyperlegible Next",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,20,60,.25)}
+.dep h2{margin:0;font:800 13px/1.2 "Atkinson Hyperlegible Next",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#c8d2ea}
+.dep .hd{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.dep .hd i{margin-left:auto;font-style:normal;color:#c8d2ea;font-size:12px}
+.dep ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}
+.dep li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;align-items:baseline}
+.dep li b{display:grid;place-items:center;width:20px;height:20px;background:var(--yellow);color:var(--navy);font:800 12px/1 "Atkinson Hyperlegible Next",system-ui,sans-serif;border-radius:50%}
+.dep li span{font-weight:700}
+.dep li em{grid-column:2;font:700 12.5px/1.2 "Atkinson Hyperlegible Mono",ui-monospace,monospace;font-style:normal;color:#ffb000}
+.dep li em.flip{animation:depflip .15s ease-out}
+@keyframes depflip{from{opacity:.2;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.dep .pill{display:none;font:700 12.5px/1.2 "Atkinson Hyperlegible Mono",ui-monospace,monospace;color:#ffb000}
+.dep.folded ul{display:none}.dep.folded .pill{display:inline}
+.dep .hd:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
+@media (max-width:600px){.dep{right:8px;bottom:8px;width:auto;max-width:182px;padding:7px 10px 8px;font-size:12px}.dep h2{font-size:12px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:nowrap}.dep li em{font-size:11.5px}.dep li span{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
+</style>
+<script src="station.js" defer></script>
+</head>
+<body>
+<header class="top" id="top">
+<div class="wrap">
+<div class="logo" aria-hidden="true">now</div>
+<div class="title">
+<p class="eyebrow">now.htunteza.com · data railway</p>
+<h1 id="title">Central</h1>
+</div>
+<div class="clk">
+<span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
+<!--DUCK:on-time-->
+<!--DUCK:departed-->
+<!--DUCK:maintenance-->
+<!--DUCK:delayed-->
+</span>
+<div class="tm">
+<time id="clock" class="flap" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
+<p id="status" role="status">Waiting for the board</p>
+</div>
+</div>
+</div>
+</header>
+<div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div></div>
+<nav class="zoom" aria-label="Zoom the station"><button id="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit</button></nav>
+<section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
+<ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2</b><span>Glance</span><em id="dep2"></em></li><li><b>3</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
+<a class="more" id="depmore" href="#board">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
+<button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
+<div class="tip" id="tip" hidden></div>
+<div id="hall" role="dialog" aria-modal="true" aria-label="Departure hall" hidden><button id="hallx" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</button><iframe id="hallframe" title="Departure hall"></iframe></div>
+<script>
+/* Header and the departure hall. The header reads the board that station.js polls (window.PS.BOARD); no second poll. */
+(() => {
+  "use strict";
+  const $ = s => document.querySelector(s);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const top = $("#top"), hall = $("#hall"), frame = $("#hallframe");
+  const hh = () => document.documentElement.style.setProperty("--hh", top.offsetHeight + "px");
+  hh(); addEventListener("resize", hh);
+
+  // Flip clock in the Central zone, title from the board, and the status duck (the same rules as the hall).
+  let fmt = null, zone = "";
+  function flap(el, str) {
+    [...str].forEach((ch, i) => { const b = el.children[i]; if (b && b.textContent !== ch) { b.textContent = ch; if (!still.matches) { b.classList.remove("f"); void b.offsetWidth; b.classList.add("f"); } } });
+  }
+  function duckState(b) {
+    const lines = b.lines || [], now = Date.now();
+    if (lines.some(l => l.state === "late")) return "delayed";
+    if ([...(b.stations || []), ...(b.sealed || [])].some(s => s.state === "maintenance")) return "maintenance";
+    if (lines.some(l => (l.every_s || l.next_run) && l.last_run && now - Date.parse(l.last_run) < 60000 && now >= Date.parse(l.last_run))) return "departed";
+    return "on-time";
+  }
+  function tick() {
+    const b = window.PS && window.PS.BOARD;
+    if (b && b.central) {
+      if (b.central.zone !== zone) { zone = b.central.zone; try { fmt = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { fmt = null; } }
+      if ($("#title").textContent !== b.central.name) $("#title").textContent = b.central.name;
+      const st = duckState(b);
+      if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
+    }
+    if (fmt) flap($("#clock"), fmt.format(Date.now()));
+  }
+  tick(); setInterval(tick, 1000);
+
+  // The departure hall: hall.html in a frame. It opens out of the departures panel and closes back into it.
+  const HASHES = ["#board", "#map", "#departures", "#platforms"];
+  let pushed = false;
+  const panel = () => $("#dep").getBoundingClientRect();
+  function clipFrom(r) {
+    const h = hall.getBoundingClientRect();
+    return `inset(${Math.max(0, r.top - h.top)}px ${Math.max(0, h.right - r.right)}px ${Math.max(0, h.bottom - r.bottom)}px ${Math.max(0, r.left - h.left)}px round 4px)`;
+  }
+  function open(hash, push) {
+    if (!hall.hidden) return;
+    const want = "hall.html?embed" + (hash && hash !== "#board" ? hash : "");
+    if (frame.dataset.src !== want) { frame.dataset.src = want; frame.src = want; }
+    hall.hidden = false;
+    if (!still.matches) { hall.style.transition = "none"; hall.style.clipPath = clipFrom(panel()); void hall.offsetWidth; hall.style.transition = ""; }
+    hall.style.clipPath = "inset(0)";
+    if (push) { history.pushState({ hall: 1 }, "", "#board"); pushed = true; }
+    $("#hallx").focus({ preventScroll: true });
+  }
+  function close(fromPop) {
+    if (hall.hidden) return;
+    const done = () => { hall.hidden = true; hall.removeEventListener("transitionend", done); $("#depmore").focus({ preventScroll: true }); };
+    if (still.matches) done(); else { hall.style.clipPath = clipFrom(panel()); hall.addEventListener("transitionend", done); setTimeout(done, 600); }
+    if (!fromPop) { if (pushed) { pushed = false; history.back(); } else history.replaceState(null, "", location.pathname + location.search); }
+  }
+  $("#depmore").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open("#board", true); });
+  $("#hallx").addEventListener("click", () => close(false));
+  addEventListener("keydown", e => { if (e.key === "Escape") close(false); });
+  addEventListener("message", e => { if (e.origin === location.origin && e.data === "hall:close") close(false); }); // Escape inside the hall
+  addEventListener("popstate", () => { if (HASHES.includes(location.hash)) open(location.hash, false); else { pushed = false; close(true); } });
+  if (HASHES.includes(location.hash)) open(location.hash, false);
+
+  // Once the scene is up and the browser is idle, fetch the hall's files so it opens at once.
+  // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
+  const HALL_ASSETS = [/*HALLASSETS*/];
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
+  addEventListener("load", () => setTimeout(() => idle(() => {
+    for (const u of HALL_ASSETS) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.append(l); }
+  }, { timeout: 4000 }), 2500));
+})();
+</script>
+</body>
+</html>

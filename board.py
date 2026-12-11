@@ -6,7 +6,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from board import build
+from board import build, surface
 from board.model import load_network
 
 
@@ -67,6 +67,10 @@ def main(argv=None):
         board["on_time_7d"] = build.update_history(os.path.join(a.state, "history.json"), board, now)
     except Exception as e:
         warn(f"history failed: {e!r}")
+    try:  # wet, snow and frost on the pixel station's ground, from 24 h of weather
+        board["surface"] = surface.update(os.path.join(a.state, "wx_history.json"), inp.now_json, now.timestamp())
+    except Exception as e:
+        warn(f"surface failed: {e!r}")
     build.write_atomic(a.out, board)
     return 0
 

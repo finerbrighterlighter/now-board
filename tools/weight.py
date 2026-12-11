@@ -1,52 +1,53 @@
 #!/usr/bin/env python3
 """Page weight check: tools/weight.py web/
 
-The page total is the gzip size of every html, css, js and svg file.
-The font total is the plain size of every woff2 file. Templates do not count.
-Exit code 1 when a total is over its budget. Stdlib only.
+The page has two views. Each view total is the gzip size of the files that view downloads:
+  station  index.html, station.js, ducks.json, duck.svg   (the front page, on the first visit)
+  hall     hall.html, app.js, app.css, map-wide.svg       (the departure hall, fetched when the browser is idle)
+The font total is the plain size of every woff2 file (both views share the two fonts). Templates do not count.
+Exit code 1 when a total is over its budget, or a view file is missing. Stdlib only.
 """
 import gzip
 import pathlib
 import sys
 
-PAGE_BUDGET = 61440
+VIEWS = {
+    "station": (["index.html", "station.js", "ducks.json", "duck.svg"], 76800),
+    "hall": (["hall.html", "app.js", "app.css", "map-wide.svg"], 61440),
+}
 FONT_BUDGET = 35000
-PAGE_EXT = {".html", ".css", ".js", ".svg"}
-
-
-def files(root):
-    for p in sorted(pathlib.Path(root).rglob("*")):
-        if p.is_file() and not p.name.endswith(".tmpl.html"):
-            yield p
 
 
 def measure(root, report=None):
-    """Return (page gzip bytes, font bytes) for the tree at `root`."""
-    page = fonts = 0
-    for p in files(root):
-        if p.suffix in PAGE_EXT:
-            n = len(gzip.compress(p.read_bytes(), 9))
-            page += n
-        elif p.suffix == ".woff2":
-            n = p.stat().st_size
-            fonts += n
-        else:
-            continue
-        if report:
-            report(f"{n:>7}  {p.relative_to(root)}")
-    return page, fonts
+    """Return ({view: gzip bytes}, font bytes) for the tree at `root`. A missing view file raises FileNotFoundError."""
+    root = pathlib.Path(root)
+    views = {}
+    for view, (names, _) in VIEWS.items():
+        total = 0
+        for name in names:
+            n = len(gzip.compress((root / name).read_bytes(), 9))
+            total += n
+            if report:
+                report(f"{n:>7}  {view:<8} {name}")
+        views[view] = total
+    fonts = sum(p.stat().st_size for p in sorted(root.rglob("*.woff2")))
+    return views, fonts
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     root = pathlib.Path(argv[0] if argv else "web")
-    page, fonts = measure(root, print)
-    print(f"page gzip {page} / {PAGE_BUDGET}")
-    print(f"fonts     {fonts} / {FONT_BUDGET}")
-    if not (root / "index.html").is_file():
-        print("no index.html")
+    try:
+        views, fonts = measure(root, print)
+    except FileNotFoundError as e:
+        print(f"missing: {e.filename}")
         return 1
-    return 0 if page <= PAGE_BUDGET and fonts <= FONT_BUDGET else 1
+    ok = fonts <= FONT_BUDGET
+    for view, total in views.items():
+        print(f"{view:<8} gzip {total} / {VIEWS[view][1]}")
+        ok = ok and total <= VIEWS[view][1]
+    print(f"fonts    {fonts} / {FONT_BUDGET}")
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
