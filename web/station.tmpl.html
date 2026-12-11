@@ -22,8 +22,11 @@ p,h1{margin:0}
 .logo{flex:none;width:44px;height:44px;background:var(--yellow);color:var(--navy);font:800 12px/1 var(--sans);display:flex;align-items:flex-end;padding:5px;position:relative}
 .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 .eyebrow{color:var(--dim);font:700 10.5px/1 var(--mono);letter-spacing:.16em;word-spacing:.15em;text-transform:uppercase}
-h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
+.title{min-width:0}
+h1{margin-top:4px;font:800 26px/1.1 var(--sans);letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
+#hallx:not([hidden])+.clk{margin-left:14px}
+#hallx{margin-left:auto}
 #duck-status svg{display:none;width:46px;height:auto}
 #duck-status[data-state=on-time] [data-duck=on-time],#duck-status[data-state=departed] [data-duck=departed],
 #duck-status[data-state=maintenance] [data-duck=maintenance],#duck-status[data-state=delayed] [data-duck=delayed]{display:block}
@@ -34,10 +37,11 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 @keyframes flipx{from{transform:rotateX(90deg)}}
 #status{margin-top:5px;font-size:12.5px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
 /* zoom: floats on the scene, top right */
-.zoom{position:fixed;top:calc(var(--hh) + 10px);right:12px;z-index:8;display:flex;align-items:center;gap:4px;padding:4px;background:rgba(0,32,91,.88)}
-.zoom button{min-width:34px;height:32px;padding:0 8px;border:2px solid var(--yellow);background:none;color:var(--yellow);font:800 15px/1 var(--mono);cursor:pointer}
-.zoom button:hover,.zoom button:focus-visible{background:var(--yellow);color:var(--navy)}
-.zoom span{min-width:44px;text-align:center;color:#fff;font:700 12.5px/1 var(--mono)}
+.zoom{position:fixed;top:calc(var(--hh) + 12px);right:12px;z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:4px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
+.zoom button{width:38px;height:34px;padding:0;border:0;background:none;color:#fff;font:800 18px/1 var(--mono);cursor:pointer}
+.zoom #zfit{height:26px;font:700 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.zoom button:hover,.zoom button:focus-visible{background:var(--yellow);color:var(--navy);outline:none}
+.zoom span{padding:3px 0;text-align:center;color:var(--yellow);font:700 10.5px/1 var(--mono);border-block:1px solid rgba(200,210,234,.25)}
 /* the way into the departure hall: a line at the foot of the departures panel */
 .dep .more{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid rgba(200,210,234,.35);color:var(--yellow);font:800 12.5px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
 .dep .more svg{width:15px;height:15px}
@@ -47,14 +51,17 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 #hall{position:fixed;left:0;right:0;bottom:0;top:var(--hh);z-index:20;background:var(--grey);clip-path:inset(0);transition:clip-path .38s cubic-bezier(.2,.7,.2,1)}
 #hall[hidden]{display:none}
 #hall iframe{display:block;width:100%;height:100%;border:0}
-#hallx{position:absolute;right:14px;top:12px;z-index:2;display:flex;align-items:center;gap:6px;padding:8px 12px;border:0;background:var(--navy);color:#fff;font:800 13px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 6px 18px rgba(0,20,60,.3)}
-#hallx svg{width:15px;height:15px}
-#hallx:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+/* while the hall is open, the header holds the way back */
+#hallx{flex:none;display:flex;align-items:center;gap:7px;height:38px;padding:0 14px;border:2px solid var(--yellow);background:var(--yellow);color:var(--navy);font:800 13px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+#hallx[hidden]{display:none}
+#hallx svg{width:16px;height:16px}
+#hallx:hover,#hallx:focus-visible{background:none;color:var(--yellow);outline:none}
 @media (max-width:600px){.top .wrap{gap:8px;padding:8px 10px}.logo{width:34px;height:34px;padding:4px;font-size:10px}.logo::after{top:4px;right:4px;width:6px;height:6px}
   .eyebrow,#status{display:none}h1{margin:0;font-size:17px;line-height:1.15}.clk{gap:8px}#duck-status svg{width:30px}
   .flap{gap:2px}.flap b{width:18px;height:28px;font:700 18px/28px var(--mono)}
-  .zoom{right:8px;top:calc(var(--hh) + 8px)}.zoom button{min-width:28px;height:28px;padding:0 6px}.zoom span{min-width:36px;font-size:11px}
-  #hallx{right:8px;top:8px;padding:7px 10px}}
+  .zoom{right:8px;top:calc(var(--hh) + 8px);padding:3px}.zoom button{width:32px;height:30px;font-size:16px}.zoom #zfit{height:24px;font-size:9.5px}.zoom span{display:none}
+  #hallx{height:30px;padding:0 9px;font-size:11.5px;gap:5px}#hallx svg{width:13px;height:13px}
+  .hall-open #duck-status{display:none}}
 @media (prefers-reduced-motion:reduce){#hall{transition:none}.flap b.f{animation:none}}
 *{box-sizing:border-box}
 #view{flex:1;position:relative;min-height:0}
@@ -62,13 +69,10 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 #wrap{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #sizer{position:relative;flex:none}
 #hud{position:absolute;left:0;top:0;width:0;height:0}
-.zoom button{min-width:36px;height:34px;padding:0 10px;border:2px solid var(--yellow);background:none;color:var(--yellow);font:800 16px/1 ui-monospace,monospace;cursor:pointer}
-.zoom button:hover,.zoom button:focus-visible{background:var(--yellow);color:var(--navy)}
-.zoom span{min-width:46px;text-align:center;color:#fff;font:700 13px/1 ui-monospace,monospace}
 .plate{position:absolute;left:0;top:0;display:flex;gap:8px;align-items:center;padding:6px 9px;background:var(--navy);color:#fff;white-space:nowrap;cursor:pointer;border:0;font:inherit;text-align:left}
 .plate>b{width:28px;height:28px;display:grid;place-items:center;background:var(--yellow);color:var(--navy);font:800 16px/1 system-ui}
 .plate strong{display:block;font-size:14px;line-height:1.15}
-.plate small{display:block;font-size:11.5px;color:#c8d2ea;line-height:1.2}
+.plate small{display:block;font-size:11.5px;color:var(--dim);line-height:1.2}
 .ttag{position:absolute;left:0;top:0;display:flex;gap:5px;align-items:center;padding:3px 7px 3px 3px;background:rgba(255,255,255,.95);border:2px solid #00205B;color:#00205B;font:700 11.5px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.18)}
 .ttag>b{min-width:20px;height:20px;padding:0 3px;display:grid;place-items:center;font:800 11px/1 system-ui}
 .plate .led{display:block;margin-top:3px;padding:2px 5px;background:#000;color:#ffb000;font:700 11px/1.2 ui-monospace,monospace;letter-spacing:.04em;font-style:normal}
@@ -84,14 +88,14 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 .wxbox .city{font-weight:800;font-size:14px;letter-spacing:.01em}
 .wxbox .now{font-size:13.5px}
 .wxbox .t{font-weight:800;font-size:20px;vertical-align:-2px;margin-right:2px}
-.wxbox small{color:#c8d2ea;font-size:12px}
+.wxbox small{color:var(--dim);font-size:12px}
 .wxbox small.aur{color:#8ff0b8}
 .wxbox:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 @media (max-width:600px){.wxbox{left:8px;bottom:8px;min-width:0;padding:7px 10px 8px;font-size:12px}.wxbox .t{font-size:17px}}
 .dep{position:fixed;right:12px;bottom:12px;z-index:8;width:250px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 13px/1.3 "Atkinson Hyperlegible Next",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,20,60,.25)}
-.dep h2{margin:0;font:800 13px/1.2 "Atkinson Hyperlegible Next",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#c8d2ea}
+.dep h2{margin:0;font:800 13px/1.2 "Atkinson Hyperlegible Next",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .dep .hd{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.dep .hd i{margin-left:auto;font-style:normal;color:#c8d2ea;font-size:12px}
+.dep .hd i{margin-left:auto;font-style:normal;color:var(--dim);font-size:12px}
 .dep ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}
 .dep li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;align-items:baseline}
 .dep li b{display:grid;place-items:center;width:20px;height:20px;background:var(--yellow);color:var(--navy);font:800 12px/1 "Atkinson Hyperlegible Next",system-ui,sans-serif;border-radius:50%}
@@ -112,9 +116,10 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 <div class="wrap">
 <div class="logo" aria-hidden="true">now</div>
 <div class="title">
-<p class="eyebrow">now.htunteza.com · data railway</p>
+<p class="eyebrow" id="eyebrow">now.htunteza.com · data railway</p>
 <h1 id="title">Central</h1>
 </div>
+<button id="hallx" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</button>
 <div class="clk">
 <span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
 <!--DUCK:on-time-->
@@ -124,19 +129,19 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 </span>
 <div class="tm">
 <time id="clock" class="flap" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
-<p id="status" role="status">Waiting for the board</p>
+<p id="status">Waiting for the board</p>
 </div>
 </div>
 </div>
 </header>
 <div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div></div>
-<nav class="zoom" aria-label="Zoom the station"><button id="zout" aria-label="Zoom out">−</button><span id="zl">100%</span><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit</button></nav>
+<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
 <ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2</b><span>Glance</span><em id="dep2"></em></li><li><b>3</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
 <a class="more" id="depmore" href="#board">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
 <div class="tip" id="tip" hidden></div>
-<div id="hall" role="dialog" aria-modal="true" aria-label="Departure hall" hidden><button id="hallx" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</button><iframe id="hallframe" title="Departure hall"></iframe></div>
+<div id="hall" role="dialog" aria-modal="true" aria-label="Departure hall" hidden><iframe id="hallframe" title="Departure hall"></iframe></div>
 <script>
 /* Header and the departure hall. The header reads the board that station.js polls (window.PS.BOARD); no second poll. */
 (() => {
@@ -173,33 +178,59 @@ h1{margin-top:4px;font:800 26px/1 var(--sans);letter-spacing:.005em}
 
   // The departure hall: hall.html in a frame. It opens out of the departures panel and closes back into it.
   const HASHES = ["#board", "#map", "#departures", "#platforms"];
-  let pushed = false;
+  const BEHIND = ["#view", ".zoom", "#dep", "#wxbox", "#tip"];  // inert while the hall is open (aria-modal)
+  let closing = false, closeT = 0;
   const panel = () => $("#dep").getBoundingClientRect();
   function clipFrom(r) {
     const h = hall.getBoundingClientRect();
     return `inset(${Math.max(0, r.top - h.top)}px ${Math.max(0, h.right - r.right)}px ${Math.max(0, h.bottom - r.bottom)}px ${Math.max(0, r.left - h.left)}px round 4px)`;
   }
+  // The frame always moves with location.replace(): a new src would add an entry to the joint session history.
+  function frameGo(url) {
+    if (frame.dataset.src === url) return;
+    if (frame.dataset.src) frame.contentWindow.location.replace(url); else frame.src = url;
+    frame.dataset.src = url;
+  }
+  function chrome(on) {
+    $("#hallx").hidden = !on;
+    document.documentElement.classList.toggle("hall-open", on);
+    $("#eyebrow").textContent = on ? "now.htunteza.com · departure hall" : "now.htunteza.com · data railway";
+    for (const sel of BEHIND) { const el = $(sel); if (el) el.inert = on; }
+    if (window.PS && window.PS.pause) window.PS.pause(on);  // the scene stops drawing under the hall
+  }
+  function finish() {  // the end of a close: hide the frame and stop the hall's own poll
+    clearTimeout(closeT); closeT = 0;
+    hall.removeEventListener("transitionend", finish);
+    if (!closing) return;
+    closing = false; hall.hidden = true;
+    frameGo("about:blank");
+    $("#depmore").focus({ preventScroll: true });
+  }
   function open(hash, push) {
-    if (!hall.hidden) return;
-    const want = "hall.html?embed" + (hash && hash !== "#board" ? hash : "");
-    if (frame.dataset.src !== want) { frame.dataset.src = want; frame.src = want; }
-    hall.hidden = false;
-    if (!still.matches) { hall.style.transition = "none"; hall.style.clipPath = clipFrom(panel()); void hall.offsetWidth; hall.style.transition = ""; }
+    if (closing) { closing = false; clearTimeout(closeT); hall.removeEventListener("transitionend", finish); }
+    else if (!hall.hidden) return;
+    frameGo("hall.html?embed" + (hash && hash !== "#board" ? hash : ""));
+    const fresh = hall.hidden;
+    hall.hidden = false; chrome(true);
+    if (fresh && !still.matches) { hall.style.transition = "none"; hall.style.clipPath = clipFrom(panel()); void hall.offsetWidth; hall.style.transition = ""; }
     hall.style.clipPath = "inset(0)";
-    if (push) { history.pushState({ hall: 1 }, "", "#board"); pushed = true; }
+    if (push) history.pushState({ hall: 1 }, "", "#board");
     $("#hallx").focus({ preventScroll: true });
   }
   function close(fromPop) {
-    if (hall.hidden) return;
-    const done = () => { hall.hidden = true; hall.removeEventListener("transitionend", done); $("#depmore").focus({ preventScroll: true }); };
-    if (still.matches) done(); else { hall.style.clipPath = clipFrom(panel()); hall.addEventListener("transitionend", done); setTimeout(done, 600); }
-    if (!fromPop) { if (pushed) { pushed = false; history.back(); } else history.replaceState(null, "", location.pathname + location.search); }
+    if (hall.hidden || closing) return;
+    closing = true; chrome(false);
+    if (still.matches) finish();
+    else { hall.style.clipPath = clipFrom(panel()); hall.addEventListener("transitionend", finish); closeT = setTimeout(finish, 600); }
+    if (fromPop) return;
+    if (history.state && history.state.hall) history.back();  // our own #board entry: going back removes it
+    else history.replaceState(null, "", location.pathname + location.search);  // opened from a link: drop the hash
   }
   $("#depmore").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open("#board", true); });
   $("#hallx").addEventListener("click", () => close(false));
   addEventListener("keydown", e => { if (e.key === "Escape") close(false); });
   addEventListener("message", e => { if (e.origin === location.origin && e.data === "hall:close") close(false); }); // Escape inside the hall
-  addEventListener("popstate", () => { if (HASHES.includes(location.hash)) open(location.hash, false); else { pushed = false; close(true); } });
+  addEventListener("popstate", () => { if (HASHES.includes(location.hash)) open(location.hash, false); else close(true); });
   if (HASHES.includes(location.hash)) open(location.hash, false);
 
   // Once the scene is up and the browser is idle, fetch the hall's files so it opens at once.

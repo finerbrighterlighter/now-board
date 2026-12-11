@@ -77,10 +77,13 @@ def update(path, now_json, now_ts):
     if not hist["samples"] or now_ts - hist["samples"][-1][0] >= 55:
         hist["samples"].append([round(now_ts), cond, temp])
     hist["samples"] = [x for x in hist["samples"] if x[0] > now_ts - 86400]
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(hist, f)
-    os.replace(tmp, path)
+    try:  # a failed write keeps this minute's surface (as serve.py did); the next run tries again
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(hist, f)
+        os.replace(tmp, path)
+    except OSError:
+        pass
     at = datetime.fromtimestamp(now_ts, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return {k: round(st[k], 2) for k in ("wet", "snow", "frost")} | {"at": at}

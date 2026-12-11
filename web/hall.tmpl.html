@@ -11,6 +11,17 @@
 <script>if (/[?&]embed\b/.test(location.search) && parent !== window) {
   document.documentElement.classList.add("embed");  /* inside the station page: its header stays above */
   addEventListener("keydown", e => { if (e.key === "Escape") parent.postMessage("hall:close", location.origin); });
+  /* In the frame, a hash link scrolls without a history entry (the station's back button stays the way out),
+     and a link that leaves the page opens in the whole tab, not in the frame. */
+  addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.defaultPrevented) return;
+    const h = a.getAttribute("href");
+    if (h.startsWith("#")) {
+      const t = h.length > 1 && document.getElementById(h.slice(1));
+      if (t) { e.preventDefault(); t.scrollIntoView({ block: "start" }); history.replaceState(null, "", h); }
+    } else a.target = "_top";
+  });
 }</script>
 <link rel="stylesheet" href="app.css">
 <style>/*LINECSS*/</style>

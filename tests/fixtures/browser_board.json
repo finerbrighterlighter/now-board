@@ -1,0 +1,434 @@
+{
+"version": 1,
+"generated_at": "2026-12-11T19:08:07Z",
+"central": {
+"name": "Krung Thep Aphiwat",
+"zone": "Asia/Bangkok",
+"city": "Bangkok"
+},
+"lines": [
+{
+"id": "F",
+"every_s": 600,
+"last_run": "2026-12-11T19:02:29Z",
+"next_run": "2026-12-11T19:12:05Z",
+"state": "fresh",
+"train": 0.564,
+"loaded": [
+"F05"
+]
+},
+{
+"id": "L",
+"every_s": 300,
+"last_run": "2026-12-11T19:05:29Z",
+"next_run": "2026-12-11T19:10:00Z",
+"state": "fresh",
+"train": 0.527
+},
+{
+"id": "H",
+"every_s": 3600,
+"last_run": "2026-12-11T19:00:29Z",
+"next_run": "2026-12-11T20:00:00Z",
+"state": "fresh",
+"train": 0.127
+},
+{
+"id": "A",
+"every_s": 900,
+"last_run": "2026-12-11T19:00:03Z",
+"next_run": "2026-12-11T19:15:08Z",
+"state": "fresh",
+"train": 0.538,
+"loaded": []
+},
+{
+"id": "D",
+"every_s": 86400,
+"last_run": "2026-12-11T00:21:29Z",
+"next_run": "2026-12-12T00:18:13Z",
+"state": "fresh",
+"train": 0.782
+},
+{
+"id": "P",
+"every_s": null,
+"last_run": null,
+"next_run": null,
+"state": "fresh",
+"train": null
+},
+{
+"id": "X1",
+"every_s": null,
+"last_run": "2026-12-11T17:17:00Z",
+"next_run": "2026-12-11T23:17:00Z",
+"state": "fresh",
+"train": 0.309
+},
+{
+"id": "X2",
+"every_s": null,
+"last_run": "2026-12-11T17:47:00Z",
+"next_run": "2026-12-11T23:47:00Z",
+"state": "fresh",
+"train": 0.225
+},
+{
+"id": "J",
+"every_s": null,
+"last_run": null,
+"next_run": null,
+"state": "fresh",
+"train": null,
+"wagon": "TELLY"
+},
+{
+"id": "W",
+"every_s": null,
+"last_run": null,
+"next_run": null,
+"state": "fresh",
+"train": null
+},
+{
+"id": "Y",
+"every_s": null,
+"last_run": null,
+"next_run": null,
+"state": "fresh",
+"train": null
+}
+],
+"stations": [
+{
+"id": "F05",
+"age_s": 185,
+"state": "fresh"
+},
+{
+"id": "F08",
+"age_s": 479,
+"state": "fresh"
+},
+{
+"id": "F03",
+"age_s": 483,
+"state": "fresh",
+"note": "AQI 86"
+},
+{
+"id": "F01",
+"age_s": 1685,
+"state": "fresh",
+"note": "28\u00b0 clear"
+},
+{
+"id": "F02",
+"age_s": 1506,
+"state": "fresh"
+},
+{
+"id": "F06",
+"age_s": 3185,
+"state": "fresh"
+},
+{
+"id": "F07",
+"age_s": 5100,
+"state": "fresh"
+},
+{
+"id": "F04",
+"age_s": 7685,
+"state": "fresh"
+},
+{
+"id": "A01",
+"age_s": 605,
+"state": "fresh"
+},
+{
+"id": "L01",
+"age_s": 158,
+"state": "fresh",
+"note": "Sk8er Boi \u2013 Avril Lavigne"
+},
+{
+"id": "H01",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "H02",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "H02a",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "H02b",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "H02c",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "H03",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "H04",
+"age_s": 458,
+"state": "fresh"
+},
+{
+"id": "D01",
+"age_s": 67598,
+"state": "fresh",
+"note": "Royal Cremation Ceremony of Queen Sirikit"
+},
+{
+"id": "P01",
+"age_s": 338,
+"state": "fresh"
+},
+{
+"id": "X01",
+"age_s": 6664,
+"state": "fresh"
+},
+{
+"id": "X02",
+"age_s": 4864,
+"state": "fresh"
+},
+{
+"id": "Y02",
+"age_s": 483,
+"state": "fresh"
+},
+{
+"id": "Y03",
+"age_s": 483,
+"state": "fresh"
+}
+],
+"sealed": [
+{
+"station": "Usage dashboard",
+"wagon": "TOKENS",
+"age_s": 186,
+"state": "fresh"
+},
+{
+"station": "Actual Junction",
+"wagon": "LEDGER",
+"age_s": 359,
+"state": "fresh"
+},
+{
+"station": "YNAB",
+"wagon": "LEDGER",
+"age_s": 359,
+"state": "fresh"
+},
+{
+"station": "GoatCounter",
+"wagon": "HEADCOUNT",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "HostHatch",
+"wagon": "BOILER",
+"age_s": 483,
+"state": "fresh"
+},
+{
+"station": "Tailscale",
+"wagon": "BURROW",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Pocket ID",
+"wagon": "KEYRING",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "cron_watch",
+"wagon": "NIGHTWATCH",
+"age_s": 483,
+"state": "fresh"
+},
+{
+"station": "YouTube",
+"wagon": "TELLY",
+"age_s": 166,
+"state": "fresh"
+},
+{
+"station": "work.json",
+"wagon": "TIMESHEET",
+"age_s": 338,
+"state": "fresh"
+},
+{
+"station": "Shelfmark",
+"wagon": "BOOKCART",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "AI usage meter",
+"wagon": "METER",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Calibre pull",
+"wagon": "SPINE",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Screening room",
+"wagon": "SCREENING",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Reddit feed",
+"wagon": "SCROLL",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Wiki report",
+"wagon": "MINUTES",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Cloudflare config snapshot",
+"wagon": "BEACON",
+"age_s": 486,
+"state": "fresh"
+},
+{
+"station": "Audiobook sorter",
+"wagon": "MAILBAG",
+"age_s": 483,
+"state": "fresh"
+}
+],
+"outputs": [
+{
+"id": "now.json",
+"bytes": 23134,
+"age_s": 158,
+"sections_ok": 17,
+"sections": 17,
+"passengers": 170
+},
+{
+"id": "openalex.json",
+"bytes": 3488,
+"age_s": 6664,
+"passengers": 24
+},
+{
+"id": "github.json",
+"bytes": 10823,
+"age_s": 4864,
+"passengers": 24
+}
+],
+"passengers_today": 218,
+"bots_week": 7147,
+"on_time_7d": 1.0,
+"fib": "open",
+"arrivals": [
+{
+"at": "2026-12-11T19:05:29Z",
+"line": "L",
+"origin": "Koito",
+"stops": 1
+},
+{
+"at": "2026-12-11T19:05:02Z",
+"line": "F",
+"origin": "MLB",
+"stops": 1
+},
+{
+"at": "2026-12-11T19:02:29Z",
+"line": "P",
+"origin": "Based-in city",
+"stops": 1
+},
+{
+"at": "2026-12-11T19:02:29Z",
+"line": "J",
+"origin": "work.json",
+"stops": 1,
+"sealed": true
+},
+{
+"at": "2026-12-11T19:00:29Z",
+"line": "H",
+"origin": "Koito",
+"stops": 7
+},
+{
+"at": "2026-12-11T19:00:08Z",
+"line": "F",
+"origin": "WAQI",
+"stops": 2
+},
+{
+"at": "2026-12-11T18:58:02Z",
+"line": "A",
+"origin": "NOAA SWPC",
+"stops": 1
+},
+{
+"at": "2026-12-11T18:43:01Z",
+"line": "F",
+"origin": "MET Norway",
+"stops": 1
+},
+{
+"at": "2026-12-11T18:40:02Z",
+"line": "F",
+"origin": "Open-Meteo",
+"stops": 1
+},
+{
+"at": "2026-12-11T18:15:02Z",
+"line": "F",
+"origin": "Jolpica F1",
+"stops": 1
+}
+],
+"ticker": [
+"A sealed wagon waits in the yard. There is nothing to see here."
+],
+"lines_running": "11/11",
+"surface": {
+"wet": 0.0,
+"snow": 0.0,
+"frost": 0.0,
+"at": "2026-12-11T19:08:07Z"
+}
+}

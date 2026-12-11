@@ -349,5 +349,3 @@ footer{padding-block:8px 32px;font-size:.85rem;color:#444}
 /* embedded in the station page (index.html opens hall.html?embed in a frame): the station header stays above it */
 .embed .top{display:none}
 html.embed{scroll-padding-top:12px}
-.embed body{padding-top:52px}
-@media (max-width:760px){.embed body{padding-top:44px}}

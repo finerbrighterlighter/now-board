@@ -39,3 +39,10 @@ def test_history_keeps_one_day(tmp_path):
         surface.update(p, _now("clear", 10, T0 + i * 60), T0 + i * 60)
     samples = json.loads(open(p).read())["samples"]
     assert samples[-1][0] - samples[0][0] < 86400
+
+
+def test_a_failed_write_still_returns_the_surface(tmp_path):
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    out = surface.update(str(blocker / "wx.json"), _now("rain", 20), T0)  # the folder cannot be made
+    assert out["wet"] == 0.5

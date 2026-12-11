@@ -11,8 +11,19 @@
 <script>if (/[?&]embed\b/.test(location.search) && parent !== window) {
   document.documentElement.classList.add("embed");  /* inside the station page: its header stays above */
   addEventListener("keydown", e => { if (e.key === "Escape") parent.postMessage("hall:close", location.origin); });
+  /* In the frame, a hash link scrolls without a history entry (the station's back button stays the way out),
+     and a link that leaves the page opens in the whole tab, not in the frame. */
+  addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.defaultPrevented) return;
+    const h = a.getAttribute("href");
+    if (h.startsWith("#")) {
+      const t = h.length > 1 && document.getElementById(h.slice(1));
+      if (t) { e.preventDefault(); t.scrollIntoView({ block: "start" }); history.replaceState(null, "", h); }
+    } else a.target = "_top";
+  });
 }</script>
-<link rel="stylesheet" href="app.css?v=8029e6b1">
+<link rel="stylesheet" href="app.css?v=577ec273">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
 <script src="app.js?v=89d35a1e" defer></script>
 </head>

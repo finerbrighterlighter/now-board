@@ -2,6 +2,21 @@
 // now_board copy (2026-12-12) of pixel_station/web/station.js. Changes for now.htunteza.com: the ducks come from one
 // bundle (web/ducks.json, tools/sync_ducks.py), the ground surface comes from board.json, the status line under the
 // header clock gets the data age, and the header lives in web/station.tmpl.html. gen/gen_map.py minifies this file to web/station.js.
+// Every innerHTML write goes through safe(): the cards mix in URL previews (?city=, ?holiday=) and data from board.json
+// and now.json (song titles, place names). safe() keeps only the few tags the cards use and only class and style.
+const SAFE_TAGS = new Set(['B', 'BR', 'SMALL', 'SPAN', 'DIV', 'I', 'EM', 'STRONG']);
+function safe(html) {
+  const t = document.createElement('template'); t.innerHTML = html; // template content is inert: nothing loads or runs
+  const walk = n => { for (const c of [...n.childNodes]) {
+    if (c.nodeType === 1) {
+      if (!SAFE_TAGS.has(c.tagName)) { c.replaceWith(document.createTextNode(c.textContent)); continue; }
+      for (const a of [...c.attributes]) if (a.name !== 'class' && a.name !== 'style') c.removeAttribute(a.name);
+      walk(c);
+    } else if (c.nodeType !== 3) c.remove();
+  } };
+  walk(t.content); const d = document.createElement('div'); d.append(t.content); return d.innerHTML;
+}
+let PAUSED = false; // the departure hall covers the scene: the simulation runs on, the drawing stops
 // Pixel Station v2: the "Crossroads concourse" (docs/design/2026-12-11-restructure.md, Concept C v2).
 // Canvas2D like station.js: one view-sized canvas, the static ground in a cached canvas.
 // Depth: three fixed bands (design 3.2). Band 1 behind the floor (Central trains, traverser, goods train),
@@ -527,7 +542,7 @@ function addTrain(t) {
 function dropTrain(t) { t.tag.remove(); trains.splice(trains.indexOf(t), 1); dirty = true; }
 function renderTag(t) {
   const m = t.meta, label = m.short ? m.short(t) : m.title, h = `<b style="background:${m.colour};color:${m.ink || '#fff'}">${m.code}</b>${label}`;
-  if (t.tag._h !== h) { t.tag.innerHTML = h; t.tag._h = h; t.tag.classList.toggle('mini', !label); }
+  if (t.tag._h !== h) { t.tag.innerHTML = safe(h); t.tag._h = h; t.tag.classList.toggle('mini', !label); }
 }
 function trainHint(t) { const m = t.meta; return `<b>${m.title}</b><br>${m.sub(t)}<br>` + m.rows(t).map(r => (r.done ? '✓ ' : '▸ ') + r.text).join('<br>'); }
 // a train's vehicles from its rear (u0) forward; along = the axis coordinate, across = the fixed one
@@ -791,7 +806,8 @@ async function poll() {
     if (!r.ok) throw new Error(r.status);
     const b = await r.json();
     const prev = BOARD; BOARD = b; onPassengers(b.passengers_today);
-    if (!prev) { initFromBoard(b); if (!NOWD) wxUpdate(); } else if (b.generated_at !== prev.generated_at) applyBoard(b);
+    if (!prev) { initFromBoard(b); wxUpdate(); } else if (b.generated_at !== prev.generated_at) applyBoard(b);
+    if (prev && JSON.stringify(b.surface || null) !== JSON.stringify(prev.surface || null)) wxUpdate(); // wet, snow, frost from board.py
   } catch (e) { /* keep the last state; the header shows the data age */ }
 }
 poll(); setInterval(poll, 30000);
@@ -814,7 +830,7 @@ function tick(now) {
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
   for (const d of ducks) { d.step(dt); if (!d.path.length && !d.slot && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } } // idle ducks look around
   doorTick('C', dt); doorTick('Y', dt);
-  render(now);
+  if (!PAUSED) render(now);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
@@ -902,14 +918,14 @@ function show(e) {
   window.PS && (PS.lastHit = hit ? Object.keys(hit)[0] : null);
   if (!hit) { tip.hidden = true; wrap.style.cursor = ''; return; }
   wrap.style.cursor = 'pointer';
-  tip.innerHTML = ticket(hit); tip.hidden = false;
+  tip.innerHTML = safe(ticket(hit)); tip.hidden = false;
   tip.style.left = Math.min(innerWidth - 300, Math.max(8, e.clientX - 20)) + 'px';
   tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 14) + 'px';
 }
 setInterval(() => {
   for (const t of trains) renderTag(t);
   updateLeds();
-  if (tipFor && !tip.hidden) tip.innerHTML = ticket(tipFor);
+  if (tipFor && !tip.hidden) tip.innerHTML = safe(ticket(tipFor));
 }, 500);
 wrap.addEventListener('scroll', () => { tip.hidden = true; dirty = true; });
 // a tap while a ticket is open only closes it (the floor is dense, so "tap elsewhere" nearly always lands on a duck)
@@ -1619,11 +1635,11 @@ const glowAt = (i, j, z, r, a) => { const [x, y] = P(i, j, z); g.globalAlpha = a
 const duckImg = {};
 // The ducks come in one bundle (name -> SVG text); each one becomes a blob URL once.
 let duckSrc = null; const duckWait = [];
-fetch('ducks.json?v=__DUCKS_V__').then(r => r.json()).then(m => {
+fetch('ducks.json?v=__DUCKS_V__').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(m => {
   duckSrc = {}; for (const [n, svg] of Object.entries(m)) duckSrc[n] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   duckWait.splice(0).forEach(f => f());
 }).catch(() => { /* no ducks: the scene runs without them */ });
-function duckSet(im, name) { const go = () => { if (duckSrc[name]) im.src = duckSrc[name]; }; if (duckSrc) go(); else duckWait.push(go); }
+function duckSet(im, name) { const go = () => { const u = duckSrc[name] || duckSrc.porter; if (u) im.src = u; }; if (duckSrc) go(); else duckWait.push(go); } // a missing duck: the plain porter
 for (const [k, name] of Object.entries(DUCK)) { const im = new Image(); im.onload = () => { duckRaster = null; dirty = true; }; duckSet(im, name); duckImg[k] = im; }
 function rasterDucks() {
   const px = Math.max(8, Math.round(1.9 * U * Z * DPR)); duckRaster = {};
@@ -1818,7 +1834,7 @@ function wxOverlayKick() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wxOverlayKick(); });
 function wxLoop(now) {
-  if (document.hidden || !wxNeeded()) { wxRun = false; wg.clearRect(0, 0, wxc.width, wxc.height); return; }
+  if (document.hidden || PAUSED || !wxNeeded()) { wxRun = false; wg.clearRect(0, 0, wxc.width, wxc.height); return; }
   requestAnimationFrame(wxLoop);
   const fps = PRECIP.has(WX.cond) || NOW < rainEndAt ? WX_FPS : 10;
   if (now - wxLast < 1000 / fps - 1) return;
@@ -2273,7 +2289,7 @@ if (depEl) {
   renderDep(); setInterval(renderDep, 1000);
 }
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
-window.PS = { VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
+window.PS = { pause: on => { PAUSED = !!on; if (!PAUSED) { dirty = true; wxOverlayKick(); } }, VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
   remaining, departure, yardArrival, lineArrival, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
     ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,
@@ -2291,12 +2307,12 @@ function renderWxBox() {
   h += known ? `<span class="now"><span class="t">${temp}</span> ${COND_LABEL[WX.cond] || WX.cond}</span>` : '<span class="now">No recent weather</span>';
   if (WX.band) h += `<small>Air: ${BAND_LABEL[WX.band] || WX.band}${WX.aqi ? ` (${WX.aqi})` : ''}</small>`;
   if (WX.aurora) h += `<small class="aur">Aurora likely${WX.aurora.kp != null ? ` · Kp ${WX.aurora.kp}` : ''}</small>`;
-  wxBox.innerHTML = h; wxBox.hidden = false;
+  wxBox.innerHTML = safe(h); wxBox.hidden = false;
 }
 if (wxBox) wxBox.addEventListener('click', e => {
   e.stopPropagation();
   if (!tip.hidden && tipFor && tipFor._wx) return closeTip();
-  tipFor = { _wx: true }; tip.innerHTML = ticket(tipFor); tip.hidden = false;
+  tipFor = { _wx: true }; tip.innerHTML = safe(ticket(tipFor)); tip.hidden = false;
   const r = wxBox.getBoundingClientRect();
   tip.style.left = Math.max(8, r.left) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
 });

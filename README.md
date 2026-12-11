@@ -4,7 +4,7 @@
 
 <h1 align="center">now-board</h1>
 
-<p align="center">A live departure hall for a personal data pipeline. Each feed is a train line.</p>
+<p align="center">A living pixel station and its departure hall for a personal data pipeline. Each feed is a train line.</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.11%2B%20stdlib%20only-3776AB?logo=python&logoColor=white" alt="Python 3.11+, standard library only">
@@ -18,9 +18,15 @@
 
 now-board shows the data plumbing behind [htunteza.com](https://htunteza.com) as a railway station.
 Each line is a route, each stop is a data source, and each train is one run of a line.
-The departures board, the platform lamps and the network map all update every 30 seconds.
+The front page is the station itself: an animated isometric scene where trains bring data in and duck porters carry each parcel to the platform of the reader that uses it.
+For the details, the departures panel opens the departure hall: the board, the platform lamps and the network map. Everything updates from the same `board.json`.
 
 **See it live: [now.htunteza.com](https://now.htunteza.com/)**. The raw data is at [now.htunteza.com/board.json](https://now.htunteza.com/board.json).
+
+<p align="center">
+  <img src="media/station-desktop.jpg" width="72%" alt="The pixel station on a desktop at night: the station building, the platforms with duck porters, the Yard trains, the weather box and the departures panel">
+  <img src="media/station-phone.jpg" width="22%" alt="The pixel station on a phone: the scene, the weather box and the departures pill with the way into the departure hall">
+</p>
 
 <p align="center">
   <img src="media/hero-desktop.jpg" width="72%" alt="The departure hall on a desktop: flip clock, departures board and platforms">
@@ -123,8 +129,11 @@ flowchart LR
   T["systemd timers<br/>cron_watch status"] --> B
   N["network.json<br/>lines and stations"] --> B
   B --> J["www/board.json"]
-  J --> P["web page<br/>app.js polls every 30 s"]
+  J --> ST["station (front page)<br/>station.js polls every 20 s"]
+  J --> P["departure hall<br/>app.js polls every 30 s"]
+  ST -. "Departure hall" .-> P
   G["gen/gen_map.py"] --> P
+  G --> ST
   N --> G
 ```
 
@@ -132,8 +141,9 @@ flowchart LR
 |---|---|
 | `network.json` | The map model: lines, stations, hubs, termini and links |
 | `board.py` | Reads the feed ages, timers, cron status and visitor count, then writes `board.json` |
-| `gen/gen_map.py` | Draws the network map (SVG) and writes `web/index.html` from the template |
-| `web/` | The page: plain HTML, CSS and JavaScript, with subset fonts and inlined ducks |
+| `gen/gen_map.py` | Draws the network map (SVG), writes the hall `web/hall.html` and the station page `web/index.html` from their templates, and minifies `station/station.js` into `web/station.js` |
+| `station/` | The station source: `station.js` (Canvas2D, no libraries) and `ducks.json` (the kit ducks it uses) |
+| `web/` | The two pages: plain HTML, CSS and JavaScript, with subset fonts, inlined status ducks and the station duck bundle |
 | `ops/` | `deploy.sh`, the systemd service template and the timer |
 
 ## Quick start
@@ -144,10 +154,11 @@ conda activate now_board
 python -m pytest -q                               # runs the tests
 cp .env.example .env                              # then fill in .env
 python3 board.py --out web/board.json             # builds a board from your inputs
-python3 gen/gen_map.py                            # rebuilds the map and the page
+python3 gen/gen_map.py                            # rebuilds the map, the hall, the station page and web/station.js
 ```
 
-The runtime uses only the Python standard library. Open `web/index.html` through a local web server to see the page with your `board.json`.
+The runtime uses only the Python standard library. The generator minifies the station script with esbuild through `npx` (Node from nvm). Use `--no-js` to skip that step when `station/station.js` did not change.
+Open `web/` through a local web server (for example `python3 -m http.server -d web`) with a `board.json` and a `now.json` beside the pages.
 
 ## Layout
 
@@ -157,11 +168,15 @@ board.py              CLI: reads the remote state, writes www/board.json (timer,
 board/
 ├── model.py          loads and checks network.json
 ├── sources.py        readers: feed ages, timers, cron, place, passengers
-└── build.py          builds board.json (build_board is pure; read_inputs does the I/O)
-gen/gen_map.py        writes web/map-wide.svg, web/strip.html, web/index.html
-web/                  the page: index.tmpl.html, app.js, app.css, duck.svg, ducks/, fonts/
+├── build.py          builds board.json (build_board is pure; read_inputs does the I/O)
+└── surface.py        wet, snow and frost on the station ground, from 24 h of weather (state/wx_history.json)
+gen/gen_map.py        writes web/map-wide.svg, web/strip.html, web/hall.html, web/station.js, web/index.html
+station/              station.js (the source; web/station.js is its minified build), ducks.json (the ducks it uses)
+stamps/               duck-mascot.json: the stamp/1 lock of the duck kit
+web/                  station.tmpl.html -> index.html, hall.tmpl.html -> hall.html, station.js, ducks.json,
+                      app.js, app.css, duck.svg, ducks/ (status ducks), fonts/
 ops/                  deploy.sh, now-board.service.in, now-board.timer
-tools/                weight.py (page budget), subset_fonts.sh, make_duck.py
+tools/                weight.py (page budgets), subset_fonts.sh, make_duck.py, sync_ducks.py, stamp.py, STAMP.md
 tests/                pytest tests and node tests (logic.test.mjs)
 docs/                 design spec and design evaluation
 mockups/              visual mockups (v2/A4 is the live design)
@@ -169,7 +184,81 @@ media/                README images
 .env.example          settings template (copy to .env, which git ignores)
 ```
 
-## The page
+## The station (front page)
+
+The station is a living isometric scene of Central. It reads live data and simulates nothing.
+It began as the separate project `pixel_station` (LAN only); its files were copied here on 2026-12-12.
+
+| Data | In the scene |
+|---|---|
+| `board.json` arrivals | A train of the line arrives at Central, unloads, then stays on a siding for part of its line's interval |
+| `board.json` collector drops | The Yard goods train, one wagon per drop |
+| `board.json` output writes | The reader shuttles leave: 1 htunteza.com, 2 Glance, 3 ink |
+| A slot's newest cargo | The porter on the slot tile: new or old cargo. Sealed cargo waits behind the grille |
+| `now.json` weather, air, place | Sky, sun, light, clouds, rain, snow, fog and haze, the city on the water tower, the weather box |
+| `board.json` surface | Wet, snowy and frosty ground. `board/surface.py` keeps 24 h of weather on the server |
+| `now.json` aurora, holidays | Aurora curtains (far north only), bunting on a holiday |
+| `board.json` passengers_today, bots_week | Visitors on the plaza and at the coffee truck; crows on the Yard gantry |
+| `board.json` line states, `fib` | The station master: on time, delayed or maintenance |
+
+The header is the hall's header in a compact size: station name, status duck and flip clock.
+The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
+Every card and label goes through `safe()` in `station.js` before it reaches the page: it keeps only a few text tags and only `class` and `style`, so a preview parameter or a song title cannot inject markup.
+
+### The way into the departure hall
+
+The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".
+The hall opens out of the panel and fills the screen under the header. It is `hall.html?embed` in a frame, which hides its own header.
+While the hall is open, the header shows a "Station" button, the scene stops drawing, and the parts behind the hall are inert.
+
+| Action | Result |
+|---|---|
+| Tap "Departure hall" | The hall grows out of the panel. The address gets `#board` |
+| Tap "Station" in the header, press Escape, or go back | The hall shrinks back into the panel. The frame unloads, so its poll stops |
+| Open `now.htunteza.com/#board` (or the old `#map`, `#departures`, `#platforms`) | The page opens with the hall |
+| Reduced motion | The hall opens and closes without the animation |
+
+After the scene is up and the browser is idle, the page prefetches `hall.html`, `app.js` and `app.css`, so the hall opens at once.
+
+### Preview options
+
+| Option | Effect |
+|---|---|
+| `?hour=21` | The sky and light for that local hour |
+| `?cond=snow` | A weather state: clear, partly, cloudy, fog, rain, sleet, snow, storm |
+| `?t=-5`, `?wind=8`, `?aqi=180` | Temperature, wind speed, air quality |
+| `?wet=1`, `?snow=1`, `?frost=1` | Ground amounts, 0 to 1 |
+| `?lat=63.4&lon=10.4&zone=Europe/Oslo&city=…` | A different place |
+| `?aurora=6`, `?holiday=Name`, `?visitors=6`, `?reduced` | Aurora, bunting, visitors, reduced motion |
+
+### Weight
+
+| View | Files | gzip | Budget |
+|---|---|---|---|
+| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 68 KB | 75 KB |
+| Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 34 KB | 60 KB |
+| Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
+
+Two steps keep the station small. esbuild minifies `station.js` (58 KB to 44 KB gzip). `tools/sync_ducks.py` trims the 31 kit ducks (no shadow, half size, full square box) into one bundle (28 KB in 31 files to 17 KB in one file).
+
+### Ducks and the stamp
+
+The station ducks come from the duck mascot kit (`~/Sandbox/duck_mascot/out/svg/`). The project follows the `stamp/1` format (`tools/STAMP.md`), so a resync is easy when the kit replaces a duck.
+
+| File | Purpose |
+|---|---|
+| `station/ducks.json` | The kit variants the station uses, the trim size `k`, and where the kit stamp and SVGs are |
+| `web/ducks.json` | The bundle: name to trimmed SVG text |
+| `stamps/duck-mascot.json` | The lock: the kit stamp at the last sync, plus `synced: {from, at}` |
+| `tools/stamp.py`, `tools/STAMP.md` | The stamp/1 tool. Keep the copies identical to the other repos |
+| `tools/sync_ducks.py` | `check` and `sync` for the used ducks only |
+
+1. Check: `python3 tools/sync_ducks.py check`. It says "behind" only when a used duck changed in the kit, or the bundle differs from the trimmed kit file.
+2. Resync: `python3 tools/sync_ducks.py sync`. It writes the bundle and the lock.
+3. Run `python3 gen/gen_map.py`. `web/station.js` holds the hash of the bundle, so the browser fetches the new ducks.
+4. To use another kit variant, add its name to `station/ducks.json`, then run steps 2 and 3.
+
+## The departure hall (hall.html)
 
 The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves the desktop and the phone (switch at 760 px).
 
@@ -185,15 +274,17 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 - Each line has the label fields `display` (plain name), `caption` (short text) and `board` (board name, 16 characters or fewer). A public stop can have a `subtitle`.
 - `Network.readers(line_id)` returns the platforms (1 site, 2 Glance, 3 ink) that read a line. The page lights the lamps from it.
 - Four status ducks (`on-time`, `delayed`, `maintenance`, `departed`) show one at a time. The train-spotter duck stands on the map frame. Each duck file is 6000 bytes or less.
-- The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines each duck into `index.html` as a data URI.
+- The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines each status duck: a data URI in `hall.html`, plain inline SVG in `index.html`.
 - The page polls `board.json` every 30 s. The remark, the status duck and the information line follow the data and the clock.
 
 ## Test
 
 1. Run `python -m pytest -q` from the repository root.
 2. Run `node --test tests/logic.test.mjs` for the page logic.
-3. After a change to `network.json` or `web/index.tmpl.html`, run `python3 gen/gen_map.py` and commit the outputs.
-4. Run `python3 tools/weight.py` to check the page weight budget.
+3. After a change to `network.json`, a template, `app.*` or `station/station.js`, run `python3 gen/gen_map.py` and commit the outputs.
+4. Run `python3 tools/weight.py web/` to check the budgets of both views.
+5. Run `python3 tools/sync_ducks.py check` to see whether the duck kit moved.
+6. `tests/test_browser.py` serves `web/` and runs `tests/browser_smoke.mjs` in headless Chromium: it opens and closes the hall in every way, checks history, focus and inert, and tries markup injection through `?city=` and `?holiday=`. It skips where Node or Chromium is missing.
 
 ## Settings
 
@@ -223,7 +314,7 @@ Run `ops/deploy.sh` on the deploy machine. It is safe to run again.
 | 3 | Copies `web/` (without `*.tmpl.html` and `board.json`) to `$NOW_BOARD_DIR/www/`. |
 | 4 | Fills `@DIR@` in `ops/now-board.service.in`, installs the service and `now-board.timer` as systemd user units, then runs the service once. |
 
-On the remote, a Caddy container serves `www/` read-only. The Caddy config lives in the duck_station repo.
+On the remote, a Caddy container serves `www/` read-only. The Caddy config lives in the duck_station repo. Its allowlist serves `/` (the station), `/hall.html`, `/board.json`, `/station.js`, `/ducks.json`, `/app.js`, `/app.css`, `/map-wide.svg`, `/duck.svg` and `/fonts/*`. A new file in `web/` needs a line there.
 
 ## Jobs, lines W and Y, and the laptop push
 
@@ -256,7 +347,9 @@ It never shows a value. A sealed station in `network.json` must have a `wagon` c
 
 | Part | Source |
 |---|---|
-| Ducks | [duck-mascot](https://github.com/finerbrighterlighter/duck-mascot) kit by Htun Teza, CC BY 4.0. The status ducks and the favicon come from `tools/make_duck.py`. |
+| Ducks | [duck-mascot](https://github.com/finerbrighterlighter/duck-mascot) kit by Htun Teza, CC BY 4.0. The status ducks, the favicon and the station duck bundle come from `tools/make_duck.py`. |
+| Station | The pixel station scene, first built as a separate local project and copied in on 2026-12-12 |
+| Minifier | [esbuild](https://esbuild.github.io/) at build time only; the page ships no library |
 | Colours | The chart palette of [house-style](https://github.com/finerbrighterlighter/house-style) |
 | Fonts | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono) by the [Braille Institute](https://www.brailleinstitute.org/freefont/), SIL OFL 1.1 |
 
@@ -264,8 +357,8 @@ It never shows a value. A sealed station in `network.json` must have a `wagon` c
 
 | Part | Licence |
 |---|---|
-| Code: `board.py`, `board/`, `gen/`, `web/` (code), `tools/`, `ops/`, `tests/` | MIT, see `LICENSE` (scope in `NOTICE`) |
-| Artwork: the ducks in `web/` and `media/`, the mockups and the screenshots | CC BY 4.0, see `LICENSE-ART` |
+| Code: `board.py`, `board/`, `gen/`, `station/station.js`, `web/` (code), `tools/`, `ops/`, `tests/` | MIT, see `LICENSE` (scope in `NOTICE`) |
+| Artwork: the ducks in `web/` (also in `web/ducks.json`) and `media/`, the mockups and the screenshots | CC BY 4.0, see `LICENSE-ART` |
 | Fonts in `web/fonts/` and `mockups/` | SIL OFL 1.1, see the `*-OFL.txt` files next to them |
 
 For the ducks, give credit: "Duck mascot by Htun Teza, CC BY 4.0", with a link to the kit repository.

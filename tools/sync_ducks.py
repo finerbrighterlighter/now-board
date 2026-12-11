@@ -80,6 +80,7 @@ def sync() -> int:
     BUNDLE.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     lock = stamp.sync(Path(c["stamp"]).expanduser(), LOCK.parent)
     print(f"trimmed {len(out)} ducks into {BUNDLE.relative_to(ROOT)}; lock {lock.relative_to(ROOT)}")
+    print("next: python3 gen/gen_map.py (web/station.js carries the bundle hash)")
     return 0
 
 
