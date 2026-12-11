@@ -101,3 +101,12 @@ def test_stamp_tool_is_the_shared_copy():
     if not other.exists():
         pytest.skip("reference stamp.py is not on this machine")
     assert (ROOT / "tools" / "stamp.py").read_bytes() == other.read_bytes()
+
+
+def test_platform_codes_match_between_station_and_hall():
+    page, hall = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text()
+    src = (ROOT / "station" / "station.js").read_text()
+    assert "<li><b>1</b>" in page and "<li><b>2A</b><span>Glance" in page and "<li><b>2B</b><span>ink" in page
+    assert "const PLAT_CODE = { p1: '1', p2: '2A', p3: '2B' }" in src
+    assert "<b>1</b><b>2A</b><b>2B</b>" in hall and "PLATFORM 2A" in hall and "PLATFORM 2B" in hall
+    assert "platform C" in hall  # arrivals come in at Central, as on the station's C side

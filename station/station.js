@@ -38,6 +38,7 @@ const HINT = {
 const DUCK = { free: 'porter', new: 'porter-new-data', old: 'porter-old-data', snew: 'porter-sealed-new', sold: 'porter-sealed-old' };
 const LIVERY = { 1: { body: '#00205B', stripe: '#FFDC00' }, 2: { body: '#BA0C2F', stripe: '#ffffff' }, 3: { body: '#e9e9e4', stripe: '#111111' } };
 const PLAT_NAME = { p1: 'htunteza.com', p2: 'Glance', p3: 'ink' };
+const PLAT_CODE = { p1: '1', p2: '2A', p3: '2B' }; // Glance and ink share platform 2; the hall uses the same codes
 const ORIGIN = { L: 'Koito', F: 'the Feeds Yard (8 stops)', A: 'the Feeds Yard (NOAA SWPC)', H: 'Koito (7 stops)', D: 'Nager.Date', P: 'Based-in city', X1: 'OpenAlex', X2: 'GitHub', J: 'work.json' };
 
 const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)))
@@ -346,7 +347,7 @@ const wagonParcel = sealed => vcache('wp' + sealed, () => vehicle('i', 1.1, V =>
   V.box(0.5, 0.6, 0.17, 0.83, 0.42 + PARCEL_H - 0.04, 0.42 + PARCEL_H - 0.02, sealed ? YELLOW : '#2f80d1');
   if (sealed) V.box(0.45, 0.65, 0.83, 0.85, 0.55, 0.7, '#BA0C2F');
 }));
-const cabCar = (axis, n, hi) => vcache(`cc${axis}${n}${hi}`, () => vehicle(axis, 2.2, V => locoParts(V, 2.2, LIVERY[n].body, LIVERY[n].stripe, String(n), !hi, hi)));
+const cabCar = (axis, n, hi) => vcache(`cc${axis}${n}${hi}`, () => vehicle(axis, 2.2, V => locoParts(V, 2.2, LIVERY[n].body, LIVERY[n].stripe, PLAT_CODE['p' + n], !hi, hi)));
 const deckOps = vehicle('j', 4.2, V => {
   V.box(0, 4.2, -0.15, 1.15, -0.45, 0, '#4b5260');
   V.box(0, 4.2, 0.18, 0.26, 0, 0.06, '#a7adb5'); V.box(0, 4.2, 0.74, 0.82, 0, 0.06, '#a7adb5');
@@ -423,7 +424,7 @@ class Duck {
     const sl = this.slot || (this.cargo && SLOTS[this.cargo.slotKey]);
     const isNew = this.state === 'new' || this.state === 'snew', plat = PLAT_NAME[sl.pid];
     let t = `<b>${sl.label === NAME[sl.line] ? sl.label : NAME[sl.line] + ' · ' + sl.label}</b><br>Carries: ${sl.carry}${sl.sealed ? ' (sealed)' : ''}<br>Refreshed ${ago(this.cargo ? this.cargo.at : sl.refreshed)}<br>`;
-    if (!this.slot) t += `Walks to platform ${sl.pid.slice(1)} (${plat}).`;
+    if (!this.slot) t += `Walks to platform ${PLAT_CODE[sl.pid]} (${plat}).`;
     else t += isNew ? `<b>New</b>: no ${plat} train has taken it yet.` : `<b>Old</b>: taken by the ${plat} train ${ago(sl.taken)}.`;
     return t + `<br>Next ${plat} train: ${nextDeparture(sl.pid)}<br><small>${HINT[sl.line]}</small>`;
   }
@@ -688,7 +689,7 @@ function shuttle(pid) {
     veh: [{ len: 2.2, vd: cabCar(axis, n, false) }, { len: 2.2, vd: cabCar(axis, n, true) }],
     stop: pid === 'p1' ? 2.1 : pid === 'p2' ? 3.0 : 10.0, hide: 17.6 };
   layout(t); t.u0 = t.hide;
-  t.meta = { code: String(n), colour: lv.body, ink: n === 3 ? '#111' : '#fff', title: `To ${PLAT_NAME[pid]}`,
+  t.meta = { code: PLAT_CODE[pid], colour: lv.body, ink: n === 3 ? '#111' : '#fff', title: `To ${PLAT_NAME[pid]}`,
     sub: tt => !tt.loaded ? (pid === 'p2' ? 'Glance shuttle · takes widgets whose cache expired' : 'takes every new cargo on its platform')
       : tt.took.length ? `took ${tt.took.length} new cargo` : 'nothing new to take',
     rows: tt => (tt.loaded ? tt.took.map(x => ({ text: x, done: true })) : []) };
@@ -862,7 +863,7 @@ function trainVisible(t) { return t.kind === 'S' ? t.u0 < (t.axis === 'i' ? PLAZ
 const BOARDS = [ // live LED plates; hit areas in floor coords at their height
   { id: 'hallY', plane: 'i', f: HB + 0.02, c0: -3.95, c1: -1.9, z0: 1.75, z1: 2.55, code: 'Y', hint: () => `<b>Yard</b> · collectors drop data here.<br>${hallLed('Y')}<br><small>A goods train brings one wagon per drop. The Yard porters carry the parcels to Glance and ink.</small>` },
   { id: 'hallC', plane: 'j', f: HB + 0.02, c0: -3.95, c1: -1.9, z0: 1.75, z1: 2.55, code: 'C', hint: () => `<b>Central</b> · line trains into the hub.<br>${hallLed('C')}<br><small>After unloading, a train rolls onto the traverser and stands on a siding for a while.</small>` },
-  { id: 'plaza', plane: 'i', f: 16.25, c0: 14.6, c1: 17.0, z0: 0.6, z1: 1.8, code: '1·2·3', hint: () => `<b>Departures</b><br>1 htunteza.com: ${plazaLed('p1')}<br>2 Glance: ${plazaLed('p2')}<br>3 ink: ${plazaLed('p3')}` },
+  { id: 'plaza', plane: 'i', f: 16.25, c0: 14.6, c1: 17.0, z0: 0.6, z1: 1.8, code: '1·2', hint: () => `<b>Departures</b><br>1 htunteza.com: ${plazaLed('p1')}<br>2A Glance: ${plazaLed('p2')}<br>2B ink: ${plazaLed('p3')}` },
 ];
 function hitBoard(wx, wy) {
   for (const b of BOARDS) {
@@ -2276,7 +2277,7 @@ function renderDep() {
     const el = document.getElementById(k), txt = r[k][0];
     if (depPrev[k] !== txt) { el.textContent = txt; if (depPrev[k] != null) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); } depPrev[k] = txt; }
   }
-  const soon = [['1', r.dep1], ['2', r.dep2], ['3', r.dep3]].sort((a, b) => a[1][1] - b[1][1])[0];
+  const soon = [['1', r.dep1], ['2A', r.dep2], ['2B', r.dep3]].sort((a, b) => a[1][1] - b[1][1])[0];
   const pill = `Next: ${soon[0]} · ${soon[1][0].replace(/^in /, '').replace('under 1 min', '<1 min')}`;
   const pe = document.getElementById('deppill'); if (pe.textContent !== pill) pe.textContent = pill;
 }

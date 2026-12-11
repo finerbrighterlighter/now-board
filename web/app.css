@@ -349,3 +349,7 @@ footer{padding-block:8px 32px;font-size:.85rem;color:#444}
 /* embedded in the station page (index.html opens hall.html?embed in a frame): the station header stays above it */
 .embed .top{display:none}
 html.embed{scroll-padding-top:12px}
+/* platform codes (2026-12-12): Glance and ink share platform 2 as 2A and 2B, as in the station */
+.num i{font-style:normal;font-size:.5em;vertical-align:.9em;margin-left:.04em}
+.lamps b{font-size:13px;letter-spacing:-.02em}
+.wagons::before{content:"Y";flex:none;display:grid;place-items:center;width:18px;height:18px;background:var(--yellow);color:var(--navy);font:800 11px/1 var(--sans)}

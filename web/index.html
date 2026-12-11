@@ -42,6 +42,7 @@ h1{margin-top:4px;font:800 26px/1.1 var(--sans);letter-spacing:.005em;white-spac
 .zoom #zfit{height:26px;font:700 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .zoom button:hover,.zoom button:focus-visible{background:var(--yellow);color:var(--navy);outline:none}
 .zoom span{padding:3px 0;text-align:center;color:var(--yellow);font:700 10.5px/1 var(--mono);border-block:1px solid rgba(200,210,234,.25)}
+.dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel */
 .dep .more{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1px solid rgba(200,210,234,.35);color:var(--yellow);font:800 12.5px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
 .dep .more svg{width:15px;height:15px}
@@ -109,7 +110,7 @@ h1{margin-top:4px;font:800 26px/1.1 var(--sans);letter-spacing:.005em;white-spac
 @media (max-width:600px){.dep{right:8px;bottom:8px;width:auto;max-width:182px;padding:7px 10px 8px;font-size:12px}.dep h2{font-size:12px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:nowrap}.dep li em{font-size:11.5px}.dep li span{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=81442084" defer></script>
+<script src="station.js?v=b6ffffe2" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -137,7 +138,7 @@ h1{margin-top:4px;font:800 26px/1.1 var(--sans);letter-spacing:.005em;white-spac
 <div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div></div>
 <nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
-<ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2</b><span>Glance</span><em id="dep2"></em></li><li><b>3</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
+<ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2A</b><span>Glance</span><em id="dep2"></em></li><li><b>2B</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
 <a class="more" id="depmore" href="#board">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
 <div class="tip" id="tip" hidden></div>
@@ -235,7 +236,7 @@ h1{margin-top:4px;font:800 26px/1.1 var(--sans);letter-spacing:.005em;white-spac
 
   // Once the scene is up and the browser is idle, fetch the hall's files so it opens at once.
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
-  const HALL_ASSETS = ["hall.html?embed", "app.css?v=577ec273", "app.js?v=89d35a1e"];
+  const HALL_ASSETS = ["hall.html?embed", "app.css?v=b0154303", "app.js?v=89d35a1e"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.append(l); }

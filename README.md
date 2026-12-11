@@ -45,7 +45,7 @@ flowchart LR
   S["stops<br/>data sources"] -- "collectors drop wagons" --> Y["Feeds Yard<br/>hub"]
   Y -- "Feeds train<br/>every 10 min" --> C["Central<br/>now.json"]
   C -. "site reads Central" .-> P1["platform 1<br/>site"]
-  Y -. "read the yard directly" .-> P2["platform 2<br/>Glance"]
+  Y -. "read the yard directly" .-> P2["platform 2A<br/>Glance"]
   Y -.-> P3["platform 3<br/>ink"]
 ```
 
@@ -97,7 +97,9 @@ On the map, a solid line is a loading route or a train (L2 to L4). A thin grey d
 | Transfer | L1 | A stop where a branch joins, such as Reading Junction | Ring mark on the map |
 | Station | L3 | Central only: the place where the board hangs | Page header |
 | Hub | L3 | A place where lines meet and cargo rests: Feeds Yard, Central, fib | Boxes on the map |
-| Terminus | L5 | A reader at the end of the network: site, Glance or ink. Each one is a numbered platform | Platform tiles 1 to 3 |
+| Terminus | L5 | A reader at the end of the network: site, Glance or ink. Each one has a departure platform | Platform tiles 1, 2A, 2B |
+| Departure platform | L5 | Where a reader's shuttle leaves: 1 htunteza.com; 2 for Glance (2A) and ink (2B), which share one platform in the station | Lamps, platform tiles, the station's departures panel and shuttles |
+| Arrival platform | L3 | Where cargo comes into the station: C (Central) for line trains, Y (Yard) for collector drops | Station hall signs C and Y; "Arrivals · platform C"; the Y badge before the wagon lights |
 | Train | L4 | One run of a line. On a timer or cron line, one firing. On another line, one interval of its most frequent stop. fib jobs are one train per push from fib | Board row, map train |
 | Cargo | L2 | Data that a stop hands to a train. Only data newer than the last train is cargo | Wagon lights, arrivals |
 | Wagon | L2 | The part of a train that holds the cargo of one stop. A sealed wagon has a code name, such as LEDGER | Wagon lights on the Feeds row, freight train on the map |
@@ -105,7 +107,7 @@ On the map, a solid line is a loading route or a train (L2 to L4). A thin grey d
 | From | L2 | The furthest stop with new cargo: the place where the train starts | Feeds row: "4/8 new · from WAQI"; arrivals: the name of the row |
 | Departure | L4 | A train about to leave Central for its platforms | Departures board |
 | Arrival | L4 | A train that reached Central with cargo. Cargo that stays in the Yard, at fib or at home never arrives | Arrivals list |
-| Platform lamp | L5 | Lit when that terminus reads the cargo of the line | Lamps 1, 2 and 3 on each row |
+| Platform lamp | L5 | Lit when that terminus reads the cargo of the line | Lamps 1, 2A and 2B on each row |
 | Read link | L5 | A reader that polls a hub. Nothing runs on it | Grey dashed line: "site reads Central" |
 | Buffer stop | L3 | The end of line Y, where the data stays home | Bar at the end of line Y |
 | Sealed | L1 | Cargo of the owner's own data: the board shows the name and the time only | Hatched mark, hatched row |
@@ -235,7 +237,7 @@ After the scene is up and the browser is idle, the page prefetches `hall.html`, 
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 68 KB | 75 KB |
+| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 71 KB | 75 KB |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 34 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
@@ -267,12 +269,12 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 | Header | Station name, status duck, flip clock |
 | Departures board | One row per timer or cron line: time, line, train name, platform lamps, remark |
 | Other services | Lines with no fixed time (P, J, W, Y) |
-| Platforms 1 to 3 | Site, Glance, ink. Each shows its next train |
+| Platforms 1, 2A, 2B | Site, Glance, ink. Each shows its next train |
 | Stat cards | Passengers, bots, on-time share, lines running |
 | Network map | Framed wall map with the train-spotter duck |
 
 - Each line has the label fields `display` (plain name), `caption` (short text) and `board` (board name, 16 characters or fewer). A public stop can have a `subtitle`.
-- `Network.readers(line_id)` returns the platforms (1 site, 2 Glance, 3 ink) that read a line. The page lights the lamps from it.
+- `Network.readers(line_id)` returns the platforms (1 site, 2 Glance, 3 ink) that read a line. The pages show them as 1, 2A and 2B (`PLATFORM_CODE`) and light the lamps from them.
 - Four status ducks (`on-time`, `delayed`, `maintenance`, `departed`) show one at a time. The train-spotter duck stands on the map frame. Each duck file is 6000 bytes or less.
 - The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines each status duck: a data URI in `hall.html`, plain inline SVG in `index.html`.
 - The page polls `board.json` every 30 s. The remark, the status duck and the information line follow the data and the clock.

@@ -25,7 +25,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from board.model import PLATFORMS, Line, Network, Station, load_network  # noqa: E402
+from board.model import PLATFORM_CODE, PLATFORMS, Line, Network, Station, load_network  # noqa: E402
 
 NAVY, YELLOW, RED = "#00205B", "#FFDC00", "#BA0C2F"
 W = 10          # line width
@@ -398,7 +398,7 @@ def render_svg(net: Network, demo: bool = False) -> str:
         y1, y2, y3 = (30, 62, 86) if tall else (24, 49, 68)
         p.append(f'<g id="term-{b.id}"><rect x="{b.x}" y="{b.y}" width="{b.w}" height="{b.h}" rx="10"'
                  f' fill="{TERM_FILL.get(b.id, NAVY)}"/>'
-                 f'<text class="lc m" x="{cx:g}" y="{b.y + y1}" fill="{cap}">PLATFORM {number.get(b.id, "")}</text>'
+                 f'<text class="lc m" x="{cx:g}" y="{b.y + y1}" fill="{cap}">PLATFORM {PLATFORM_CODE.get(number.get(b.id), "")}</text>'
                  f'<text class="big m w" x="{cx:g}" y="{b.y + y2}">{escape(b.name)}</text>'
                  f'<text class="sub m w" x="{cx:g}" y="{b.y + y3}">{escape(b.note or TERM_SUB.get(b.id, ""))}</text>'
                  + (f'<text class="pax m w" x="{cx:g}" y="{b.y + 118}">{"1,374 passengers today" if demo else ""}</text>'
@@ -501,10 +501,10 @@ def _flap(text: str, cells: int, cls: str = "") -> str:
 
 
 def _lamps(net: Network, lid: str) -> str:
-    """Return the platform lamps 1, 2 and 3 of a line: lit when that terminus reads the line."""
+    """Return the platform lamps 1, 2A and 2B of a line: lit when that terminus reads the line."""
     on = net.readers(lid)
-    words = ", ".join(str(n) for n in on) or "none"
-    cells = "".join(('<b class="on">' if n in on else "<b>") + f"{n}</b>" for n in PLATFORMS)
+    words = ", ".join(PLATFORM_CODE[n] for n in on) or "none"
+    cells = "".join(('<b class="on">' if n in on else "<b>") + f"{PLATFORM_CODE[n]}</b>" for n in PLATFORMS)
     return f'<span class="lamps" role="img" aria-label="platforms: {words}">{cells}</span>'
 
 

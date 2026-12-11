@@ -85,7 +85,7 @@ def test_pax_only_in_site_terminus(svg):
     assert len(pax_in(ids["term-site"])) == 1
     assert not (pax_in(ids["term-site"])[0].text or "")  # the page writes the count
     for tid, words in (("site", "PLATFORM 1 htunteza.com the public site"),
-                       ("glance", "PLATFORM 2 Glance reads the Feeds Yard"), ("ink", "PLATFORM 3 ink reads the Feeds Yard")):
+                       ("glance", "PLATFORM 2A Glance reads the Feeds Yard"), ("ink", "PLATFORM 2B ink reads the Feeds Yard")):
         assert " ".join(t.text or "" for t in ids[f"term-{tid}"].iter(SVG_NS + "text")).strip() == words
 
 
@@ -316,8 +316,9 @@ def test_board_rows_follow_the_network(net):
         assert [len(f) for f in flaps] == [5, FLAP_CELLS]
         assert "".join(b.text for b in flaps[1]).rstrip() == ln.board
         lamps = next(el for el in li.iter("span") if "lamps" in _cls(el))
-        assert [int(b.text) for b in lamps if "on" in _cls(b)] == net.readers(ln.id), ln.id  # H2
-        assert [b.text for b in lamps] == ["1", "2", "3"]
+        code = {"1": 1, "2A": 2, "2B": 3}  # Glance and ink share platform 2
+        assert [code[b.text] for b in lamps if "on" in _cls(b)] == net.readers(ln.id), ln.id  # H2
+        assert [b.text for b in lamps] == ["1", "2A", "2B"]
         rem = next(el for el in li.iter("em") if "rem" in _cls(el))
         assert not (rem.text or "") and len(rem) == 0  # the page writes the remark
         mine = [st for st in net.stations.values() if st.line == ln.id]
