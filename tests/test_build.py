@@ -314,7 +314,7 @@ def test_arrivals_newest_first_capped_and_public():
     assert 0 < len(arr) <= 10
     assert [e["at"] for e in arr] == sorted((e["at"] for e in arr), reverse=True)
     for e in arr:
-        assert set(e) <= {"at", "line", "origin", "sealed"} and e["line"] in NET.lines
+        assert set(e) <= {"at", "line", "origin", "sealed", "stops"} and e["line"] in NET.lines
         assert e["sealed"] is True if "sealed" in e else True
     # fib jobs collapse into one arrival from "fib", stamped with the newest fib.json check
     fib = [e for e in b.build_board(NET, job_inputs(), NOW, )["arrivals"] if e["origin"] == "fib"]
@@ -337,3 +337,23 @@ def test_arrivals_origin_is_the_station_name():
             st = [s for s in NET.stations.values() if s.name == e["origin"] and s.line == e["line"]]
             assert len(st) == 1, e
             assert ("sealed" in e) == st[0].sealed
+
+
+def test_one_run_is_one_train_named_after_its_furthest_stop():
+    # Feeds runs every 600 s; its last run was 570 s ago. MLB, WAQI and ER-API came in on that run,
+    # Cloudflare on the run before it. ER-API is the furthest stop of the line.
+    reg = {"mlb": {"limit": 7200, "age": 100.0}, "air": {"limit": 7200, "age": 200.0},
+           "nok": {"limit": 86400, "age": 300.0}, "cloudflare": {"limit": 7200, "age": 1000.0}}
+    inp = b.Inputs(registry=reg, timers={"F": {"last": NOW - timedelta(seconds=570),
+                                               "next": NOW + timedelta(seconds=30), "result": "success"}})
+    arr = [e for e in b.build_board(NET, inp, NOW)["arrivals"] if e["line"] == "F"]
+    assert [(e["origin"], e["stops"]) for e in arr] == [("ER-API", 3), ("Cloudflare", 1)]
+    assert arr[0]["at"] == b._iso(NOW - timedelta(seconds=100))  # the train is in when its last stop is in
+
+
+def test_a_spur_is_its_own_train():
+    # J10 (work.json) runs on a spur straight to Central, so it never stacks with the main J line.
+    inp = full_inputs()
+    inp.now_json["work"] = {"ok": True, "fetched_at": "2026-12-08T08:58:20Z", "data": {}}
+    arr = [(e["origin"], e["stops"]) for e in b.build_board(NET, inp, NOW)["arrivals"] if e["line"] == "J"]
+    assert ("work.json", 1) in arr and ("YNAB", 3) in arr

@@ -3,6 +3,7 @@
 build_board is pure (no I/O). read_inputs does all the reading.
 """
 import json
+import math
 import os
 import tempfile
 from dataclasses import dataclass, field
@@ -136,6 +137,20 @@ def _job_age_state(st, inp, now):
     return age, "stale" if age is None or age > FIB_STALE_S else "fresh"
 
 
+def _run(net, ln, inp, at) -> int:
+    """Which run of the line brought a stop's data in.
+
+    A timer line runs every `every_s`, in step with its last run. Any other line runs as often as
+    its most frequent stop (the stop next to the hub, `refresh_s`). Stops that one run picks up
+    arrive as one train.
+    """
+    every = ln.every_s or min((st.refresh_s for st in net.stations.values()
+                               if st.line == ln.id and st.refresh_s), default=3600)
+    last = (inp.timers.get(ln.id) or {}).get("last") if ln.timer else None
+    phase = last.timestamp() if last else 0.0
+    return math.floor((at.timestamp() - phase) / every)
+
+
 def _line_entry(net, ln, inp, now, station_states, now_age):
     last = nxt = None
     train = None
@@ -208,7 +223,7 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
     notes = _notes(now_json, zone, now)
 
     stations, sealed, per_line = [], [], {}
-    events, fib_ev = [], {}
+    events, fib_ev, trains = [], {}, {}
     for st in net.stations.values():
         age, state = _station_age_state(net, st, inp, now)
         per_line.setdefault(st.line, []).append(state)
@@ -218,10 +233,9 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
                 if st.line not in fib_ev or at > fib_ev[st.line]["_at"]:
                     fib_ev[st.line] = {"_at": at, "line": st.line, "origin": "fib", "sealed": True}
             else:
-                ev = {"_at": at, "line": st.line, "origin": st.name}
-                if st.sealed:
-                    ev["sealed"] = True
-                events.append(ev)
+                ln = net.lines[st.line]
+                key = (st.line, st.to, _run(net, ln, inp, at))
+                trains.setdefault(key, []).append((st, at))
         if st.sealed:
             sealed.append({"station": st.name, "wagon": st.wagon,
                            "age_s": None if age is None else round(age), "state": state})
@@ -263,6 +277,12 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
             o["passengers"] = pax["/" + oid]
         outputs.append(o)
 
+    for stops in trains.values():  # one train per run: named after the furthest stop it called at
+        far = stops[-1][0]  # network.json lists a line hub-nearest first
+        ev = {"_at": max(at for _, at in stops), "line": far.line, "origin": far.name, "stops": len(stops)}
+        if far.sealed:
+            ev["sealed"] = True
+        events.append(ev)
     events += fib_ev.values()
     events.sort(key=lambda e: e["_at"], reverse=True)  # stable: network order breaks ties
     arrivals = [{"at": _iso(e.pop("_at")), **e} for e in events[:ARRIVALS_MAX]]

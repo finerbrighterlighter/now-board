@@ -303,7 +303,7 @@
     if (b.fib === "open" && $$('[id^="st-W"][data-state=maintenance]').length) fib[1] = "MAINTENANCE";
     $$("#depot-fib .state").forEach((el, i) => { el.textContent = fib[i] || ""; });
     $$("#depot-fib").forEach(el => { el.dataset.state = b.fib === "closed" ? "closed" : ""; });
-    // Arrivals: the newest arrival events, newest first (board.arrivals, at most 10).
+    // Arrivals: the newest trains, newest first (board.arrivals, at most 10). One run of a line is one train.
     const arr = (Array.isArray(b.arrivals) ? b.arrivals : []).slice(0, 10);
     const hm = e => { const t = Date.parse(e.at); return isNaN(t) ? "--:--" : fmt.hm.format(t); };
     $("#arrivals").hidden = !arr.length;
@@ -319,7 +319,8 @@
       const who = add("span", e.origin);  // origin, then the line display name under it
       who.className = "or";
       const sm = document.createElement("small");
-      sm.textContent = lineName[e.line] || e.line;
+      // one train per run: the furthest stop names it; the count shows how many stops it called at
+      sm.textContent = (lineName[e.line] || e.line) + (e.stops > 1 ? ` · ${e.stops} stops` : "");
       who.append(sm);
       add("em", "arrived");
       return li;
