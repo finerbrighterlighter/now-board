@@ -406,88 +406,30 @@
  ],
  "stations": [
   {
-   "id": "F01",
-   "name": "Open-Meteo",
-   "line": "F",
-   "kind": "stop",
-   "x": 50,
-   "y": 90,
-   "label": "right",
-   "feed": "weather",
-   "file": "weather/weather.json",
-   "subtitle": "weather"
-  },
-  {
-   "id": "F02",
-   "name": "MET Norway",
-   "line": "F",
-   "kind": "stop",
-   "x": 50,
-   "y": 120,
-   "label": "right",
-   "feed": "weather",
-   "file": "weather/trondheim.json",
-   "subtitle": "Trondheim weather"
-  },
-  {
-   "id": "F03",
-   "name": "WAQI",
-   "line": "F",
-   "kind": "stop",
-   "x": 50,
-   "y": 150,
-   "label": "right",
-   "feed": "air",
-   "file": null,
-   "subtitle": "air quality"
-  },
-  {
-   "id": "F04",
-   "name": "ER-API",
-   "line": "F",
-   "kind": "stop",
-   "x": 50,
-   "y": 180,
-   "label": "right",
-   "feed": "nok",
-   "file": null,
-   "subtitle": "krone rate"
-  },
-  {
    "id": "F05",
    "name": "MLB",
    "line": "F",
    "kind": "stop",
    "x": 50,
-   "y": 210,
+   "y": 330,
    "label": "right",
    "feed": "mlb",
    "file": null,
-   "subtitle": "baseball"
+   "subtitle": "baseball",
+   "refresh_s": 300
   },
   {
-   "id": "F06",
-   "name": "Jolpica F1",
+   "id": "F09",
+   "name": "NOAA SWPC",
    "line": "F",
    "kind": "stop",
    "x": 50,
-   "y": 240,
+   "y": 300,
    "label": "right",
-   "feed": "f1",
-   "file": null,
-   "subtitle": "Formula 1"
-  },
-  {
-   "id": "F07",
-   "name": "arXiv · medRxiv · PubMed",
-   "line": "F",
-   "kind": "stop",
-   "x": 50,
-   "y": 270,
-   "label": "right",
-   "feed": "research",
-   "file": null,
-   "subtitle": "papers"
+   "feed": "aurora",
+   "subtitle": "space weather",
+   "file": "aurora/aurora.json",
+   "refresh_s": 900
   },
   {
    "id": "F08",
@@ -495,11 +437,90 @@
    "line": "F",
    "kind": "stop",
    "x": 50,
-   "y": 300,
+   "y": 270,
    "label": "right",
    "feed": "cloudflare",
    "file": null,
-   "subtitle": "bots blocked"
+   "subtitle": "bots blocked",
+   "refresh_s": 900
+  },
+  {
+   "id": "F03",
+   "name": "WAQI",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 240,
+   "label": "right",
+   "feed": "air",
+   "file": null,
+   "subtitle": "air quality",
+   "refresh_s": 900
+  },
+  {
+   "id": "F01",
+   "name": "Open-Meteo",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 210,
+   "label": "right",
+   "feed": "weather",
+   "file": "weather/weather.json",
+   "subtitle": "weather",
+   "refresh_s": 1200
+  },
+  {
+   "id": "F02",
+   "name": "MET Norway",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 180,
+   "label": "right",
+   "feed": "weather",
+   "file": "weather/trondheim.json",
+   "subtitle": "Trondheim weather",
+   "refresh_s": 1800
+  },
+  {
+   "id": "F06",
+   "name": "Jolpica F1",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 150,
+   "label": "right",
+   "feed": "f1",
+   "file": null,
+   "subtitle": "Formula 1",
+   "refresh_s": 3600
+  },
+  {
+   "id": "F07",
+   "name": "arXiv · medRxiv · PubMed",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 120,
+   "label": "right",
+   "feed": "research",
+   "file": null,
+   "subtitle": "papers",
+   "refresh_s": 10800
+  },
+  {
+   "id": "F04",
+   "name": "ER-API",
+   "line": "F",
+   "kind": "stop",
+   "x": 50,
+   "y": 90,
+   "label": "right",
+   "feed": "nok",
+   "file": null,
+   "subtitle": "krone rate",
+   "refresh_s": 21600
   },
   {
    "id": "L01",
@@ -510,7 +531,8 @@
    "y": 240,
    "label": "right",
    "section": "listening",
-   "subtitle": "last song"
+   "subtitle": "last song",
+   "refresh_s": 300
   },
   {
    "id": "H01",
@@ -521,7 +543,8 @@
    "y": 622,
    "label": "right",
    "section": "watching",
-   "subtitle": "watching"
+   "subtitle": "watching",
+   "refresh_s": 3600
   },
   {
    "id": "H02",
@@ -531,7 +554,8 @@
    "x": 580,
    "y": 652,
    "label": "right",
-   "section": "reading"
+   "section": "reading",
+   "refresh_s": 3600
   },
   {
    "id": "H02a",
@@ -544,7 +568,8 @@
    "section": "reading",
    "source": "anilist",
    "subtitle": "manga",
-   "indent": 1
+   "indent": 1,
+   "refresh_s": 3600
   },
   {
    "id": "H02b",
@@ -557,7 +582,8 @@
    "section": "reading",
    "source": "book",
    "subtitle": "books",
-   "indent": 1
+   "indent": 1,
+   "refresh_s": 3600
   },
   {
    "id": "H02c",
@@ -570,7 +596,8 @@
    "section": "reading",
    "source": "audiobook",
    "subtitle": "audiobooks",
-   "indent": 1
+   "indent": 1,
+   "refresh_s": 3600
   },
   {
    "id": "H03",
@@ -581,7 +608,8 @@
    "y": 772,
    "label": "right",
    "section": "photos",
-   "subtitle": "photos"
+   "subtitle": "photos",
+   "refresh_s": 3600
   },
   {
    "id": "H04",
@@ -592,19 +620,8 @@
    "y": 802,
    "label": "right",
    "section": "top_artists",
-   "subtitle": "top artists"
-  },
-  {
-   "id": "F09",
-   "name": "NOAA SWPC",
-   "line": "F",
-   "kind": "stop",
-   "x": 50,
-   "y": 330,
-   "label": "right",
-   "feed": "aurora",
-   "subtitle": "space weather",
-   "file": "aurora/aurora.json"
+   "subtitle": "top artists",
+   "refresh_s": 3600
   },
   {
    "id": "D01",
@@ -615,7 +632,8 @@
    "y": 440,
    "label": "below",
    "section": "holidays",
-   "subtitle": "holidays"
+   "subtitle": "holidays",
+   "refresh_s": 86400
   },
   {
    "id": "P01",
@@ -635,7 +653,8 @@
    "x": 1010,
    "y": 80,
    "label": "below",
-   "feed": "openalex"
+   "feed": "openalex",
+   "refresh_s": 21600
   },
   {
    "id": "X02",
@@ -645,31 +664,8 @@
    "x": 890,
    "y": 180,
    "label": "below",
-   "feed": "github"
-  },
-  {
-   "id": "J01",
-   "name": "YNAB",
-   "line": "J",
-   "kind": "stop",
-   "x": 285,
-   "y": 800,
-   "label": "right",
-   "feed": "budget",
-   "sealed": true,
-   "wagon": "LEDGER"
-  },
-  {
-   "id": "J02",
-   "name": "Actual Junction",
-   "line": "J",
-   "kind": "transfer",
-   "x": 285,
-   "y": 770,
-   "label": "right",
-   "feed": "budget",
-   "sealed": true,
-   "wagon": "LEDGER"
+   "feed": "github",
+   "refresh_s": 21600
   },
   {
    "id": "J03",
@@ -677,59 +673,38 @@
    "line": "J",
    "kind": "stop",
    "x": 285,
-   "y": 740,
+   "y": 560,
    "label": "right",
    "feed": "usage",
    "sealed": true,
-   "wagon": "TOKENS"
+   "wagon": "TOKENS",
+   "refresh_s": 300
   },
   {
-   "id": "J04",
-   "name": "Pocket ID",
+   "id": "J02",
+   "name": "Actual Junction",
    "line": "J",
-   "kind": "stop",
+   "kind": "transfer",
    "x": 285,
-   "y": 710,
+   "y": 590,
    "label": "right",
-   "feed": "pocketid",
+   "feed": "budget",
    "sealed": true,
-   "wagon": "KEYRING"
+   "wagon": "LEDGER",
+   "refresh_s": 600
   },
   {
-   "id": "J05",
-   "name": "Tailscale",
-   "line": "J",
-   "kind": "stop",
-   "x": 285,
-   "y": 680,
-   "label": "right",
-   "feed": "tailscale",
-   "sealed": true,
-   "wagon": "BURROW"
-  },
-  {
-   "id": "J06",
-   "name": "HostHatch",
-   "line": "J",
-   "kind": "stop",
-   "x": 285,
-   "y": 650,
-   "label": "right",
-   "feed": "hosthatch",
-   "sealed": true,
-   "wagon": "BOILER"
-  },
-  {
-   "id": "J07",
-   "name": "cron_watch",
+   "id": "J01",
+   "name": "YNAB",
    "line": "J",
    "kind": "stop",
    "x": 285,
    "y": 620,
    "label": "right",
-   "feed": "cronwatch",
+   "feed": "budget",
    "sealed": true,
-   "wagon": "NIGHTWATCH"
+   "wagon": "LEDGER",
+   "refresh_s": 600
   },
   {
    "id": "J08",
@@ -737,11 +712,64 @@
    "line": "J",
    "kind": "stop",
    "x": 285,
-   "y": 590,
+   "y": 650,
    "label": "right",
    "feed": "goatcounter",
    "sealed": true,
-   "wagon": "HEADCOUNT"
+   "wagon": "HEADCOUNT",
+   "refresh_s": 900
+  },
+  {
+   "id": "J06",
+   "name": "HostHatch",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 680,
+   "label": "right",
+   "feed": "hosthatch",
+   "sealed": true,
+   "wagon": "BOILER",
+   "refresh_s": 900
+  },
+  {
+   "id": "J05",
+   "name": "Tailscale",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 710,
+   "label": "right",
+   "feed": "tailscale",
+   "sealed": true,
+   "wagon": "BURROW",
+   "refresh_s": 900
+  },
+  {
+   "id": "J04",
+   "name": "Pocket ID",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 740,
+   "label": "right",
+   "feed": "pocketid",
+   "sealed": true,
+   "wagon": "KEYRING",
+   "refresh_s": 900
+  },
+  {
+   "id": "J07",
+   "name": "cron_watch",
+   "line": "J",
+   "kind": "stop",
+   "x": 285,
+   "y": 770,
+   "label": "right",
+   "feed": "cronwatch",
+   "sealed": true,
+   "wagon": "NIGHTWATCH",
+   "refresh_s": 1800
   },
   {
    "id": "J09",
@@ -749,11 +777,12 @@
    "line": "J",
    "kind": "stop",
    "x": 285,
-   "y": 560,
+   "y": 800,
    "label": "right",
    "feed": "youtube",
    "sealed": true,
-   "wagon": "TELLY"
+   "wagon": "TELLY",
+   "refresh_s": 3600
   },
   {
    "id": "J10",
@@ -780,72 +809,8 @@
    "host": "fib",
    "sealed": true,
    "wagon": "BOOKCART",
-   "onward": "to Google Drive"
-  },
-  {
-   "id": "W02",
-   "name": "Calibre pull",
-   "line": "W",
-   "kind": "stop",
-   "x": 925,
-   "y": 670,
-   "label": "right",
-   "job": "calibre_db_pull",
-   "host": "fib",
-   "sealed": true,
-   "wagon": "SPINE"
-  },
-  {
-   "id": "W03",
-   "name": "Screening room",
-   "line": "W",
-   "kind": "stop",
-   "x": 925,
-   "y": 700,
-   "label": "right",
-   "job": "screen_taste",
-   "host": "fib",
-   "sealed": true,
-   "wagon": "SCREENING"
-  },
-  {
-   "id": "W04",
-   "name": "Reddit feed",
-   "line": "W",
-   "kind": "stop",
-   "x": 925,
-   "y": 730,
-   "label": "right",
-   "job": "multireddit",
-   "host": "fib",
-   "sealed": true,
-   "wagon": "SCROLL"
-  },
-  {
-   "id": "W05",
-   "name": "Wiki report",
-   "line": "W",
-   "kind": "stop",
-   "x": 925,
-   "y": 760,
-   "label": "right",
-   "job": "wiki_weekly_report",
-   "host": "fib",
-   "sealed": true,
-   "wagon": "MINUTES"
-  },
-  {
-   "id": "W06",
-   "name": "Cloudflare config snapshot",
-   "line": "W",
-   "kind": "stop",
-   "x": 925,
-   "y": 790,
-   "label": "right",
-   "job": "cloudflare_export",
-   "host": "fib",
-   "sealed": true,
-   "wagon": "BEACON"
+   "onward": "to Google Drive",
+   "refresh_s": 300
   },
   {
    "id": "W07",
@@ -853,13 +818,84 @@
    "line": "W",
    "kind": "stop",
    "x": 925,
-   "y": 820,
+   "y": 670,
    "label": "right",
    "job": "usage_collect",
    "host": "fib",
    "sealed": true,
    "wagon": "METER",
-   "onward": "on to Usage dashboard"
+   "onward": "on to Usage dashboard",
+   "refresh_s": 300
+  },
+  {
+   "id": "W02",
+   "name": "Calibre pull",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 700,
+   "label": "right",
+   "job": "calibre_db_pull",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "SPINE",
+   "refresh_s": 3600
+  },
+  {
+   "id": "W03",
+   "name": "Screening room",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 730,
+   "label": "right",
+   "job": "screen_taste",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "SCREENING",
+   "refresh_s": 86400
+  },
+  {
+   "id": "W04",
+   "name": "Reddit feed",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 760,
+   "label": "right",
+   "job": "multireddit",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "SCROLL",
+   "refresh_s": 604800
+  },
+  {
+   "id": "W05",
+   "name": "Wiki report",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 790,
+   "label": "right",
+   "job": "wiki_weekly_report",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "MINUTES",
+   "refresh_s": 604800
+  },
+  {
+   "id": "W06",
+   "name": "Cloudflare config snapshot",
+   "line": "W",
+   "kind": "stop",
+   "x": 925,
+   "y": 820,
+   "label": "right",
+   "job": "cloudflare_export",
+   "host": "fib",
+   "sealed": true,
+   "wagon": "BEACON",
+   "refresh_s": 2592000
   },
   {
    "id": "Y01",
@@ -872,7 +908,8 @@
    "job": "abs_inbox",
    "host": "oslo",
    "sealed": true,
-   "wagon": "MAILBAG"
+   "wagon": "MAILBAG",
+   "refresh_s": 600
   },
   {
    "id": "Y02",
@@ -883,7 +920,8 @@
    "y": 588,
    "label": "right",
    "job": "hc_backfill",
-   "host": "oslo"
+   "host": "oslo",
+   "refresh_s": 604800
   },
   {
    "id": "Y03",
@@ -894,7 +932,8 @@
    "y": 618,
    "label": "right",
    "job": "dmm_imdb",
-   "host": "oslo"
+   "host": "oslo",
+   "refresh_s": 604800
   }
  ]
 }

@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 import pytest
 
 from board.model import load_network
-from gen.gen_map import render_strip, render_svg
+from gen.gen_map import _plen, _where, render_strip, render_svg
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 YELLOW = "#FFDC00"
@@ -204,7 +204,7 @@ def test_station_tables_line_up(net, svg):
     assert [h for h, _ in row("X01")[1]] == ["#tw", "#td", "#ti"]
     assert row("W03")[1] == []
     # station rows of a block are 30 px apart
-    assert net.stations["F02"].y - net.stations["F01"].y == 30
+    assert net.stations["F01"].y - net.stations["F02"].y == 30
 
 
 def test_legend_is_one_row(svg):
@@ -531,3 +531,24 @@ def test_departure_logic_node():
     root = pathlib.Path(__file__).resolve().parent.parent
     r = subprocess.run([node, "--test", "tests/logic.test.mjs"], cwd=root, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_stops_run_from_most_to_least_frequent():
+    """On each line the most frequent stop sits next to the hub and the least frequent stop is the furthest.
+
+    A buffer-stop line (to: null) counts from the start of its path. The list order (network.json,
+    the phone list) is the same order. Stops off the main path (the J10 spur) are not in the check.
+    """
+    net = load_network(str(ROOT / "network.json"))
+    for ln in net.lines.values():
+        total = _plen(ln.path)
+        mine = [st for st in net.stations.values() if st.line == ln.id and _where(ln.path, st.x, st.y) is not None]
+        if len(mine) < 2:
+            continue
+        def hub(st):
+            w = _where(ln.path, st.x, st.y)
+            return w if ln.to is None else total - w
+        assert all(st.refresh_s for st in mine), ln.id
+        assert mine == sorted(mine, key=hub), f"{ln.id}: list order is not hub-nearest first"
+        assert [st.refresh_s for st in mine] == sorted(st.refresh_s for st in mine), \
+            f"{ln.id}: a rarer stop sits nearer the hub than a more frequent one"

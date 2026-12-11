@@ -61,6 +61,7 @@ class Station:
     to: str | None = None  # spur to a hub (J10 to central)
     subtitle: str | None = None  # plain words under a public station name; never on sealed stations
     indent: int = 0  # 1 = drawn indented under its line (H02a to H02c)
+    refresh_s: int | None = None  # how often the source refreshes; sets the stop order on its line
 
 
 @dataclass
