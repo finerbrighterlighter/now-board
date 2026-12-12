@@ -207,6 +207,20 @@ The header is the hall's header in a compact size: station name, status duck and
 The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
 Every card and label goes through `safe()` in `station.js` before it reaches the page: it keeps only a few text tags and only `class` and `style`, so a preview parameter or a song title cannot inject markup.
 
+### On phones
+
+iOS Safari 26 draws its status bar and a floating tab bar over the page, and clips page content above the tab bar.
+
+| Part | How the page handles it |
+|---|---|
+| Status bar | The header is fixed at the top edge and pads for the status bar, so Safari tints the status bar navy |
+| Scene | The canvas covers the whole screen from the top edge (`100lvh`); the header lies on top |
+| Under the tab bar | The page background takes the scene's bottom colour (`PS.edge()` in `station.js`, every 2 s), so the tabs show the ground colour |
+| Rain | On touch screens the rain fades out over its last 90 px, so it does not stop at a hard line |
+| Panels | They keep clear of the safe areas; on touch screens they have no drop shadow |
+
+Safari samples its bar colours once, so each colour change replaces the `theme-color` node to make it sample again. `html` and `body` never get `overflow:hidden`, which stops the sampling.
+
 ### The way into the departure hall
 
 The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".

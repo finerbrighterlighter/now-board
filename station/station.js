@@ -2290,7 +2290,12 @@ if (depEl) {
   renderDep(); setInterval(renderDep, 1000);
 }
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
-window.PS = { pause: on => { PAUSED = !!on; if (!PAUSED) { dirty = true; wxOverlayKick(); } }, VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
+window.PS = {
+  // The colour at the bottom of the view, computed like drawBackdrop's field (no pixel read: Safari may refuse
+  // getImageData on this canvas). The page uses it to tint the browser's tab bar.
+  edge: () => { if (!VW) return null; const v = view(), f = col(FIELD), h = hazeColour(), m = mixc(h, f, 0.7), t = clamp((v.vy + v.vh - Y_H) / 700, 0, 1);
+    return t <= 0 ? h : t < 0.45 ? mixc(h, m, t / 0.45) : t < 1 ? mixc(m, f, (t - 0.45) / 0.55) : f; },
+  pause: on => { PAUSED = !!on; if (!PAUSED) { dirty = true; wxOverlayKick(); } }, VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
   remaining, departure, yardArrival, lineArrival, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
     ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,
