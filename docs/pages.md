@@ -30,12 +30,13 @@ iOS Safari 26 draws its status bar and a floating glass tab bar over the page.
 Safari paints a solid band under the tab bar when a fixed element touches the bottom edge ([WebKit bug 297779](https://bugs.webkit.org/show_bug.cgi?id=297779), [WebKit bug 301756](https://bugs.webkit.org/show_bug.cgi?id=301756)).
 Content in the normal page flow shows through the glass. So nothing at the bottom of the station is fixed.
 
-> **Not confirmed on an iPhone.** The 2026-12-19 layout (this table, and the hall scroll below) passed in desktop Chromium at 390 x 844 only. Headless Chromium has no glass tab bar. Only a screenshot from an iPhone with iOS Safari 26 can confirm: (1) the scene shows under the tab bar, with no solid band; (2) the status bar is navy; (3) the weather box and the departures pill sit above the tab bar; (4) the end of the hall scrolls above the tab bar.
+> **Not confirmed on an iPhone.** The 2026-12-19 layout (this table, and the hall scroll below) passed in desktop Chromium at 390 x 844 only. Headless Chromium has no glass tab bar. Only a screenshot from an iPhone with iOS Safari 26 can confirm: (1) the scene shows under the tab bar, and the strip below it has the colour of the ground above it (since the second fix on 2026-12-19); (2) the status bar is navy; (3) the weather box and the departures pill sit above the tab bar; (4) the end of the hall scrolls above the tab bar.
 
 | Part | How the page handles it |
 |---|---|
 | Status bar | The header is fixed at the top edge and pads for the status bar, so Safari tints the status bar navy |
-| Scene | `#view` is a normal block, one large viewport tall (`100lvh`). It runs under the tab bar, and the tab bar shows the scene |
+| Scene | `#view` is a normal block, one large viewport tall (`100lvh`). It runs under the upper part of the tab bar, and the tab bar shows the scene |
+| Strip under the tab bar | Safari does not draw the page below `100lvh` (the lower part of the tab bar and the home indicator). It fills that strip from the page background. `rootGround` in `station.js` sets the `html` and `body` background to the ground colour at the bottom of the view (the field or the grass, the night and weather grading, the golden and blue hour tint). It calculates the colour from the scene state; it does not read pixels. A taller scene is not possible: content below the viewport makes the page scroll, and Safari cuts off fixed content at the tab bar ([Apple forum thread 800798](https://developer.apple.com/forums/thread/800798)) |
 | Panels | The weather box and the departures panel are inside `#view` (`position:absolute`). Their bottom gap is the largest of: the safe area, `--tabgap`, and 80 px on an iPhone |
 | `--tabgap` | The part of the scene under the browser's bottom bar: the `#view` bottom minus the visible bottom (`innerHeight`, `visualViewport`). The page measures it on each resize. It is 0 on a desktop |
 | No page scroll | Only the scene pans. The header, the zoom, the panels and the ticket have `touch-action:none`. `#wrap` allows a pan only along an axis that can scroll. If the page scrolls, a script sets it back to 0 |
@@ -49,10 +50,11 @@ Cargo comes into the station. The trains come in from the line at the edge of th
 
 | Train | What it does |
 |---|---|
-| Yard goods (Y) | Comes in from the line, loco first. It stops with each wagon in turn at the Yard door; the porters unload it. When it is empty, it runs on into the hall and is gone. It never reverses |
-| Line train (C) | Comes in from the line, loco first, over the traverser deck. It stops at the berth with its van at the Central door. Then it backs onto the deck, and the deck takes it to a siding. When its stay ends, it goes back to the line, empty, van first |
+| Yard goods (Y) | Comes in from the line, loco first, and stops once with the loco 0.3 tiles clear of the hall. The porters walk along the platform edge to each wagon and carry the cargo to the Yard door. When it is empty, it backs out to the line, empty, with a white lamp on the last wagon (red on the way in). It never enters the hall. At most 9 wagons; more drops take the next train |
+| Line train (C) | Comes in from the line, loco first, over the traverser deck. It stops at the berth with the loco 0.3 tiles clear of the hall; the porters walk up to the van door. Then it backs onto the deck, and the deck takes it to a siding. When its stay ends, it goes back to the line, empty, van first |
 | Shuttles (1, 2A, 2B) | Take the cargo out of the station to the readers |
 
+No train enters the hall (owner, 2026-12-19). A new Yard goods train waits out on the line until the empty one has left: there is one Yard track.
 Only one train at a time crosses the traverser pit. A line train waits out on the line until the berth and the deck are free and no train runs out.
 
 ### The way into the departure hall
