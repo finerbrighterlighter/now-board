@@ -44,8 +44,9 @@ def test_page_has_the_hooks_station_js_and_the_header_need():
     ids = set(re.findall(r'id="([\w-]+)"', page))
     station = {"cv", "wx", "wrap", "sizer", "hud", "zl", "zin", "zout", "zfit", "dep", "dephd", "dephead", "deppill",
                "depfold", "deplist", "dep1", "dep2", "dep3", "depA", "depAn", "wxbox", "tip", "status"}
-    header_hall = {"top", "title", "clock", "duck-status", "depmore", "hall", "hallx", "hallframe"}
+    header_hall = {"top", "title", "clock", "duck-status", "depmore"}
     assert station | header_hall <= ids
+    assert not {"hall", "hallx", "hallframe", "tostation"} & ids  # the hall is its own page (2026-12-18): no frame here
     src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
     used = set(re.findall(r"getElementById\('([\w-]+)'\)", src))
     assert used <= ids, used - ids
@@ -58,24 +59,42 @@ def test_page_has_the_hooks_station_js_and_the_header_need():
 def test_hall_prefetch_matches_the_hall_assets():
     page, hall = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text()
     assets = json.loads("[" + re.search(r"const HALL_ASSETS = \[(.*?)\];", page).group(1) + "]")
-    assert assets[0] == "hall.html?embed"
+    assert assets[0] == "hall.html"
     for a in assets[1:]:
         assert f'"{a}"' in hall, a  # the hall asks for the same versioned URLs, so the prefetch is a cache hit
 
 
-def test_hall_opens_from_the_departures_panel_and_old_links_still_work():
-    page = (WEB / "index.html").read_text()
-    assert 'id="depmore" href="#board"' in page
-    assert '["#board", "#map", "#departures", "#platforms"]' in page  # links to the old board page open the hall
-    assert "history.pushState" in page and "popstate" in page and '"Escape"' in page
-    assert "prefers-reduced-motion" in page
+def test_hall_is_a_page_and_old_links_go_there():
+    page, hall, js = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text(), (WEB / "app.js").read_text()
+    assert 'id="depmore" href="hall.html"' in page
+    # old links (index.html#board, #map, #departures, #platforms) go to the hall page, first thing in the head
+    head = page.split("<head>", 1)[1]
+    assert head.index("location.replace(") < head.index("<title>")
+    assert "/^#(board|map|departures|platforms)$/" in page
+    # the hall page: its own scroll, navy bars at the top, the way back in the header
+    assert 'viewport-fit=cover' in hall and '<meta name="theme-color" content="#00205B">' in hall
+    assert '<a id="tostation" href="./">' in hall and "now.htunteza.com · departure hall" in hall
+    assert "traverseTo" in js and '"Escape"' in js
+    for gone in ("embed", "hallframe", "postMessage", "hall:close", "frameGo", "inert", "PS.pause", "padding-bottom:110px"):
+        for name, text in (("index.html", page), ("hall.html", hall), ("app.js", js), ("app.css", (WEB / "app.css").read_text())):
+            assert gone not in text, (gone, name)
+    assert "pause" not in (ROOT / "station" / "station.js").read_text()
 
 
-def test_hall_hides_its_header_when_embedded():
-    hall, css = (WEB / "hall.html").read_text(), (WEB / "app.css").read_text()
-    assert 'classList.add("embed")' in hall and ".embed .top{display:none}" in css
-    assert 'parent.postMessage("hall:close", location.origin)' in hall  # Escape inside the frame closes the hall
-    assert 'e.data === "hall:close"' in (WEB / "index.html").read_text()
+def test_one_header_on_both_pages():
+    # One source (header.tmpl.html): the same style and script in both heads, the same header apart from the slots.
+    part = (WEB / "header.tmpl.html").read_text()
+    head = part[:part.index("<header ")].strip()
+    page, hall = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text()
+    assert head in page and head in hall
+    assert '<html lang="en" data-page="station">' in page and '<html lang="en" data-page="hall">' in hall
+    top = lambda html: re.search(r'<header class="top" id="top">.*?</header>', html, re.S).group(0)
+    a, b = top(page), top(hall)
+    assert "data railway" in a and "departure hall" in b
+    assert re.sub(r'<a id="tostation".*?</a>\n', "", b).replace("departure hall", "data railway").replace(' role="status"', "") == a
+    # the move: a cross-document view transition, none for reduced motion, the header named so it stays
+    assert "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}" in head
+    assert "view-transition-name:top" in head and "pagereveal" in head and "pageswap" in head
 
 
 def test_duck_bundle_matches_the_manifest_and_the_lock():

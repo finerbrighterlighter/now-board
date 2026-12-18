@@ -397,6 +397,22 @@
     tick();
   }
 
+  // The way back to the station (header link #tostation, and Escape): go back in history to the station entry, so the
+  // station comes back as it was (back-forward cache) and the view transition shrinks the hall into its departures panel.
+  // With no station entry (a direct visit, or no Navigation API), the link loads the station.
+  const isStation = u => { try { u = new URL(u, location.href); return u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname); } catch { return false; } };
+  function toStation(e) {
+    const n = window.navigation, cur = n && n.currentEntry;
+    const st = cur && n.entries().slice(0, cur.index).reverse().find(x => isStation(x.url));
+    if (st) { if (e) e.preventDefault(); n.traverseTo(st.key); }
+    else if (!e) location.href = "./";
+  }
+  $("#tostation").addEventListener("click", e => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) toStation(e); });
+  addEventListener("keydown", e => { if (e.key === "Escape" && !e.defaultPrevented) toStation(null); });
+  // Input mode: the focus ring of the Station link shows for keyboard use only.
+  addEventListener("keydown", e => { if (e.key === "Tab" || e.key === "Escape" || e.key === "Enter") document.documentElement.dataset.kbd = ""; }, true);
+  addEventListener("pointerdown", () => { delete document.documentElement.dataset.kbd; }, true);
+
   // Phone: "Full map" opens the wide map in a frame that scrolls sideways.
   function fullMap(open) {
     const a = $("#fullmap");

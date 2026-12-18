@@ -19,7 +19,7 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 | `board.json` passengers_today, bots_week | Visitors on the plaza and at the coffee truck; crows on the Yard gantry |
 | `board.json` line states, `fib` | The station master: on time, delayed or maintenance |
 
-The header is the hall's header in a compact size: station name, status duck and flip clock.
+Both pages have the same header: station name, status duck and flip clock. Its one source is `web/header.tmpl.html`; `gen/gen_map.py` puts it into both pages.
 The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
 Every card and label goes through `safe()` in `station.js`. It keeps only a few text tags, and only `class` and `style`. So a preview parameter or a song title cannot inject markup.
 
@@ -40,17 +40,27 @@ Safari samples its bar colours once, so each colour change replaces the `theme-c
 ### The way into the departure hall
 
 The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".
-The hall opens out of the panel and fills the screen under the header. It is `hall.html?embed` in a frame, which hides its own header.
-While the hall is open, the header shows a "Station" button, the scene stops drawing, and the parts behind the hall are inert.
+The link opens `hall.html`, a separate page with its own scroll. On a phone, Safari shows the hall under its bars and scrolls the end of the hall above the tab bar.
+In the hall, the header says "departure hall" and shows a "Station" button.
 
 | Action | Result |
 |---|---|
-| Tap "Departure hall" | The hall grows out of the panel. The address gets `#board` |
-| Tap "Station" in the header, press Escape, or go back | The hall shrinks back into the panel. The frame unloads, so its poll stops |
-| Open `now.htunteza.com/#board` (or the old `#map`, `#departures`, `#platforms`) | The page opens with the hall |
-| Reduced motion | The hall opens and closes without the animation |
+| Tap "Departure hall" | The hall page loads. It grows out of the departures panel; the header stays |
+| Tap "Station", press Escape, or go back | The browser goes back to the station entry. The hall shrinks back into the panel |
+| Open the hall with no station before it (a direct link) | "Station" and Escape load the station |
+| Open `now.htunteza.com/#board` (or the old `#map`, `#departures`, `#platforms`) | The station replaces the address with `hall.html` (with the same hash, except `#board`) |
+| Reduced motion, or a browser without view transitions | The page changes with no animation |
 
-After the scene is up and the browser is idle, the page prefetches `hall.html`, `app.js` and `app.css`, so the hall opens at once.
+The motion is a cross-document view transition (`@view-transition`, in `header.tmpl.html`):
+
+1. When the station leaves (`pageswap`), it keeps the rectangle of the departures panel in `sessionStorage`.
+2. The hall (`pagereveal`) clips its new view to that rectangle and opens the clip to the full screen in 0.38 s.
+3. Back on the station, the old view (the hall) closes its clip into the panel.
+4. The header, the logo, the clock and the duck have their own `view-transition-name`, so they stay still.
+
+The hall was a frame on the station page before 2026-12-18. iOS Safari cannot use the scroll of a fixed frame as the page scroll, so the end of the hall stayed under the tab bar.
+
+After the scene is up and the browser is idle, the station prefetches `hall.html`, `app.js` and `app.css`, so the hall opens at once.
 
 ### Preview options
 
@@ -67,8 +77,8 @@ After the scene is up and the browser is idle, the page prefetches `hall.html`, 
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 71 KB | 75 KB |
-| Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 34 KB | 60 KB |
+| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 70 KB | 75 KB |
+| Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
 Two steps keep the station small. esbuild minifies `station.js` from 58 KB to 44 KB gzip. `tools/sync_ducks.py` trims the 31 kit ducks into one bundle, from 28 KB to 17 KB.
@@ -106,5 +116,5 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 - Each line has the label fields `display` (plain name), `caption` (short text) and `board` (board name, 16 characters or fewer). A public stop can have a `subtitle`.
 - `Network.readers(line_id)` returns the platforms (1 site, 2 Glance, 3 ink) that read a line. The pages show them as 1, 2A and 2B (`PLATFORM_CODE`) and light the lamps from them.
 - Four status ducks (`on-time`, `delayed`, `maintenance`, `departed`) show one at a time. The train-spotter duck stands on the map frame. Each duck file is 6000 bytes or less.
-- The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines each status duck: a data URI in `hall.html`, plain inline SVG in `index.html`.
+- The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines the ducks: the status ducks as plain SVG in the header of both pages, the train-spotter duck as a data URI.
 - The page polls `board.json` every 30 s. The remark, the status duck and the information line follow the data and the clock.

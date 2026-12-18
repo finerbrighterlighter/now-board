@@ -11,7 +11,7 @@ ol,ul{list-style:none}
 a{color:var(--navy)}
 em{font-style:normal}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.wrap{max-width:1328px;margin-inline:auto;padding-inline:24px}
+.wrap{max-width:1328px;margin-inline:auto;padding-inline:max(24px,env(safe-area-inset-left,0px)) max(24px,env(safe-area-inset-right,0px))} /* landscape phone: clear of the notch */
 .vh,.pt,.pn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .defs{position:absolute;width:0;height:0}
 .ic{flex:none;width:26px;height:26px}
@@ -34,25 +34,21 @@ em{font-style:normal}
 .lamps{display:inline-flex;gap:4px}
 .lamps b{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--off);color:#56678f;font:700 16px/1 var(--sans)}
 .lamps b.on{background:var(--yellow);color:var(--navy)}
-.lbl,.hd,.lb,.eyebrow{font:700 14px/1.15 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.lbl,.hd,.lb{font:700 14px/1.15 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
 
-/* header: station name, status duck, flip time. Sticky; change scroll-padding-top with its height */
-html{scroll-padding-top:140px}
-.top{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;transition:background-color .3s}
-.top.old{background:var(--red)}
-.top .wrap{display:flex;align-items:center;gap:20px;padding-block:22px}
-.logo{flex:none;width:60px;height:60px;background:var(--yellow);color:var(--navy);font:700 15px/1 var(--sans);
-  display:flex;align-items:flex-end;padding:7px;position:relative}
-.logo::after{content:"";position:absolute;top:8px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--red)}
-.eyebrow{color:var(--dim)}
-h1{margin-top:4px;font:700 44px/1.15 var(--sans);letter-spacing:.005em}
-.clk{margin-left:auto;display:flex;align-items:center;gap:18px;text-align:right}
-#duck-status img{display:none;width:74px;height:auto}
-#duck-status[data-state=on-time] [data-duck=on-time],#duck-status[data-state=departed] [data-duck=departed],
-#duck-status[data-state=maintenance] [data-duck=maintenance],#duck-status[data-state=delayed] [data-duck=delayed]{display:block}
-#clock{gap:4px}
-#clock b{width:36px;height:54px;font:700 36px/54px var(--mono)}
-#status{margin-top:8px;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+/* header: header.tmpl.html (the same header as the station). It is sticky; change scroll-padding-top with its height */
+html{scroll-padding-top:calc(96px + env(safe-area-inset-top,0px))}
+
+/* the hall: the way back to the station, a raised yellow control (4 px corners, hard shadow on navy; pressed, it moves into its shadow) */
+#tostation{flex:none;margin-left:auto;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:2px solid var(--yellow);border-radius:4px;background:var(--yellow);color:var(--navy);box-shadow:-4px 4px 0 #CFDBF2;font:700 14px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
+#tostation+.clk{margin-left:14px}
+#tostation:active{transform:translate(-4px,4px);box-shadow:none}
+#tostation svg{width:16px;height:16px}
+#tostation:focus{outline:none}
+html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-offset:3px} /* the ring for keyboard focus only */
+@media (max-width:600px){#tostation{padding:0 9px;gap:5px}#tostation svg{width:13px;height:13px}}
+@media (hover:hover){#tostation:hover{text-decoration:underline}}
+@media (pointer:coarse){#tostation{height:44px}}
 
 /* yellow sign band and the black information line */
 .sign{background:var(--yellow);color:var(--navy)}
@@ -172,7 +168,7 @@ h1{margin-top:4px;font:700 44px/1.15 var(--sans);letter-spacing:.005em}
 #depot-fib[data-state=closed] .state{fill:var(--red);font-weight:700;letter-spacing:.06em}
 #depot-fib[data-state=closed] .s2{fill:#555;font-weight:400;letter-spacing:0}
 .status,.next,.then,.mh,.strips,.full{display:none}
-footer{padding-block:8px 32px;font-size:.875rem;color:#444}
+footer{padding-block:8px calc(32px + env(safe-area-inset-bottom,0px));font-size:.875rem;color:#444} /* the end of the page scrolls above the phone's tab bar */
 
 /* narrow desktop: the platform tiles go under the board */
 @media (min-width:761px) and (max-width:1180px){
@@ -183,7 +179,6 @@ footer{padding-block:8px 32px;font-size:.875rem;color:#444}
   .num small{display:none}
   .bd{padding:16px}
   .stat b{font-size:32px}
-  h1{font-size:32px}
 }
 
 /* landscape phone: a static header leaves room for the page */
@@ -191,19 +186,11 @@ footer{padding-block:8px 32px;font-size:.875rem;color:#444}
 
 /* phone: status line, next departure, one train per row, folded sections, line list in place of the wall map */
 @media (max-width:760px){
-  html{scroll-padding-top:76px}
+  html{scroll-padding-top:calc(68px + env(safe-area-inset-top,0px))}
   .dsk{display:none!important}
   .wrap{padding-inline:12px}
-  .top .wrap{gap:10px;padding-block:12px}
-  .logo{width:40px;height:40px;padding:4px;font-size:11px}
-  .logo::after{top:5px;right:5px;width:7px;height:7px}
-  .eyebrow,#status,.sign,.hd,.board h2,.info .w,.info .n,.poster,
+  .sign,.hd,.board h2,.info .w,.info .n,.poster,
   .nx .next-name,.nx .countdown,.calling,.st[data-s="ON TIME"],.st[data-s=BOARDING],#board-rows .now{display:none}
-  h1{margin:0;font-size:17px;line-height:1.15}
-  .clk{gap:8px}
-  #duck-status img{width:36px}
-  #clock{gap:2px}
-  #clock b{width:19px;height:30px;font:700 19px/30px var(--mono)}
 
   /* one column; the board parts become items of main, so the information line can sit between them */
   main{display:flex;flex-direction:column}
@@ -347,12 +334,6 @@ footer{padding-block:8px 32px;font-size:.875rem;color:#444}
 .cargo{font:700 14px/1.3 var(--mono);letter-spacing:.04em;color:var(--yellow)}
 #next-dep .wagons{margin-top:12px}
 @media (max-width:760px){.cars{gap:3px}.cars i{width:15px;height:10px}.cargo{font-size:14px;letter-spacing:0}}
-/* embedded in the station page (index.html opens hall.html?embed in a frame): the station header stays above it */
-.embed .top{display:none}
-html.embed{scroll-padding-top:12px}
-/* iOS Safari 26 draws its tab bar over the bottom of the screen, and the frame runs to that edge; a frame cannot read the
-   safe-area inset, so the end of the hall gets fixed room to scroll above the bar (the station view keeps its own boxes above it) */
-html.embed body{padding-bottom:110px}
 /* platform codes (2026-12-12): Glance and ink share platform 2 as 2A and 2B, as in the station */
 .num i{font-style:normal;font-size:.5em;vertical-align:.9em;margin-left:.04em}
 .lamps b{font-size:13px;letter-spacing:0}

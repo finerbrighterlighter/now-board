@@ -1,7 +1,7 @@
 // Browser smoke test of the station page: node tests/browser_smoke.mjs <base url>
 // Needs a headless Chromium on PATH and a server for web/ with a board.json and a now.json (tests/test_browser.py starts both).
-// It drives the page through the DevTools protocol: open and close the departure hall in every way, check history,
-// focus, inert, the paused scene and the frame; and check that preview parameters cannot inject markup.
+// It drives the pages through the DevTools protocol: go to the departure hall page and back in every way, check history
+// and the old hall links; and check that preview parameters cannot inject markup.
 import { spawn } from 'node:child_process';
 const BASE = process.argv[2] || 'http://localhost:8768';
 const port = 9300 + Math.floor(Math.random() * 600);
@@ -24,46 +24,33 @@ try {
   const ev = async expr => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result.result.value;
   await send('Runtime.enable');
   const go = async (url, ms = 3500) => { await send('Page.navigate', { url }); await sleep(ms); };
-  const st = async () => JSON.parse(await ev(`JSON.stringify({ open: !document.getElementById('hall').hidden, hash: location.hash,
-    frame: document.getElementById('hallframe').dataset.src || '', focus: (document.activeElement || {}).id || '',
-    inert: document.getElementById('view').inert, len: history.length, back: !document.getElementById('hallx').hidden })`));
+  const where = () => ev('location.pathname + location.hash');
 
   await go(BASE + '/');
-  let s = await st();
-  check(!s.open && !s.back && !s.inert, 'starts closed');
   check(await ev(`document.getElementById('title').textContent !== 'Central'`), 'header title from the board');
-  const len0 = s.len;
-  await ev(`document.getElementById('depmore').click()`); await sleep(900);
-  s = await st();
-  check(s.open && s.hash === '#board' && s.frame === 'hall.html?embed' && s.focus === 'hallx' && s.inert && s.back, 'opens from the panel');
-  check(await ev(`new Promise(r => { const f = document.getElementById('hallframe'); const go = () => r(f.contentDocument.documentElement.classList.contains('embed') && getComputedStyle(f.contentDocument.getElementById('top')).display === 'none'); f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentDocument.getElementById('top') ? go() : f.addEventListener('load', go, { once: true }); })`), 'hall is embedded without its header');
-  // a hash link inside the hall scrolls without a history entry
-  const lenIn = s.len;
-  await ev(`document.getElementById('hallframe').contentDocument.querySelector('a[href="#platforms"]').click()`); await sleep(400);
-  check((await st()).len === lenIn, 'hash link in the hall adds no history entry');
-  await ev(`history.back()`); await sleep(1000);
-  s = await st();
-  check(!s.open && s.hash === '' && s.focus === 'depmore' && !s.inert && s.frame === 'about:blank', 'back closes and stops the frame');
-  await ev(`document.getElementById('depmore').click()`); await sleep(900);
-  await ev(`document.getElementById('hallframe').contentWindow.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); await sleep(1000);
-  s = await st();
-  check(!s.open && s.hash === '', 'Escape inside the hall closes it');
-  await ev(`document.getElementById('depmore').click()`); await sleep(900);
-  await ev(`document.getElementById('hallx').click()`); await sleep(1000);
-  s = await st();
-  check(!s.open && s.hash === '', 'Station button closes it');
-  // close and reopen fast: the stale close timer must not hide the hall again
-  await ev(`document.getElementById('depmore').click()`); await sleep(900);
-  await ev(`document.getElementById('hallx').click()`); await sleep(100);
-  await ev(`document.getElementById('depmore').click()`); await sleep(900);
-  s = await st();
-  check(s.open && s.back, 'a reopen during the close keeps the hall open');
-  await ev(`document.getElementById('hallx').click()`); await sleep(1000);
-  check((await st()).len <= len0 + 4, 'history does not grow without bound');
+  check(await ev(`!document.getElementById('hallframe') && !document.getElementById('tostation')`), 'the station has no hall frame and no Station link');
+  const len0 = await ev('history.length');
+  await ev(`document.getElementById('depmore').click()`); await sleep(1500);
+  check(await where() === '/hall.html', 'the panel link opens the hall page');
+  check(await ev(`document.documentElement.scrollHeight > innerHeight + 200 && document.scrollingElement.scrollHeight > innerHeight`), 'the hall scrolls as a document');
+  check(await ev(`document.querySelector('.eyebrow').textContent.endsWith('departure hall')`), 'the hall header says departure hall');
+  // a hash link inside the hall, then the Station link: back to the station entry, not to the hash entry
+  await ev(`document.querySelector('a[href="#platforms"]').click()`); await sleep(300);
+  await ev(`document.getElementById('tostation').click()`); await sleep(1500);
+  check(await where() === '/', 'the Station link goes back to the station');
+  check(await ev('history.length') <= len0 + 2, 'the Station link goes back in history, it adds no entry');
+  await ev(`document.getElementById('depmore').click()`); await sleep(1500);
+  await ev(`dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`); await sleep(1500);
+  check(await where() === '/', 'Escape in the hall goes back to the station');
+  await go(BASE + '/hall.html', 1500);
+  await ev(`document.getElementById('tostation').click()`); await sleep(1500);
+  check(await where() === '/', 'a direct visit: the Station link loads the station');
 
-  await go(BASE + '/#map');
-  s = await st();
-  check(s.open && s.frame === 'hall.html?embed#map', 'an old #map link opens the hall at the map');
+  // old links to the hall (from the time the hall was a frame on the station)
+  await go('about:blank', 200); await go(BASE + '/#board', 1500);
+  check(await where() === '/hall.html', 'an old #board link goes to the hall page');
+  await go('about:blank', 200); await go(BASE + '/#map', 1500);
+  check(await where() === '/hall.html#map', 'an old #map link goes to the hall page at the map');
 
   // preview parameters cannot inject markup
   await go(BASE + '/?city=%3Cimg%20src%3Dx%20onerror%3D%22window.__x%3D1%22%3E&holiday=%3Cimg%20src%3Dx%20onerror%3D%22window.__x%3D2%22%3E', 4500);

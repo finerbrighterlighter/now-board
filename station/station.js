@@ -16,7 +16,6 @@ function safe(html) {
   } };
   walk(t.content); const d = document.createElement('div'); d.append(t.content); return d.innerHTML;
 }
-let PAUSED = false; // the departure hall covers the scene: the simulation runs on, the drawing stops
 // Pixel Station v2: the "Crossroads concourse" (docs/design/2026-12-11-restructure.md, Concept C v2).
 // Canvas2D like station.js: one view-sized canvas, the static ground in a cached canvas.
 // Depth: three fixed bands (design 3.2). Band 1 behind the floor (Central trains, traverser, goods train),
@@ -831,7 +830,7 @@ function tick(now) {
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
   for (const d of ducks) { d.step(dt); if (!d.path.length && !d.slot && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } } // idle ducks look around
   doorTick('C', dt); doorTick('Y', dt);
-  if (!PAUSED) render(now);
+  render(now);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
@@ -1835,7 +1834,7 @@ function wxOverlayKick() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wxOverlayKick(); });
 function wxLoop(now) {
-  if (document.hidden || PAUSED || !wxNeeded()) { wxRun = false; wg.clearRect(0, 0, wxc.width, wxc.height); return; }
+  if (document.hidden || !wxNeeded()) { wxRun = false; wg.clearRect(0, 0, wxc.width, wxc.height); return; }
   requestAnimationFrame(wxLoop);
   const fps = PRECIP.has(WX.cond) || NOW < rainEndAt ? WX_FPS : 10;
   if (now - wxLast < 1000 / fps - 1) return;
@@ -2295,7 +2294,7 @@ window.PS = {
   // getImageData on this canvas). The page uses it to tint the browser's tab bar.
   edge: () => { if (!VW) return null; const v = view(), f = col(FIELD), h = hazeColour(), m = mixc(h, f, 0.7), t = clamp((v.vy + v.vh - Y_H) / 700, 0, 1);
     return t <= 0 ? h : t < 0.45 ? mixc(h, m, t / 0.45) : t < 1 ? mixc(m, f, (t - 0.45) / 0.55) : f; },
-  pause: on => { PAUSED = !!on; if (!PAUSED) { dirty = true; wxOverlayKick(); } }, VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
+  VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
   remaining, departure, yardArrival, lineArrival, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
     ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,

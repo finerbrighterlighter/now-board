@@ -1,7 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="station">
 <head>
 <meta charset="utf-8">
+<script>/* old links to the hall (index.html#board, #map, #departures, #platforms) go to the hall page */
+if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace("hall.html" + (location.hash === "#board" ? "" : location.hash));</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Central · data railway</title>
 <meta name="description" content="A living pixel station for the data plumbing behind htunteza.com, with its departure hall. Not a serious page.">
@@ -9,39 +11,79 @@
 <link rel="preload" href="fonts/ahn.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="duck.svg?v=8daa8b3f" type="image/svg+xml">
 <style>
+/* The header of both pages (station and departure hall): one source, so the move between the pages shows one header that stays.
+   gen/gen_map.py puts this style into both pages, the script into both heads, and the header into both bodies. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+/* sticky on the hall; the station makes it fixed. The page runs under the status bar (viewport-fit=cover): the header pads
+   for it, so Safari tints the status bar navy. The shadow paints navy above the page when it bounces at the top. */
+.top{position:sticky;top:0;z-index:30;padding:var(--sat) var(--sar) 0 var(--sal);background:var(--navy);color:#fff;box-shadow:0 -100vh 0 100vh var(--navy);transition:background-color .3s;view-transition-name:top}
+.top.old{background:var(--red)}
+.top .bar{display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top .logo{flex:none;width:44px;height:44px;background:var(--yellow);color:var(--navy);font:700 12px/1 var(--sans);display:flex;align-items:flex-end;padding:5px;position:relative}
+.top .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.top .title{min-width:0}
+.top .eyebrow{margin:0;color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.top h1{margin:4px 0 0;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
+.top .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
+#duck-status svg{display:none;width:46px;height:auto}
+#duck-status[data-state=on-time] [data-duck=on-time],#duck-status[data-state=departed] [data-duck=departed],
+#duck-status[data-state=maintenance] [data-duck=maintenance],#duck-status[data-state=delayed] [data-duck=delayed]{display:block}
+#clock{display:inline-flex;gap:3px}
+#clock b{flex:none;position:relative;width:26px;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
+#clock b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
+#clock b.f{animation:flipx .22s ease-out}
+@keyframes flipx{from{transform:rotateX(90deg)}}
+#status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+@media (max-width:600px){.top .bar{gap:8px;padding:8px 10px}.top .logo{width:34px;height:34px;padding:4px;font-size:10px}.top .logo::after{top:4px;right:4px;width:6px;height:6px}
+  .top .eyebrow,#status{display:none}.top h1{margin:0;font-size:17px;line-height:1.15}.top .clk{gap:8px}#duck-status svg{width:30px}
+  #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
+  [data-page=hall] #duck-status{display:none}
+  .top .bar{min-height:56px}} /* one height on both pages: with or without the duck (the hall hides it on a phone), and with the name on two lines */
+@media (max-width:389px){[data-page=hall] .top h1{display:none}} /* the hall on a narrow phone: the name would take three lines; the station shows it */
+@media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
+/* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
+   into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+/* the parts that are the same on both pages have their own names: they stay sharp, and the name moves to its new place */
+.top .logo{view-transition-name:logo}#clock{view-transition-name:clock}#duck-status{view-transition-name:duck}
+::view-transition-group(*){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+html.vt-clip::view-transition-old(root),html.vt-clip::view-transition-new(root){animation:none}
+html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to the station: the hall lies on top while it shrinks */
+</style>
+<script>
+/* The move between the station and the hall. The station keeps the rectangle of its departures panel when it leaves; the
+   page that comes next clips the hall to that rectangle: the hall grows out of it, or shrinks back into it. */
+(() => {
+  const root = document.documentElement, K = "now:dep", hall = root.dataset.page === "hall";
+  const panel = () => { const d = document.getElementById("dep"), r = d && d.getBoundingClientRect(); return r && r.width ? r : null; };
+  addEventListener("pageswap", e => { const r = !hall && e.viewTransition && panel(); if (r) try { sessionStorage.setItem(K, JSON.stringify(r)); } catch (x) {} });
+  addEventListener("pagereveal", e => {
+    const vt = e.viewTransition;
+    if (!vt) return;
+    let r = hall ? null : panel();
+    if (!r) try { r = JSON.parse(sessionStorage.getItem(K)); } catch (x) {}
+    if (!r) return;  // no panel known: the default cross-fade
+    const W = root.clientWidth, H = innerHeight, full = "inset(0px 0px 0px 0px round 0px)";
+    const box = `inset(${r.top}px ${Math.max(0, W - r.right)}px ${Math.max(0, H - r.bottom)}px ${r.left}px round 4px)`;
+    root.classList.add("vt-clip");
+    vt.ready.then(() => root.animate({ clipPath: hall ? [box, full] : [full, box] },
+      { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both", pseudoElement: hall ? "::view-transition-new(root)" : "::view-transition-old(root)" }), () => {});
+    vt.finished.finally(() => root.classList.remove("vt-clip"));
+  });
+})();
+</script>
+<style>
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/ahn.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800;font-display:swap}
 :root{--edge:#b7bf8f;--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--dim:#aebbd8;--bg:#e9e5da;--hh:76px;
   --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
-/* the page covers the whole screen, also under the phone's status bar and the browser's floating tab bar:
-   the header pads for the status bar, the scene runs under the tab bar, the panels keep clear of it */
-:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 html{margin:0;height:100%;overscroll-behavior:none;background:var(--edge);font:400 16px/1.45 var(--sans);color:var(--navy)}
 /* iOS Safari 26 draws its status bar and floating tab bar over the page. As in duck_exhibition, the scene canvas covers
-   the whole large viewport (lvh) and the fixed header lies on top. A small fixed strip at the bottom edge makes Safari paint a solid
-   band in its colour. html and body never get overflow:hidden (it freezes Safari's colour sampler). */
+   the whole large viewport (lvh) and the fixed header lies on top. html and body never get overflow:hidden (it freezes Safari's colour sampler). */
 body{margin:0;height:100%;overscroll-behavior:none;background:var(--edge)} /* --edge: the scene's bottom colour; Safari tints the tab bar from it, the fixed header tints the status bar */
 p,h1{margin:0}
-/* header: the same parts as the departure hall (hall.html), in a compact size so the station keeps the screen */
-.top{position:fixed;top:0;left:0;right:0;z-index:30;padding:var(--sat) var(--sar) 0 var(--sal);background:var(--navy);color:#fff;box-shadow:0 -100vh 0 100vh var(--navy)} /* fixed at the top edge: Safari tints the status bar from it (as in duck_exhibition) */
-.top .wrap{display:flex;align-items:center;gap:14px;padding:10px 18px}
-.logo{flex:none;width:44px;height:44px;background:var(--yellow);color:var(--navy);font:700 12px/1 var(--sans);display:flex;align-items:flex-end;padding:5px;position:relative}
-.logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
-.eyebrow{color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
-.title{min-width:0}
-h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
-.clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
-#hallx:not([hidden])+.clk{margin-left:14px}
-#hallx{margin-left:auto}
-#duck-status svg{display:none;width:46px;height:auto}
-#duck-status[data-state=on-time] [data-duck=on-time],#duck-status[data-state=departed] [data-duck=departed],
-#duck-status[data-state=maintenance] [data-duck=maintenance],#duck-status[data-state=delayed] [data-duck=delayed]{display:block}
-.flap{display:inline-flex;gap:3px}
-.flap b{flex:none;position:relative;width:26px;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
-.flap b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
-.flap b.f{animation:flipx .22s ease-out}
-@keyframes flipx{from{transform:rotateX(90deg)}}
-#status{margin-top:5px;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+/* the header (header.tmpl.html), fixed at the top edge on the station: Safari tints the status bar from it (as in duck_exhibition) */
+.top{position:fixed;left:0;right:0}
 /* zoom: floats on the scene, top right */
 .zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
 .zoom button{width:44px;height:40px;padding:0;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
@@ -50,33 +92,15 @@ h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-
 .zoom button:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
 .dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
-/* the way into the departure hall: a line at the foot of the departures panel */
+/* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
 .dep .more{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;margin:12px 0 4px 4px;padding:0 12px;border-radius:4px;background:var(--yellow);color:var(--navy);box-shadow:-4px 4px 0 #CFDBF2;font:700 14px/1.15 var(--sans);letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
 .dep .more:active{transform:translate(-4px,4px);box-shadow:none}
 .dep .more svg{width:15px;height:15px}
 .dep .more:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .dep.folded .more{margin-top:10px}
-/* the departure hall: hall.html in a frame over the scene; it opens out of the departures panel */
-#hall{position:fixed;left:0;right:0;bottom:0;top:var(--hh);z-index:20;background:var(--grey);clip-path:inset(0);transition:clip-path .38s cubic-bezier(.2,.7,.2,1)}
-#hall[hidden]{display:none}
-#hall iframe{display:block;width:100%;height:100%;border:0}
-/* while the hall is open, the header holds the way back */
-#hallx{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:2px solid var(--yellow);border-radius:4px;background:var(--yellow);color:var(--navy);box-shadow:-4px 4px 0 #CFDBF2;font:700 14px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
-#hallx:active{transform:translate(-4px,4px);box-shadow:none}
-#hallx[hidden]{display:none}
-#hallx svg{width:16px;height:16px}
-#hallx:focus{outline:none}
-html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offset:3px} /* the ring for keyboard focus only: open() moves focus here, and Safari shows :focus-visible for that after a tap */
-@media (max-width:600px){.top .wrap{gap:8px;padding:8px 10px}.logo{width:34px;height:34px;padding:4px;font-size:10px}.logo::after{top:4px;right:4px;width:6px;height:6px}
-  .eyebrow,#status{display:none}h1{margin:0;font-size:17px;line-height:1.15}.clk{gap:8px}#duck-status svg{width:30px}
-  .flap{gap:2px}.flap b{width:18px;height:28px;font:700 18px/28px var(--mono)}
-  .zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}
-  #hallx{padding:0 9px;gap:5px}#hallx svg{width:13px;height:13px}
-  .hall-open #duck-status{display:none}}
-@media (max-width:389px){.hall-open h1{display:none}} /* hall open on a narrow phone: the name would take three lines; the station view shows it */
-@media (hover:hover){.zoom button:hover{background:var(--yellow);color:var(--navy)}#hallx:hover,.dep .more:hover{text-decoration:underline}}
-@media (pointer:coarse){.zoom button,#hallx{height:44px}.dep .more{min-height:44px}}
-@media (prefers-reduced-motion:reduce){#hall{transition:none}.flap b.f{animation:none}}
+@media (max-width:600px){.zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}}
+@media (hover:hover){.zoom button:hover{background:var(--yellow);color:var(--navy)}.dep .more:hover{text-decoration:underline}}
+@media (pointer:coarse){.zoom button{height:44px}.dep .more{min-height:44px}}
 *{box-sizing:border-box}
 #view{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;background-color:var(--edge)}
 /* touch screens: iOS Safari 26 ends the layout viewport above its floating tab bar and clips the scene there; the area
@@ -131,17 +155,16 @@ html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offs
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=082ac432" defer></script>
+<script src="station.js?v=40afbc79" defer></script>
 </head>
 <body>
 <header class="top" id="top">
-<div class="wrap">
+<div class="bar">
 <div class="logo" aria-hidden="true">now</div>
 <div class="title">
-<p class="eyebrow" id="eyebrow">now.htunteza.com · data railway</p>
+<p class="eyebrow">now.htunteza.com · data railway</p>
 <h1 id="title">Central</h1>
 </div>
-<button id="hallx" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</button>
 <div class="clk">
 <span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
 <svg data-duck="on-time" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="12 -1 104 130"><path fill="#ff6700" d="M69 100l14 9-7 4-14-9z"/><path fill="#e23a05" d="M62 104l14 9 0 2-14-8z"/><path fill="#ba2c00" d="M76 113l7-4 0 2-7 4z"/><path fill="#ff6700" d="M69 95l14 8-7 4-14-8z"/><path fill="#ba2c00" d="M62 99l14 8 0 6-14-9z"/><path fill="#e23a05" d="M76 107l7-4 0 6-7 4z"/><path fill="#ff6700" d="M69 84l7 4-7 4-7-4z"/><path fill="#ba2c00" d="M62 88l7 4 0 11-7-4z"/><path fill="#ff4200" d="M69 92l7-4 0 11-7 4z"/><path fill="#ff6700" d="M47 113l15 8-7 4-15-8z"/><path fill="#e23a05" d="M40 117l15 8 0 3-15-8z"/><path fill="#ba2c00" d="M55 125l7-4 0 3-7 4z"/><path fill="#ff6700" d="M47 108l15 8-7 4-15-8z"/><path fill="#ba2c00" d="M40 112l15 8 0 5-15-8z"/><path fill="#e23a05" d="M55 120l7-4 0 5-7 4z"/><path fill="#ff6700" d="M47 96l7 4-7 4-7-4z"/><path fill="#ba2c00" d="M47 104l0 12-7-4z"/><path fill="#e23a05" d="M47 104l-7 8 0-12z"/><path fill="#ff4200" d="M47 104l7-4 0 12-7 4z"/><path fill="#ffca00" d="M90 38l-38 22-38-23z"/><path fill="#ffdc00" d="M90 38l-76-1 38-22z"/><path fill="#de7500" d="M14 37l38 23 0 46z"/><path fill="#ff8304" d="M14 37l38 69-38-22z"/><path fill="#ffe804" d="M90 38l0 46-38 22z"/><path fill="#ffca00" d="M90 38l-38 68 0-46zM26 4l11 6-11 7-11-6z"/><path fill="#de7500" d="M15 11l11 6 0 14z"/><path fill="#ff8304" d="M15 11l11 20-11-7z"/><path fill="#ffe804" d="M37 10l0 14-11 7z"/><path fill="#ffca00" d="M37 10l-11 21 0-14zM102 17l-30 17-30-17z"/><path fill="#ffdc00" d="M102 17l-60 0 30-17z"/><path fill="#de7500" d="M42 17l30 17 0 37z"/><path fill="#ff8304" d="M42 17l30 54-30-17z"/><path fill="#ffca00" d="M102 17l0 37-30 17z"/><path fill="#ffb700" d="M102 17l-30 54 0-37z"/><path fill="#ff4200" d="M115 57l-17 10-18-10z"/><path fill="#ff6700" d="M115 57l-35 0 17-10z"/><path fill="#ba2c00" d="M80 57l18 10 0 7-18-10z"/><path fill="#ff8b00" d="M115 57l0 7-17 10z"/><path fill="#ff6700" d="M115 57l-17 17 0-7z"/><path fill="#00205b" d="M83 44l-6 3 0 7z"/><path fill="#2c4a85" d="M83 44l0 6-6 4z"/><path fill="#00205b" d="M98 35l-6 3 0 7z"/><path fill="#2c4a85" d="M98 35l0 7-6 3z"/><path fill="#00205b" d="M99 34l1 0-8 5-1-1z"/><path fill="#001b26" d="M91 38l1 1 0 8-1 0z"/><path fill="#00204c" d="M92 39l8-5 0 9-8 4z"/><path fill="#00205b" d="M91 42l1 0-8 5 0-1z"/><path fill="#001b26" d="M84 46l0 1 0 1 0 0z"/><path fill="#00204c" d="M84 47l8-5 0 2-8 4z"/><path fill="#00205b" d="M84 43l1 0-8 5-1-1z"/><path fill="#001b26" d="M76 47l1 1 0 8-1 0z"/><path fill="#00204c" d="M77 48l8-5 0 9-8 4z"/><path fill="#00205b" d="M51 41l21 12-1 1-21-13z"/><path fill="#001b26" d="M50 41l21 13 0 1-21-12z"/><path fill="#00204c" d="M71 54l1-1 0 1-1 1z"/><path fill="#0b1220" d="M93 96l1 0-1 1-1-1z"/><path fill="#050b0e" d="M92 96l1 1 0 24-1-1z"/><path fill="#09111b" d="M93 97l1-1 0 24-1 1z"/><path fill="#0b1220" d="M109 86l1 1-1 0-1 0z"/><path fill="#050b0e" d="M108 87l1 0 0 24-1 0z"/><path fill="#09111b" d="M109 87l1 0 0 24-1 0z"/><path fill="#0b1220" d="M111 68l1 1-21 12-2-1z"/><path fill="#050b0e" d="M89 80l2 1 0 19-2-1z"/><path fill="#09111b" d="M91 81l21-12 0 18-21 13z"/><path fill="#1b2436" d="M101 77l1 0-9 5-1 0z"/><path fill="#0f191e" d="M92 82l1 0 0 16-1 0z"/><path fill="#182230" d="M93 82l9-5 0 16-9 5z"/><path fill="#1b2436" d="M111 71l1 0-9 6-1-1z"/><path fill="#0f191e" d="M102 76l1 1 0 15-1 0z"/><path fill="#182230" d="M103 77l9-6 0 16-9 5z"/><path fill="#26d166" d="M96 85l-2 1 0-2 2-2zM98 84l-2 1 0-3 2-1zM100 82l-2 2 0-3 2-1zM96 87l-2 1 0-2 2-1zM100 85l-2 1 0-2 2-2zM96 89l-2 1 0-2 2-1zM100 87l-2 1 0-2 2-1zM96 92l-2 1 0-3 2-1zM100 89l-2 1 0-2 2-1zM96 94l-2 1 0-2 2-1zM98 93l-2 1 0-2 2-2zM100 92l-2 1 0-3 2-1zM106 79l-2 1 0-2 2-1zM110 77l-2 1 0-2 2-2zM106 81l-2 1 0-2 2-1zM110 79l-2 1 0-2 2-1zM106 83l-2 1 0-2 2-1zM108 82l-2 1 0-2 2-1zM106 86l-2 1 0-3 2-1zM110 83l-2 1 0-2 2-1zM106 88l-2 1 0-2 2-1zM110 86l-2 1 0-3 2-1z"/></svg>
@@ -150,7 +173,7 @@ html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offs
 <svg data-duck="delayed" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="12 -1 112 130"><path fill="#ff6700" d="M69 100l14 9-7 4-14-9z"/><path fill="#e23a05" d="M62 104l14 9 0 2-14-8z"/><path fill="#ba2c00" d="M76 113l7-4 0 2-7 4z"/><path fill="#ff6700" d="M69 95l14 8-7 4-14-8z"/><path fill="#ba2c00" d="M62 99l14 8 0 6-14-9z"/><path fill="#e23a05" d="M76 107l7-4 0 6-7 4z"/><path fill="#ff6700" d="M69 84l7 4-7 4-7-4z"/><path fill="#ba2c00" d="M62 88l7 4 0 11-7-4z"/><path fill="#ff4200" d="M69 92l7-4 0 11-7 4z"/><path fill="#ff6700" d="M47 113l15 8-7 4-15-8z"/><path fill="#e23a05" d="M40 117l15 8 0 3-15-8z"/><path fill="#ba2c00" d="M55 125l7-4 0 3-7 4z"/><path fill="#ff6700" d="M47 108l15 8-7 4-15-8z"/><path fill="#ba2c00" d="M40 112l15 8 0 5-15-8z"/><path fill="#e23a05" d="M55 120l7-4 0 5-7 4z"/><path fill="#ff6700" d="M47 96l7 4-7 4-7-4z"/><path fill="#ba2c00" d="M47 104l0 12-7-4z"/><path fill="#e23a05" d="M47 104l-7 8 0-12z"/><path fill="#ff4200" d="M47 104l7-4 0 12-7 4z"/><path fill="#ffca00" d="M90 38l-38 22-38-23z"/><path fill="#ffdc00" d="M90 38l-76-1 38-22z"/><path fill="#de7500" d="M14 37l38 23 0 46z"/><path fill="#ff8304" d="M14 37l38 69-38-22z"/><path fill="#ffe804" d="M90 38l0 46-38 22z"/><path fill="#ffca00" d="M90 38l-38 68 0-46zM26 4l11 6-11 7-11-6z"/><path fill="#de7500" d="M15 11l11 6 0 14z"/><path fill="#ff8304" d="M15 11l11 20-11-7z"/><path fill="#ffe804" d="M37 10l0 14-11 7z"/><path fill="#ffca00" d="M37 10l-11 21 0-14z"/><path fill="#f2f2f2" d="M78 62l11 6-14 9-11-6z"/><path fill="#b5b5b5" d="M64 71l11 6 0 19-11-6z"/><path fill="#e4e4e4" d="M75 77l14-9 0 20-14 8z"/><path fill="#f2f2f2" d="M67 77l4 3-3 1-4-2z"/><path fill="#b5b5b5" d="M64 79l4 2 0 10-4-2z"/><path fill="#e4e4e4" d="M68 81l3-1 0 10-3 1z"/><path fill="#5a3a22" d="M78 64l9 4-12 7-9-5z"/><path fill="#4d211d" d="M66 70l9 5 0 1-9-5z"/><path fill="#573421" d="M75 75l12-7 0 0-12 8z"/><path fill="#ffca00" d="M102 17l-30 17-30-17z"/><path fill="#ffdc00" d="M102 17l-60 0 30-17z"/><path fill="#de7500" d="M42 17l30 17 0 37z"/><path fill="#ff8304" d="M42 17l30 54-30-17z"/><path fill="#ffca00" d="M102 17l0 37-30 17z"/><path fill="#ffb700" d="M102 17l-30 54 0-37z"/><path fill="#ff4200" d="M115 57l-17 10-18-10z"/><path fill="#ff6700" d="M115 57l-35 0 17-10z"/><path fill="#ba2c00" d="M80 57l18 10 0 7-18-10z"/><path fill="#ff8b00" d="M115 57l0 7-17 10z"/><path fill="#ff6700" d="M115 57l-17 17 0-7z"/><path fill="#00205b" d="M77 47l1 0 5 3-1 1zM83 44l-1 0-5 10 1 0zM92 38l1 0 5 4-1 0zM98 35l-1 0-5 10 1-1z"/><path fill="#0b1220" d="M93 96l1 0-1 1-1-1z"/><path fill="#050b0e" d="M92 96l1 1 0 24-1-1z"/><path fill="#09111b" d="M93 97l1-1 0 24-1 1z"/><path fill="#0b1220" d="M119 80l1 1-1 1-1-1z"/><path fill="#050b0e" d="M118 81l1 1 0 24-1-1z"/><path fill="#09111b" d="M119 82l1-1 0 24-1 1z"/><path fill="#0b1220" d="M121 62l2 1-32 18-2-1z"/><path fill="#050b0e" d="M89 80l2 1 0 19-2-1z"/><path fill="#09111b" d="M91 81l32-18 0 19-32 18z"/><path fill="#1b2436" d="M101 77l1 0-9 5-1 0z"/><path fill="#0f191e" d="M92 82l1 0 0 16-1 0z"/><path fill="#182230" d="M93 82l9-5 0 16-9 5z"/><path fill="#1b2436" d="M111 71l1 0-9 6-1-1z"/><path fill="#0f191e" d="M102 76l1 1 0 15-1 0z"/><path fill="#182230" d="M103 77l9-6 0 16-9 5z"/><path fill="#1b2436" d="M122 65l0 1-9 5-1-1z"/><path fill="#0f191e" d="M112 70l1 1 0 15-1 0z"/><path fill="#182230" d="M113 71l9-5 0 15-9 5z"/><path fill="#ff8d18" d="M96 85l-2 1 0-2 2-2zM98 84l-2 1 0-3 2-1zM96 87l-2 1 0-2 2-1zM100 85l-2 1 0-2 2-2zM96 89l-2 1 0-2 2-1zM100 87l-2 1 0-2 2-1zM96 92l-2 1 0-3 2-1zM100 89l-2 1 0-2 2-1zM96 94l-2 1 0-2 2-1zM98 93l-2 1 0-2 2-2zM106 79l-2 1 0-2 2-1zM106 81l-2 1 0-2 2-1zM106 83l-2 1 0-2 2-1zM106 86l-2 1 0-3 2-1zM106 88l-2 1 0-2 2-1zM108 87l-2 1 0-2 2-2zM110 86l-2 1 0-3 2-1zM117 73l-2 1 0-2 2-1zM120 71l-2 1 0-2 2-2zM117 75l-2 1 0-2 2-1zM120 73l-2 1 0-2 2-1zM119 76l-2 2 0-3 2-1zM119 79l-2 1 0-2 2-2zM119 81l-2 1 0-2 2-1z"/><path fill="#09111b" d="M122 73l-9 6 0-1 9-5z"/></svg>
 </span>
 <div class="tm">
-<time id="clock" class="flap" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
+<time id="clock" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
 <p id="status">Waiting for the board</p>
 </div>
 </div>
@@ -160,25 +183,21 @@ html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offs
 <nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
 <ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2A</b><span>Glance</span><em id="dep2"></em></li><li><b>2B</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
-<a class="more" id="depmore" href="#board">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
+<a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
 <div class="tip" id="tip" hidden></div>
-<div id="hall" role="dialog" aria-modal="true" aria-label="Departure hall" hidden><iframe id="hallframe" title="Departure hall"></iframe></div>
 <script>
-/* Header and the departure hall. The header reads the board that station.js polls (window.PS.BOARD); no second poll. */
+/* The header. It reads the board that station.js polls (window.PS.BOARD); no second poll. */
 (() => {
   "use strict";
   const $ = s => document.querySelector(s);
   const still = matchMedia("(prefers-reduced-motion: reduce)");
-  const top = $("#top"), hall = $("#hall"), frame = $("#hallframe");
+  const top = $("#top");
   const hh = () => document.documentElement.style.setProperty("--hh", top.offsetHeight + "px");
   hh(); addEventListener("resize", hh); new ResizeObserver(hh).observe(top);
   // The width of the folded departures panel: the weather box on a phone takes only the room left of it.
   const dep = $("#dep"), depw = () => { if (dep.classList.contains("folded")) document.documentElement.style.setProperty("--depw", dep.offsetWidth + "px"); };
   depw(); new ResizeObserver(depw).observe(dep);
-  // Input mode: the focus ring of the Station button shows for keyboard use only.
-  addEventListener("keydown", e => { if (e.key === "Tab" || e.key === "Escape" || e.key === "Enter") document.documentElement.dataset.kbd = ""; }, true);
-  addEventListener("pointerdown", () => { delete document.documentElement.dataset.kbd; }, true);
 
   // Flip clock in the Central zone, title from the board, and the status duck (the same rules as the hall).
   let fmt = null, zone = "";
@@ -205,11 +224,11 @@ html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offs
   tick(); setInterval(tick, 1000);
 
   // The page background and the scene element take the colour of the scene's bottom row (every 2 s), so the tab bar
-  // that Safari tints from them matches the ground. station.js computes it (PS.edge); the hall, when open, is grey.
+  // that Safari tints from them matches the ground. station.js computes it (PS.edge).
   const root = document.documentElement;
   setInterval(() => {
     if (document.hidden) return;
-    const c = !hall.hidden ? "#F2F2F2" : window.PS && window.PS.edge && window.PS.edge();
+    const c = window.PS && window.PS.edge && window.PS.edge();
     if (!c || root.style.getPropertyValue("--edge") === c) return;
     root.style.setProperty("--edge", c);
     // Safari samples its bar colours once; a new theme-color node makes it look again (duck_exhibition does the same)
@@ -218,67 +237,9 @@ html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offs
     if (old) old.replaceWith(m); else document.head.append(m);
   }, 2000);
 
-
-  // The departure hall: hall.html in a frame. It opens out of the departures panel and closes back into it.
-  const HASHES = ["#board", "#map", "#departures", "#platforms"];
-  const BEHIND = ["#view", ".zoom", "#dep", "#wxbox", "#tip"];  // inert while the hall is open (aria-modal)
-  let closing = false, closeT = 0;
-  const panel = () => $("#dep").getBoundingClientRect();
-  function clipFrom(r) {
-    const h = hall.getBoundingClientRect();
-    return `inset(${Math.max(0, r.top - h.top)}px ${Math.max(0, h.right - r.right)}px ${Math.max(0, h.bottom - r.bottom)}px ${Math.max(0, r.left - h.left)}px round 4px)`;
-  }
-  // The frame always moves with location.replace(): a new src would add an entry to the joint session history.
-  function frameGo(url) {
-    if (frame.dataset.src === url) return;
-    if (frame.dataset.src) frame.contentWindow.location.replace(url); else frame.src = url;
-    frame.dataset.src = url;
-  }
-  function chrome(on) {
-    $("#hallx").hidden = !on;
-    document.documentElement.classList.toggle("hall-open", on);
-    $("#eyebrow").textContent = on ? "now.htunteza.com · departure hall" : "now.htunteza.com · data railway";
-    for (const sel of BEHIND) { const el = $(sel); if (el) el.inert = on; }
-    if (window.PS && window.PS.pause) window.PS.pause(on);  // the scene stops drawing under the hall
-  }
-  function finish() {  // the end of a close: hide the frame and stop the hall's own poll
-    clearTimeout(closeT); closeT = 0;
-    hall.removeEventListener("transitionend", finish);
-    if (!closing) return;
-    closing = false; hall.hidden = true;
-    frameGo("about:blank");
-    $("#depmore").focus({ preventScroll: true });
-  }
-  function open(hash, push) {
-    if (closing) { closing = false; clearTimeout(closeT); hall.removeEventListener("transitionend", finish); }
-    else if (!hall.hidden) return;
-    frameGo("hall.html?embed" + (hash && hash !== "#board" ? hash : ""));
-    const fresh = hall.hidden;
-    hall.hidden = false; chrome(true);
-    if (fresh && !still.matches) { hall.style.transition = "none"; hall.style.clipPath = clipFrom(panel()); void hall.offsetWidth; hall.style.transition = ""; }
-    hall.style.clipPath = "inset(0)";
-    if (push) history.pushState({ hall: 1 }, "", "#board");
-    $("#hallx").focus({ preventScroll: true });
-  }
-  function close(fromPop) {
-    if (hall.hidden || closing) return;
-    closing = true; chrome(false);
-    if (still.matches) finish();
-    else { hall.style.clipPath = clipFrom(panel()); hall.addEventListener("transitionend", finish); closeT = setTimeout(finish, 600); }
-    if (fromPop) return;
-    if (history.state && history.state.hall) history.back();  // our own #board entry: going back removes it
-    else history.replaceState(null, "", location.pathname + location.search);  // opened from a link: drop the hash
-  }
-  $("#depmore").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open("#board", true); });
-  $("#hallx").addEventListener("click", () => close(false));
-  addEventListener("keydown", e => { if (e.key === "Escape") close(false); });
-  addEventListener("message", e => { if (e.origin === location.origin && e.data === "hall:close") close(false); }); // Escape inside the hall
-  addEventListener("popstate", () => { if (HASHES.includes(location.hash)) open(location.hash, false); else close(true); });
-  if (HASHES.includes(location.hash)) open(location.hash, false);
-
-  // Once the scene is up and the browser is idle, fetch the hall's files so it opens at once.
+  // Once the scene is up and the browser is idle, fetch the hall's files so the hall opens at once.
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
-  const HALL_ASSETS = ["hall.html?embed", "app.css?v=fb32d456", "app.js?v=89d35a1e"];
+  const HALL_ASSETS = ["hall.html", "app.css?v=536fb6c2", "app.js?v=4bc7a199"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.append(l); }

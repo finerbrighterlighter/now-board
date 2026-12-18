@@ -1,0 +1,84 @@
+<style>
+/* The header of both pages (station and departure hall): one source, so the move between the pages shows one header that stays.
+   gen/gen_map.py puts this style into both pages, the script into both heads, and the header into both bodies. */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
+/* sticky on the hall; the station makes it fixed. The page runs under the status bar (viewport-fit=cover): the header pads
+   for it, so Safari tints the status bar navy. The shadow paints navy above the page when it bounces at the top. */
+.top{position:sticky;top:0;z-index:30;padding:var(--sat) var(--sar) 0 var(--sal);background:var(--navy);color:#fff;box-shadow:0 -100vh 0 100vh var(--navy);transition:background-color .3s;view-transition-name:top}
+.top.old{background:var(--red)}
+.top .bar{display:flex;align-items:center;gap:14px;padding:10px 18px}
+.top .logo{flex:none;width:44px;height:44px;background:var(--yellow);color:var(--navy);font:700 12px/1 var(--sans);display:flex;align-items:flex-end;padding:5px;position:relative}
+.top .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+.top .title{min-width:0}
+.top .eyebrow{margin:0;color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.top h1{margin:4px 0 0;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
+.top .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
+#duck-status svg{display:none;width:46px;height:auto}
+#duck-status[data-state=on-time] [data-duck=on-time],#duck-status[data-state=departed] [data-duck=departed],
+#duck-status[data-state=maintenance] [data-duck=maintenance],#duck-status[data-state=delayed] [data-duck=delayed]{display:block}
+#clock{display:inline-flex;gap:3px}
+#clock b{flex:none;position:relative;width:26px;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
+#clock b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
+#clock b.f{animation:flipx .22s ease-out}
+@keyframes flipx{from{transform:rotateX(90deg)}}
+#status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+@media (max-width:600px){.top .bar{gap:8px;padding:8px 10px}.top .logo{width:34px;height:34px;padding:4px;font-size:10px}.top .logo::after{top:4px;right:4px;width:6px;height:6px}
+  .top .eyebrow,#status{display:none}.top h1{margin:0;font-size:17px;line-height:1.15}.top .clk{gap:8px}#duck-status svg{width:30px}
+  #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
+  [data-page=hall] #duck-status{display:none}
+  .top .bar{min-height:56px}} /* one height on both pages: with or without the duck (the hall hides it on a phone), and with the name on two lines */
+@media (max-width:389px){[data-page=hall] .top h1{display:none}} /* the hall on a narrow phone: the name would take three lines; the station shows it */
+@media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
+/* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
+   into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+/* the parts that are the same on both pages have their own names: they stay sharp, and the name moves to its new place */
+.top .logo{view-transition-name:logo}#clock{view-transition-name:clock}#duck-status{view-transition-name:duck}
+::view-transition-group(*){animation-duration:.38s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
+html.vt-clip::view-transition-old(root),html.vt-clip::view-transition-new(root){animation:none}
+html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to the station: the hall lies on top while it shrinks */
+</style>
+<script>
+/* The move between the station and the hall. The station keeps the rectangle of its departures panel when it leaves; the
+   page that comes next clips the hall to that rectangle: the hall grows out of it, or shrinks back into it. */
+(() => {
+  const root = document.documentElement, K = "now:dep", hall = root.dataset.page === "hall";
+  const panel = () => { const d = document.getElementById("dep"), r = d && d.getBoundingClientRect(); return r && r.width ? r : null; };
+  addEventListener("pageswap", e => { const r = !hall && e.viewTransition && panel(); if (r) try { sessionStorage.setItem(K, JSON.stringify(r)); } catch (x) {} });
+  addEventListener("pagereveal", e => {
+    const vt = e.viewTransition;
+    if (!vt) return;
+    let r = hall ? null : panel();
+    if (!r) try { r = JSON.parse(sessionStorage.getItem(K)); } catch (x) {}
+    if (!r) return;  // no panel known: the default cross-fade
+    const W = root.clientWidth, H = innerHeight, full = "inset(0px 0px 0px 0px round 0px)";
+    const box = `inset(${r.top}px ${Math.max(0, W - r.right)}px ${Math.max(0, H - r.bottom)}px ${r.left}px round 4px)`;
+    root.classList.add("vt-clip");
+    vt.ready.then(() => root.animate({ clipPath: hall ? [box, full] : [full, box] },
+      { duration: 380, easing: "cubic-bezier(.2,.7,.2,1)", fill: "both", pseudoElement: hall ? "::view-transition-new(root)" : "::view-transition-old(root)" }), () => {});
+    vt.finished.finally(() => root.classList.remove("vt-clip"));
+  });
+})();
+</script>
+<header class="top" id="top">
+<div class="bar">
+<div class="logo" aria-hidden="true">now</div>
+<div class="title">
+<p class="eyebrow">now.htunteza.com · <!--PLACE--></p>
+<h1 id="title">Central</h1>
+</div>
+<!--BACK-->
+<div class="clk">
+<span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
+<!--DUCK:on-time-->
+<!--DUCK:departed-->
+<!--DUCK:maintenance-->
+<!--DUCK:delayed-->
+</span>
+<div class="tm">
+<time id="clock" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
+<p id="status"<!--STATUSROLE-->>Waiting for the board</p>
+</div>
+</div>
+</div>
+</header>

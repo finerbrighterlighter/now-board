@@ -567,7 +567,7 @@ def render_hall(net: Network, template: str) -> str:
            .replace("<!--NOTHER-->", str(len(other))))
     for n in PLATFORMS:
         out = out.replace(f"<!--CALL{n}-->", render_calling(net, n))
-    return bust_cache(out, ROOT / "web")
+    return bust_cache(with_header(out, "hall"), ROOT / "web")
 
 
 def bust_cache(html: str, webdir: pathlib.Path) -> str:
@@ -587,15 +587,36 @@ def _v(path: pathlib.Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()[:8]
 
 
-def render_station(template: str) -> str:
-    """Return the front page (the pixel station): the template with asset hashes and the hall files to prefetch."""
-    web = ROOT / "web"
-    assets = ["hall.html?embed", f"app.css?v={_v(web / 'app.css')}", f"app.js?v={_v(web / 'app.js')}"]
-    def duck(m: re.Match) -> str:  # inline SVG: gzip packs it far better than a base64 data URI
-        svg = (web / "ducks" / f"{m.group(1)}.svg").read_text(encoding="utf-8").strip()
+# The header of both pages: one source (web/header.tmpl.html), so the move between the pages shows one header that stays.
+HEADER_PAGES = {
+    "station": {"PLACE": "data railway", "BACK": "", "STATUSROLE": ""},
+    "hall": {"PLACE": "departure hall", "STATUSROLE": ' role="status"',
+             "BACK": '<a id="tostation" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" '
+                     'fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</a>'},
+}
+
+
+def with_header(page: str, which: str) -> str:
+    """Fill <!--HEADER:HEAD--> (style and script) and <!--HEADER:BODY--> (the header) with web/header.tmpl.html.
+    The status ducks go in as inline SVG: gzip packs them far better than base64 data URIs."""
+    part = (ROOT / "web" / "header.tmpl.html").read_text(encoding="utf-8")
+    cut = part.index("<header ")
+    head, body = part[:cut].strip(), part[cut:].strip()
+    for key, val in HEADER_PAGES[which].items():
+        body = body.replace(f"<!--{key}-->\n", val + "\n" if val else "").replace(f"<!--{key}-->", val)  # an empty line slot goes
+    def duck(m: re.Match) -> str:
+        svg = (ROOT / "web" / "ducks" / f"{m.group(1)}.svg").read_text(encoding="utf-8").strip()
         return svg.replace("<svg ", f'<svg data-duck="{m.group(1)}" aria-hidden="true" ', 1)
-    page = re.sub(r"<!--DUCK:([\w-]+)-->", duck, template.replace("/*HALLASSETS*/", ", ".join(f'"{a}"' for a in assets)))
-    return bust_cache(page, web)
+    body = re.sub(r"<!--DUCK:([\w-]+)-->", duck, body)
+    return page.replace("<!--HEADER:HEAD-->", head, 1).replace("<!--HEADER:BODY-->", body, 1)
+
+
+def render_station(template: str) -> str:
+    """Return the front page (the pixel station): the template with the header, asset hashes and the hall files to prefetch."""
+    web = ROOT / "web"
+    assets = ["hall.html", f"app.css?v={_v(web / 'app.css')}", f"app.js?v={_v(web / 'app.js')}"]
+    page = template.replace("/*HALLASSETS*/", ", ".join(f'"{a}"' for a in assets))
+    return bust_cache(with_header(page, "station"), web)
 
 
 ESBUILD = ["npx", "--yes", "esbuild@0.24.2"]

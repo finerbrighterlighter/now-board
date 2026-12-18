@@ -336,23 +336,27 @@ def test_ducks():
     imgs = [el for el in root.iter("img")]
     slot = next(el for el in root.iter() if el.get("id") == "duck-status")
     assert slot.get("data-state") == "on-time"
-    assert [i.get("data-duck") for i in slot] == list(STATUS_DUCKS)
+    assert [i.get("data-duck") for i in slot] == list(STATUS_DUCKS)  # inline SVG, as on the station (header.tmpl.html)
     spot = [i for i in imgs if "spot" in _cls(i)]
     assert len(spot) == 1 and spot[0].get("src").startswith("data:image/svg+xml;base64,")
-    assert len(imgs) == 5
+    assert len(imgs) == 1
     files = sorted(p.name for p in (ROOT / "web" / "ducks").iterdir())
     assert files == sorted(f"{n}.svg" for n in STATUS_DUCKS + ("train-spotter",))
     for name in files:
         data = (ROOT / "web" / "ducks" / name).read_bytes()
         assert len(data) <= 6000, name
         ET.fromstring(data)
-        # the live Caddy allowlist has no /ducks/*: the page inlines each duck as a data URI
-        assert base64.b64encode(data).decode() in page, name
+        # the live Caddy allowlist has no /ducks/*: the page inlines each duck (status ducks as SVG, the spotter as a data URI)
+        if name == "train-spotter.svg":
+            assert base64.b64encode(data).decode() in page, name
+        else:
+            assert f'<svg data-duck="{name[:-4]}" aria-hidden="true" ' in page, name
     assert 'src="ducks/' not in page
     # only the duck of the current state shows
-    assert "#duck-status img{display:none" in css
+    head = _web("header.tmpl.html")
+    assert "#duck-status svg{display:none" in head
     for n in STATUS_DUCKS:
-        assert f"#duck-status[data-state={n}] [data-duck={n}]" in css, n
+        assert f"#duck-status[data-state={n}] [data-duck={n}]" in head, n
     assert js.count("setInterval(") == 2
     assert '<link rel="icon" href="duck.svg?v=' in page
 
@@ -434,7 +438,7 @@ def test_theme_colour_and_sticky_header():
     for page in (_web("hall.html"), _web("hall.tmpl.html")):
         assert '<meta name="theme-color" content="#00205B">' in page
     css = _web("app.css")
-    top = re.search(r"\.top\{([^}]*)\}", css).group(1)
+    top = re.search(r"\.top\{([^}]*)\}", _web("header.tmpl.html")).group(1)  # one header for both pages
     assert "position:sticky" in top and "top:0" in top and "z-index:" in top
     assert "scroll-padding-top" in css
     assert "position:fixed" not in css  # no fixed bar, top or bottom

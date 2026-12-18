@@ -1,31 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-page="hall">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Departure hall · Central · data railway</title>
 <meta name="description" content="The departure hall of Central: the data plumbing behind htunteza.com as a timetable. Not a serious page.">
 <meta name="theme-color" content="#00205B">
 <link rel="preload" href="fonts/ahn.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="duck.svg" type="image/svg+xml">
-<script>if (/[?&]embed\b/.test(location.search) && parent !== window) {
-  document.documentElement.classList.add("embed");  /* inside the station page: its header stays above */
-  addEventListener("keydown", e => { if (e.key === "Escape") parent.postMessage("hall:close", location.origin); });
-  /* In the frame, a hash link scrolls without a history entry (the station's back button stays the way out),
-     and a link that leaves the page opens in the whole tab, not in the frame. */
-  addEventListener("click", e => {
-    const a = e.target.closest && e.target.closest("a[href]");
-    if (!a || e.defaultPrevented) return;
-    const h = a.getAttribute("href");
-    if (h.startsWith("#")) {
-      const t = h.length > 1 && document.getElementById(h.slice(1));
-      if (t) { e.preventDefault(); t.scrollIntoView({ block: "start" }); history.replaceState(null, "", h); }
-    } else a.target = "_top";
-  });
-}</script>
+<!--HEADER:HEAD-->
 <link rel="stylesheet" href="app.css">
 <style>/*LINECSS*/</style>
 <script src="app.js" defer></script>
+<link rel="expect" href="#departures" blocking="render">
 </head>
 <body>
 <svg class="defs" aria-hidden="true"><defs>
@@ -36,27 +23,7 @@
 <symbol id="pi-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" fill="#fff"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></symbol>
 <symbol id="pi-info" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2" fill="#fff"/><rect x="10" y="9.5" width="4" height="11" fill="#fff"/></symbol>
 </defs></svg>
-<header class="top" id="top">
-<div class="wrap">
-<div class="logo" aria-hidden="true">now</div>
-<div class="title">
-<p class="eyebrow">now.htunteza.com · data railway</p>
-<h1 id="title">Central</h1>
-</div>
-<div class="clk">
-<span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
-<img data-duck="on-time" src="ducks/on-time.svg" alt="" width="104" height="130">
-<img data-duck="departed" src="ducks/departed.svg" alt="" width="112" height="130">
-<img data-duck="maintenance" src="ducks/maintenance.svg" alt="" width="94" height="127">
-<img data-duck="delayed" src="ducks/delayed.svg" alt="" width="112" height="130">
-</span>
-<div class="tm">
-<time id="clock" class="flap y" aria-label="Station time"><b>-</b><b>-</b><b>:</b><b>-</b><b>-</b></time>
-<p id="status" role="status">Waiting for the board</p>
-</div>
-</div>
-</div>
-</header>
+<!--HEADER:BODY-->
 <main>
 <div class="status" id="status-line"><b id="status-main">Waiting for the board</b><small id="status-sub"></small></div>
 <nav class="sign" aria-label="Sections"><div class="wrap">
