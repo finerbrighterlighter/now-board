@@ -40,6 +40,18 @@ Content in the normal page flow shows through the glass. So nothing at the botto
 `html` and `body` never get `overflow:hidden`, which stops Safari's colour sampler.
 Before 2026-12-19 the scene was fixed. The page then copied the scene's bottom colour into the page background every 2 s, so the band under the tab bar had the ground colour.
 
+### Trains in the scene
+
+Cargo comes into the station. The trains come in from the line at the edge of the diorama and run toward the hall.
+
+| Train | What it does |
+|---|---|
+| Yard goods (Y) | Comes in from the line, loco first. It stops with each wagon in turn at the Yard door; the porters unload it. When it is empty, it runs on into the hall and is gone. It never reverses |
+| Line train (C) | Comes in from the line, loco first, over the traverser deck. It stops at the berth with its van at the Central door. Then it backs onto the deck, and the deck takes it to a siding. When its stay ends, it goes back to the line, empty, van first |
+| Shuttles (1, 2A, 2B) | Take the cargo out of the station to the readers |
+
+Only one train at a time crosses the traverser pit. A line train waits out on the line until the berth and the deck are free and no train runs out.
+
 ### The way into the departure hall
 
 The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".

@@ -315,13 +315,16 @@ function cutOps(vd, lo, hi) { // truncated copy of a built vehicle, cut to 0.05 
   return o;
 }
 const vcache = (key, fn) => { let v = VCACHE.get(key); if (!v) { v = fn(); VCACHE.set(key, v); } return v; };
-const centralLoco = line => vcache('cl' + line, () => vehicle('j', 2.6, V => locoParts(V, 2.6, COL[line], YELLOW, line, false, true)));
-const centralVan = line => vcache('cv' + line, () => vehicle('j', 1.4, V => {
+const centralLoco = line => vcache('cl' + line, () => vehicle('j', 2.6, V => locoParts(V, 2.6, COL[line], YELLOW, line, true, false))); // cab at the low end: it leads into the station
+// the van is a driving van: when the empty train leaves for the line it leads (white lamps); on the way in it trails (red lamps)
+const centralVan = (line, lead) => vcache('cv' + line + !!lead, () => vehicle('j', 1.4, V => {
   V.raw([[-0.05, -0.1, 0], [1.45, -0.1, 0], [1.45, 1.1, 0], [-0.05, 1.1, 0]], 'rgba(10,15,30,.22)');
   V.box(0.2, 1.2, 0.15, 0.85, 0.05, 0.32, '#2b2b2b'); V.box(0, 1.4, 0, 1, 0.32, 0.45, '#222');
   V.box(0.05, 1.35, 0.05, 0.95, 0.45, 1.25, shade(COL[line], 0.8));
   V.box(0.35, 1.05, 0.95, 0.96, 0.5, 1.15, '#1d2230'); // the open door on the floor side
   V.box(0.1, 1.3, 0.1, 0.9, 1.25, 1.3, shade(COL[line], 0.95));
+  V.box(1.35, 1.37, 0.2, 0.8, 0.85, 1.12, '#1d2a44'); // the cab window at the line end
+  const lamp = lead ? '#ffffff' : '#c8102e'; V.box(1.35, 1.37, 0.18, 0.3, 0.55, 0.64, lamp); V.box(1.35, 1.37, 0.7, 0.82, 0.55, 0.64, lamp);
 }));
 const vanParcel = sealed => vcache('vp' + sealed, () => vehicle('j', 1.4, V => {
   V.box(0.42, 0.98, 0.55, 0.97, 0.5, 0.92, sealed ? '#8d97a6' : '#f0f3f8'); V.box(0.64, 0.76, 0.55, 0.97, 0.92, 0.94, sealed ? YELLOW : '#2f80d1');
@@ -553,7 +556,10 @@ function layout(t) { let o = 0; for (const v of t.veh) { v.o = o; o += v.len; } 
 const CEN = { queue: [], berth: null };
 const SID = SIDING_I.map(i => ({ i, train: null, res: null }));
 const DECK = { i: CM, v: 0, jobs: [], job: null, moving: false };
-const BERTH_FRONT = 5.9, WAIT_FRONT = 1.2, DECK_FRONT = PIT.j0 + 0.1 + 4.0, SIDING_FRONT = 2.2 + 4.0;
+// Trains come in from the line (the C_FADE edge, high j) toward the hall: loco first, the van behind it. Positions are u0,
+// the hall end of the train. The berth puts the van at door dC; the loco nose is just inside the hall face (a train shed).
+// The sidings lie between the hall and the traverser pit, so a train reaches them over the deck and leaves over it again.
+const HOLD_U0 = C_FADE[1] + 0.2, BERTH_U0 = -0.6, DECK_U0 = PIT.j0 + 0.1, SIDING_U0 = 2.2;
 function lineInterval(line) {
   const l = BOARD && (BOARD.lines || []).find(x => x.id === line);
   if (l && l.every_s) return l.every_s * 1000;
@@ -563,12 +569,12 @@ function lineInterval(line) {
 function centralTrain(line, entry) {
   const key = Object.keys(SLOTS).find(k => SLOTS[k].pid === 'p1' && SLOTS[k].line === line);
   const t = { kind: 'C', axis: 'j', c: CM, z: RAIL_Z, line, entry, at: entry ? Date.parse(entry.at) : NOW, slotKey: key, state: 'hold', v: 0,
-    veh: [{ len: 1.4, vd: centralVan(line), van: true }, { len: 2.6, vd: centralLoco(line) }], parcels: [] };
-  layout(t); t.u0 = -0.4 - t.len;
+    veh: [{ len: 2.6, vd: centralLoco(line) }, { len: 1.4, vd: centralVan(line), van: true }], parcels: [] }; // from the hall end: loco, van
+  layout(t); t.u0 = HOLD_U0;
   t.meta = { code: line, colour: COL[line], title: NAME[line],
     short: tt => (tt.state === 'stabled' ? '' : NAME[line]),
     sub: tt => `from ${tt.entry ? tt.entry.origin : ORIGIN[line]}${tt.entry && tt.entry.stops > 1 ? ` · ${tt.entry.stops} stops` : ''} · arrived ${ago(tt.at)}`
-      + (tt.state === 'stabled' ? `<br>Stands on siding ${SID.indexOf(tt.siding) + 1} for ${mins(Math.max(0, tt.leaveAt - NOW))} more` : tt.state === 'wait' || tt.state === 'hold' ? '<br>Waits for the berth' : ''),
+      + (tt.state === 'stabled' ? `<br>Stands on siding ${SID.indexOf(tt.siding) + 1} for ${mins(Math.max(0, tt.leaveAt - NOW))} more` : tt.state === 'hold' ? '<br>Waits on the line for the berth' : tt.state === 'out' ? '<br>Goes back to the line, empty' : ''),
     rows: tt => [{ text: `${SLOTS[key].carry} → htunteza.com`, done: tt.picked }] };
   return t;
 }
@@ -576,7 +582,7 @@ function lineArrival(line, entry, parkedOn) {
   if (!Object.values(SLOTS).some(sl => sl.pid === 'p1' && sl.line === line)) return;
   if (parkedOn != null) { // page load: the latest trains stand on the sidings already
     const t = centralTrain(line, entry), s = SID[parkedOn];
-    Object.assign(t, { state: 'stabled', c: s.i, siding: s, picked: true }); t.u0 = SIDING_FRONT - t.len; s.train = t;
+    Object.assign(t, { state: 'stabled', c: s.i, siding: s, picked: true }); t.u0 = SIDING_U0; s.train = t;
     t.leaveAt = Math.max(NOW, t.at + (0.25 + 0.5 * Math.random()) * lineInterval(line));
     addTrain(t); return;
   }
@@ -588,23 +594,25 @@ function lineArrival(line, entry, parkedOn) {
 }
 function capTick(dt) { for (const t of trains) { if ((t.v || 0) > 0.05) t.cap = Math.max(0, t.cap - 0.05 * dt); else if (t.state === 'stabled') t.cap = Math.min(WX.snow, t.cap + WX.snow * dt / 1800); } }
 function centralTick(dt) {
-  if (!CEN.berth && CEN.queue.length) {
+  // the next train comes in when the berth is free, the traverser is free, and no train runs out on the main line
+  if (!CEN.berth && CEN.queue.length && !DECK.job && !trains.some(o => o.kind === 'C' && o.state === 'out')) {
     const t = CEN.queue.shift(); t.state = 'in'; t.v = 0; CEN.berth = t;
+    DECK.job = { type: 'pass', t, step: 0 }; // the deck carries the main line: it stays at CM until the train is past the pit
     for (const o of trains) if (o.kind === 'C' && o !== t && o.line === t.line && !o.leaving) o.leaveAt = NOW; // a newer train sends the older away
   }
-  CEN.queue.forEach((t, k) => { t.state = k === 0 ? 'wait' : 'hold'; });
+  CEN.queue.forEach(t => { t.state = 'hold'; });
   for (const t of trains) {
     if (t.kind !== 'C') continue;
-    if (t.state === 'wait') approachV(t, 'u0', WAIT_FRONT - t.len, 3, 2, dt);
-    else if (t.state === 'hold') t.u0 = -0.4 - t.len;
-    else if (t.state === 'in') { if (approachV(t, 'u0', BERTH_FRONT - t.len, 5, 2.5, dt)) { t.state = 'unload'; t.stopT = 0; dispatch('C'); } }
+    if (t.state === 'hold') t.u0 = HOLD_U0; // out on the line, beyond the fade
+    else if (t.state === 'in') { if (DECK.job && DECK.job.t === t && DECK.job.step === 0) continue; // the traverser lines up first
+      if (approachV(t, 'u0', BERTH_U0, 5, 2.5, dt)) { t.state = 'unload'; t.stopT = 0; dispatch('C'); } }
     else if (t.state === 'unload') {
       if (!t.parcels.length) { t.picked = true; t.stopT += dt; if (t.stopT > 1.5) { t.state = 'ready'; DECK.jobs.push({ type: 'stable', t, step: 0 }); } }
-    } else if (t.state === 'toDeck') { if (approachV(t, 'u0', DECK_FRONT - t.len, 2.2, 1.5, dt)) { t.state = 'onDeck'; if (CEN.berth === t) CEN.berth = null; } }
+    } else if (t.state === 'toDeck') { if (approachV(t, 'u0', DECK_U0, 2.2, 1.5, dt)) { t.state = 'onDeck'; if (CEN.berth === t) CEN.berth = null; } } // backs onto the deck
     else if (t.state === 'onDeck') t.c = DECK.i;
-    else if (t.state === 'back') { if (approachV(t, 'u0', SIDING_FRONT - t.len, 2.2, 1.5, dt)) t.state = 'stabled'; }
-    else if (t.state === 'fetch') { if (approachV(t, 'u0', DECK_FRONT - t.len, 2.2, 1.5, dt)) t.state = 'onDeck'; }
-    else if (t.state === 'out') { t.v = Math.min(6, t.v + 2 * dt); t.u0 += t.v * dt; if (t.u0 > C_FADE[1]) dropTrain(t); }
+    else if (t.state === 'back') { if (approachV(t, 'u0', SIDING_U0, 2.2, 1.5, dt)) t.state = 'stabled'; } // loco first onto the siding
+    else if (t.state === 'fetch') { if (approachV(t, 'u0', DECK_U0, 2.2, 1.5, dt)) t.state = 'onDeck'; } // backs onto the deck
+    else if (t.state === 'out') { t.v = Math.min(6, t.v + 2 * dt); t.u0 += t.v * dt; if (t.u0 > C_FADE[1]) dropTrain(t); } // empty, van first, back to the line
   }
   // stays that ran out
   for (const s of SID) if (s.train && !s.train.leaving && s.train.state === 'stabled' && s.train.leaveAt <= NOW) { s.train.leaving = true; DECK.jobs.push({ type: 'send', t: s.train, s, step: 0 }); }
@@ -627,7 +635,10 @@ function deckTick(dt) {
   if (!DECK.job) pickDeckJob();
   const j = DECK.job; if (!j) { DECK.moving = false; return; }
   const t = j.t;
-  if (j.type === 'stable') {
+  if (j.type === 'pass') { // an arriving train crosses the pit
+    if (j.step === 0 && deckTo(CM, dt)) j.step = 1;
+    else if (j.step === 1 && (t.state !== 'in' || t.u0 + t.len < PIT.j0 - 0.05)) DECK.job = null;
+  } else if (j.type === 'stable') {
     if (j.step === 0 && deckTo(CM, dt)) { t.state = 'toDeck'; t.v = 0; j.step = 1; }
     else if (j.step === 1 && t.state === 'onDeck') { j.s = SID.find(s => !s.train && !s.res); j.s.res = t; j.step = 2; }
     else if (j.step === 2 && deckTo(j.s.i, dt)) { t.c = j.s.i; t.state = 'back'; t.v = 0; j.step = 3; }
@@ -638,16 +649,18 @@ function deckTick(dt) {
   } else {
     if (j.step === 0 && deckTo(j.s.i, dt)) { t.state = 'fetch'; t.v = 0; j.step = 1; }
     else if (j.step === 1 && t.state === 'onDeck') { j.s.train = null; j.step = 2; }
-    else if (j.step === 2 && deckTo(CM, dt)) { t.c = CM; t.state = 'out'; t.v = 0; j.step = 3; }
+    else if (j.step === 2 && deckTo(CM, dt)) { t.c = CM; t.state = 'out'; t.v = 0; t.veh[1].vd = centralVan(t.line, true); j.step = 3; }
     else if (j.step === 3 && t.u0 > PIT.j1 + 0.1) { STATS.sentAway++; DECK.job = null; }
   }
 }
 
-// ---- Yard: the goods train feeds door dY like a conveyor (design 3.1, M1) ----
+// ---- Yard: the goods train feeds door dY like a conveyor (design 3.1, M1). It comes in from the line (Y_FADE, high i)
+// toward the hall, loco first. It stops with each wagon in turn at door dY, then runs on into the hall (the hall face
+// clips it, like a train shed) and is gone. It never reverses. ----
 const YRD = { cur: null, waiting: null };
 const GOODS_LOCO = 2.2, WAGON = 1.1;
 function yardArrival(drops) {
-  if (YRD.cur) { // at most one train waits in the hall; newer drops ride on it
+  if (YRD.cur) { // at most one train waits out on the line; newer drops ride on it
     if (!YRD.waiting) YRD.waiting = [];
     for (const d of drops) { const o = YRD.waiting.find(x => x.name === d.name); if (o) Object.assign(o, d); else YRD.waiting.push(d); }
     dirty = true; return;
@@ -657,26 +670,25 @@ function yardArrival(drops) {
 function startGoods(drops) {
   const at = Math.max(...drops.map(d => d.at || NOW));
   const wagons = drops.map(d => ({ drop: d, parcels: d.slots.map(s => ({ slotKey: s, at: d.at || at, sealed: SLOTS[s].sealed })) }));
-  // vehicles from the rear: wagon n ... wagon 1, then the loco at the front
-  const veh = wagons.slice().reverse().map(w => ({ len: WAGON, vd: goodsWagon(), wagon: w }));
-  veh.push({ len: GOODS_LOCO, vd: shunter() });
+  // vehicles from the hall end: the loco (it leads), then wagon 1 ... wagon n; wagon 1 reaches the door first
+  const veh = [{ len: GOODS_LOCO, vd: shunter() }, ...wagons.map(w => ({ len: WAGON, vd: goodsWagon(), wagon: w }))];
   const t = { kind: 'Y', axis: 'i', c: YM, z: RAIL_Z, veh, wagons, k: 0, state: 'in', v: 0, at, drops };
-  layout(t); t.u0 = HB - t.len - 0.1;
+  layout(t); t.u0 = Y_FADE[1] + 0.1; // out on the line, beyond the fade
   t.meta = { code: 'Y', colour: YELLOW, ink: NAVY, title: 'Yard goods', short: () => `Yard goods · ${drops.length} drop${drops.length > 1 ? 's' : ''}`,
     sub: () => `from the collectors · ${drops.length} drop${drops.length > 1 ? 's' : ''} · arrived ${ago(at)}`,
     rows: () => wagons.map(w => ({ text: `${w.drop.name} → ${[...new Set(w.drop.slots.map(x => PLAT_NAME[SLOTS[x].pid]))].join(', ')}`, done: !w.parcels.length })) };
   YRD.cur = addTrain(t);
 }
-const goodsTarget = t => 2.6 + GOODS_LOCO + (t.k + 0.5) * WAGON; // wagon k stands at door dY (i = 2.6)
+const goodsTarget = t => 2.6 - GOODS_LOCO - (t.k + 0.5) * WAGON; // u0 when wagon k stands at door dY (i = 2.6)
 function goodsTick(dt) {
   const t = YRD.cur; if (!t) return;
   if (t.state === 'in' || t.state === 'move') {
-    if (approachV(t, 'u0', goodsTarget(t) - t.len, t.state === 'in' ? 4 : 1.4, t.state === 'in' ? 2 : 1.5, dt)) { t.state = 'unload'; dispatch('Y'); }
+    if (approachV(t, 'u0', goodsTarget(t), t.state === 'in' ? 4 : 1.4, t.state === 'in' ? 2 : 1.5, dt)) { t.state = 'unload'; dispatch('Y'); }
   } else if (t.state === 'unload') {
     if (!t.wagons[t.k].parcels.length) { t.k++; t.state = t.k >= t.wagons.length ? 'out' : 'move'; t.v = 0; renderTag(t); }
   } else if (t.state === 'out') {
-    t.v = Math.min(6, t.v + 1.5 * dt); t.u0 += t.v * dt;
-    if (t.u0 > Y_FADE[1]) { dropTrain(t); YRD.cur = null; if (YRD.waiting) { const w = YRD.waiting; YRD.waiting = null; startGoods(w); } }
+    t.v = Math.min(3, t.v + 1.5 * dt); t.u0 -= t.v * dt; // empty: on into the hall
+    if (t.u0 + t.len < HB) { dropTrain(t); YRD.cur = null; if (YRD.waiting) { const w = YRD.waiting; YRD.waiting = null; startGoods(w); } }
   }
 }
 
@@ -1683,9 +1695,9 @@ function drawTrain(c, t) {
   c.globalAlpha = 1;
 }
 function trainKey(t) { const [, i1, , j1] = trainBox(t); return i1 + j1; }
-function placeTag(t) {
+function placeTag(t) { // the tag rides over the shuttle's front, or over the loco of a line or Yard train (its hall end)
   const vis = trainVisible(t) && !['hold', 'stabled', 'wait'].includes(t.state) && !(t.kind === 'S' && t.state === 'wait');
-  const tip_ = t.u0 + t.len - 1.2, [x, y] = t.axis === 'i' ? P(tip_, t.c, t.z + 1.9) : P(t.c, tip_, t.z + 1.9);
+  const tip_ = t.kind === 'S' ? t.u0 + t.len - 1.2 : Math.max(HB + 1, t.u0 + 1.2), [x, y] = t.axis === 'i' ? P(tip_, t.c, t.z + 1.9) : P(t.c, tip_, t.z + 1.9);
   const tr = `translate(${(x * Z).toFixed(1)}px,${(y * Z).toFixed(1)}px) translate(-50%,-100%)`;
   if (t.tag._tr !== tr) { t.tag.style.transform = tr; t.tag._tr = tr; }
   const op = vis ? '1' : '0'; if (t.tag.style.opacity !== op) { t.tag.style.opacity = op; t.tag.style.pointerEvents = vis ? '' : 'none'; }
@@ -2057,8 +2069,8 @@ function gestureTransform(c, d, now) {
 const PUFFS = Array.from({ length: 24 }, () => ({ t0: -9, x: 0, y: 0, band: 1 })), SPARKS = Array.from({ length: 40 }, () => ({ t0: -9, x: 0, y: 0, vx: 0, vy: 0, band: 1 }));
 let puffHead = 0, sparkHead = 0;
 function leadEnd(t) { // the leading end along the axis and the travel direction
-  if (t.kind !== 'S') return [t.u0 + t.len, 1];
-  return t.state === 'out' ? [t.u0 + t.len, 1] : [t.u0, -1];
+  const fwd = t.kind === 'S' ? t.state === 'out' : t.kind === 'C' && ['toDeck', 'fetch', 'out'].includes(t.state); // Yard trains always run toward the hall
+  return fwd ? [t.u0 + t.len, 1] : [t.u0, -1];
 }
 const trainPt = (t, along, dz, side = 0) => (t.axis === 'i' ? P(along, t.c + side, t.z + dz) : P(t.c + side, along, t.z + dz));
 function locoTick(dt) {
@@ -2067,7 +2079,7 @@ function locoTick(dt) {
     const v = t.v || 0, pv = t._pv || 0, band = t.kind === 'S' ? 3 : 1;
     const startsNow = !t._moving && v > 0.01; t._moving = v > 0.01;
     if (startsNow && trainVisible(t)) { // starts moving: a puff of 3 particles over the cab
-      const [lead, dir] = leadEnd(t), along = t.kind === 'Y' ? t.u0 + t.len - 1.65 : lead - dir * 0.8;
+      const [lead, dir] = leadEnd(t), along = t.kind === 'Y' ? t.u0 + 0.55 : t.kind === 'C' ? t.u0 + 0.8 : lead - dir * 0.8; // over the loco
       for (let k = 0; k < 3; k++) { const p = PUFFS[puffHead]; puffHead = (puffHead + 1) % PUFFS.length; const [x, y] = trainPt(t, along, 1.45); Object.assign(p, { t0: tn + k * 0.18, x: x + (k - 1) * 4, y, band }); } STATS.puffs = (STATS.puffs || 0) + 1;
     }
     if (wet && v > 0.15 && v < pv - 1e-4 && ['in', 'move', 'back', 'toDeck', 'fetch'].includes(t.state) && trainVisible(t)) { // braking to a stop
