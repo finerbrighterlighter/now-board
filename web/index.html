@@ -278,7 +278,7 @@ html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offs
 
   // Once the scene is up and the browser is idle, fetch the hall's files so it opens at once.
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
-  const HALL_ASSETS = ["hall.html?embed", "app.css?v=2f959784", "app.js?v=89d35a1e"];
+  const HALL_ASSETS = ["hall.html?embed", "app.css?v=fb32d456", "app.js?v=89d35a1e"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.append(l); }

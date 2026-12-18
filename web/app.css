@@ -350,6 +350,9 @@ footer{padding-block:8px 32px;font-size:.875rem;color:#444}
 /* embedded in the station page (index.html opens hall.html?embed in a frame): the station header stays above it */
 .embed .top{display:none}
 html.embed{scroll-padding-top:12px}
+/* iOS Safari 26 draws its tab bar over the bottom of the screen, and the frame runs to that edge; a frame cannot read the
+   safe-area inset, so the end of the hall gets fixed room to scroll above the bar (the station view keeps its own boxes above it) */
+html.embed body{padding-bottom:110px}
 /* platform codes (2026-12-12): Glance and ink share platform 2 as 2A and 2B, as in the station */
 .num i{font-style:normal;font-size:.5em;vertical-align:.9em;margin-left:.04em}
 .lamps b{font-size:13px;letter-spacing:0}
