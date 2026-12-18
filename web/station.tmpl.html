@@ -125,8 +125,10 @@ p,h1{margin:0}
   const dep = $("#dep"), depw = () => { if (dep.classList.contains("folded")) document.documentElement.style.setProperty("--depw", dep.offsetWidth + "px"); };
   depw(); new ResizeObserver(depw).observe(dep);
 
-  // Flip clock in the Central zone, title from the board, and the status duck (the same rules as the hall).
+  // Flip clock in the Central zone, title from the board, the status duck and the status line: the same rules and words as
+  // the hall (app.js). The header turns red when the board is more than OLD_MIN minutes old.
   let fmt = null, zone = "";
+  const OLD_MIN = 3;  // as app.js
   function flap(el, str) {
     [...str].forEach((ch, i) => { const b = el.children[i]; if (b && b.textContent !== ch) { b.textContent = ch; if (!still.matches) { b.classList.remove("f"); void b.offsetWidth; b.classList.add("f"); } } });
   }
@@ -146,6 +148,10 @@ p,h1{margin:0}
       if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
     }
     if (fmt) flap($("#clock"), fmt.format(Date.now()));
+    const m = b && b.generated_at ? Math.max(0, Math.floor((Date.now() - Date.parse(b.generated_at)) / 60000)) : null;
+    const live = m == null ? "Waiting for the board" : (b.central && b.central.city ? b.central.city + " time · " : "") + (m < 1 ? "board live" : `board ${m} min old`);
+    if ($("#status").textContent !== live) $("#status").textContent = live;
+    top.classList.toggle("old", m != null && m > OLD_MIN);
   }
   tick(); setInterval(tick, 1000);
 

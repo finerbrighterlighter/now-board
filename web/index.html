@@ -34,11 +34,12 @@ if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace(
 #clock b.f{animation:flipx .22s ease-out}
 @keyframes flipx{from{transform:rotateX(90deg)}}
 #status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
-@media (max-width:600px){.top .bar{gap:8px;padding:8px 10px}.top .logo{width:34px;height:34px;padding:4px;font-size:10px}.top .logo::after{top:4px;right:4px;width:6px;height:6px}
+@media (max-width:600px){.top .bar{gap:8px;padding:6px 10px}.top .logo{width:34px;height:34px;padding:4px;font-size:10px}.top .logo::after{top:4px;right:4px;width:6px;height:6px}
   .top .eyebrow,#status{display:none}.top h1{margin:0;font-size:17px;line-height:1.15}.top .clk{gap:8px}#duck-status svg{width:30px}
   #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
   [data-page=hall] #duck-status{display:none}
-  .top .bar{min-height:56px}} /* one height on both pages: with or without the duck (the hall hides it on a phone), and with the name on two lines */
+  .top .bar{min-height:56px}} /* one height on both pages (56 px): with or without the duck (the hall hides it on a phone), with the name
+     on two lines, and with the 44 px Station button (6 + 44 + 6). A taller hall header twitches in the move between the pages. */
 @media (max-width:389px){[data-page=hall] .top h1{display:none}} /* the hall on a narrow phone: the name would take three lines; the station shows it */
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
@@ -161,7 +162,7 @@ p,h1{margin:0}
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=8145ad1d" defer></script>
+<script src="station.js?v=807e50c0" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -206,8 +207,10 @@ p,h1{margin:0}
   const dep = $("#dep"), depw = () => { if (dep.classList.contains("folded")) document.documentElement.style.setProperty("--depw", dep.offsetWidth + "px"); };
   depw(); new ResizeObserver(depw).observe(dep);
 
-  // Flip clock in the Central zone, title from the board, and the status duck (the same rules as the hall).
+  // Flip clock in the Central zone, title from the board, the status duck and the status line: the same rules and words as
+  // the hall (app.js). The header turns red when the board is more than OLD_MIN minutes old.
   let fmt = null, zone = "";
+  const OLD_MIN = 3;  // as app.js
   function flap(el, str) {
     [...str].forEach((ch, i) => { const b = el.children[i]; if (b && b.textContent !== ch) { b.textContent = ch; if (!still.matches) { b.classList.remove("f"); void b.offsetWidth; b.classList.add("f"); } } });
   }
@@ -227,6 +230,10 @@ p,h1{margin:0}
       if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
     }
     if (fmt) flap($("#clock"), fmt.format(Date.now()));
+    const m = b && b.generated_at ? Math.max(0, Math.floor((Date.now() - Date.parse(b.generated_at)) / 60000)) : null;
+    const live = m == null ? "Waiting for the board" : (b.central && b.central.city ? b.central.city + " time · " : "") + (m < 1 ? "board live" : `board ${m} min old`);
+    if ($("#status").textContent !== live) $("#status").textContent = live;
+    top.classList.toggle("old", m != null && m > OLD_MIN);
   }
   tick(); setInterval(tick, 1000);
 

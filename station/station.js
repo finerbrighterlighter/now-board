@@ -549,7 +549,6 @@ function renderTag(t) {
 }
 function trainHint(t) { const m = t.meta; return `<b>${m.title}</b><br>${m.sub(t)}<br>` + m.rows(t).map(r => (r.done ? '✓ ' : '▸ ') + r.text).join('<br>'); }
 // a train's vehicles from its rear (u0) forward; along = the axis coordinate, across = the fixed one
-const frontOf = t => t.u0 + t.len;
 function layout(t) { let o = 0; for (const v of t.veh) { v.o = o; o += v.len; } t.len = o; }
 
 // ---- Central: one berth, the traverser and 4 stabling sidings (design 3.3, spec 7.2) ----
@@ -1032,12 +1031,6 @@ function updateLeds() {
   const v = { hallY: hallLed('Y'), hallC: hallLed('C'), p1: plazaLed('p1'), p2: plazaLed('p2'), p3: plazaLed('p3') };
   for (const k in v) if (LEDS[k] !== v[k]) { LEDS[k] = v[k]; dirty = true; }
 }
-// The header (web/station.tmpl.html) shows the flip clock; the status line under it gets the age of the data.
-const clockEl = document.getElementById('status');
-setInterval(() => {
-  const txt = BOARD ? `${(BOARD.central && BOARD.central.city) || 'Central'} time · data ${mins(NOW - genMs(BOARD))} old` : 'Waiting for the board';
-  if (clockEl && clockEl.textContent !== txt) clockEl.textContent = txt;
-}, 1000);
 
 // ================= light, sky and weather from now.json (design 7.1 to 7.3) =================
 // Nothing here is tied to a place: the zone, the coordinates, the sun times, the light curve, the weather and the
@@ -1600,7 +1593,6 @@ const HALL_FRONT = (() => { SINK = []; // the hall again, drawn over the sun sha
   { const [x, y] = P(-1.1, HB + 0.01, 4.1); SINK.push({ t: 'clock', m: [...PLANE.j, x, y] }); }
   const o = compile(SINK); SINK = []; return o;
 })();
-const bgColour = () => (NIGHT > 0.4 ? '#141c33' : mixc(SKYC.bot, '#e4e1da', 0.5));
 // ---- band 3 statics: near lips and the plaza ----
 const LIPS = (() => { SINK = [];
   poly(P, [[16.0, 1.4, GRASS_Z], [17.0, 1.4, GRASS_Z], [17.0, PLAZA.j1, GRASS_Z], [16.0, PLAZA.j1, GRASS_Z]], 'MEADOW');
@@ -1673,11 +1665,6 @@ function rasterDucks() {
   }
 }
 // ---- drawing a train: per vehicle, with a clip at the hall face, a fade, and parcels ----
-function clipAlong_unused(c, t, lo, hi) {
-  const a = t.c - 0.9, b = t.c + 0.9, pts = [];
-  for (const u of [lo, hi]) for (const v of [a, b]) for (const z of [-2, 3]) pts.push(t.axis === 'i' ? P(u, v, z) : P(v, u, z));
-  c.beginPath(); convexHull(pts).forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.clip();
-}
 function drawTrain(c, t) {
   const lo = t.kind === 'S' ? -1e9 : HB, hi = t.kind === 'C' ? C_FADE[1] : t.kind === 'Y' ? Y_FADE[1] : (t.axis === 'i' ? PLAZA.i1 : PLAZA.j1);
   const fade = t.kind === 'C' ? C_FADE : t.kind === 'Y' ? Y_FADE : null;
