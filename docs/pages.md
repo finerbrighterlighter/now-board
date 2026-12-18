@@ -25,17 +25,20 @@ Every card and label goes through `safe()` in `station.js`. It keeps only a few 
 
 ### On phones
 
-iOS Safari 26 draws its status bar and a floating tab bar over the page, and clips page content above the tab bar.
+iOS Safari 26 draws its status bar and a floating glass tab bar over the page.
+Safari paints a solid band under the tab bar when a fixed element touches the bottom edge ([WebKit bug 297779](https://bugs.webkit.org/show_bug.cgi?id=297779), [WebKit bug 301756](https://bugs.webkit.org/show_bug.cgi?id=301756)).
+Content in the normal page flow shows through the glass. So nothing at the bottom of the station is fixed.
 
 | Part | How the page handles it |
 |---|---|
 | Status bar | The header is fixed at the top edge and pads for the status bar, so Safari tints the status bar navy |
-| Scene | The canvas covers the whole screen from the top edge (`100lvh`); the header lies on top |
-| Under the tab bar | The page background takes the scene's bottom colour (`PS.edge()` in `station.js`, every 2 s), so the tabs show the ground colour |
-| Rain | On touch screens the rain fades out over its last 90 px, so it does not stop at a hard line |
-| Panels | They keep clear of the safe areas; on touch screens they have no drop shadow |
+| Scene | `#view` is a normal block, one large viewport tall (`100lvh`). It runs under the tab bar, and the tab bar shows the scene |
+| Panels | The weather box and the departures panel are inside `#view` (`position:absolute`). Their bottom gap is the largest of: the safe area, `--tabgap`, and 80 px on an iPhone |
+| `--tabgap` | The part of the scene under the browser's bottom bar: the `#view` bottom minus the visible bottom (`innerHeight`, `visualViewport`). The page measures it on each resize. It is 0 on a desktop |
+| No page scroll | Only the scene pans. The header, the zoom, the panels and the ticket have `touch-action:none`. `#wrap` allows a pan only along an axis that can scroll. If the page scrolls, a script sets it back to 0 |
 
-Safari samples its bar colours once, so each colour change replaces the `theme-color` node to make it sample again. `html` and `body` never get `overflow:hidden`, which stops the sampling.
+`html` and `body` never get `overflow:hidden`, which stops Safari's colour sampler.
+Before 2026-12-19 the scene was fixed. The page then copied the scene's bottom colour into the page background every 2 s, so the band under the tab bar had the ground colour.
 
 ### The way into the departure hall
 

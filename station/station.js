@@ -942,6 +942,10 @@ function applyPad() {
   padX = Math.max(0, (wrap.clientWidth - WW * Z) / 2); padY = Math.max(0, (wrap.clientHeight - WH * Z) / 2);
   sizer.style.width = WW * Z + 'px'; sizer.style.height = WH * Z + 'px';
   sizer.style.marginLeft = padX + 'px'; sizer.style.marginTop = padY + 'px';
+  // a swipe pans the scene only along an axis that can scroll; otherwise the browser would move the page (on iOS Safari 26
+  // the scene is taller than the visible area) or pinch it. The scene's own pinch zoom is the touch handlers below.
+  const ax = (WW * Z > wrap.clientWidth + 1 ? 'pan-x ' : '') + (WH * Z > wrap.clientHeight + 1 ? 'pan-y' : '');
+  wrap.style.touchAction = ax.trim() || 'none';
 }
 function setZoom(z, cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2, save = true) {
   z = clamp(z, ZMIN, ZMAX);
@@ -2290,10 +2294,6 @@ if (depEl) {
 }
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
 window.PS = {
-  // The colour at the bottom of the view, computed like drawBackdrop's field (no pixel read: Safari may refuse
-  // getImageData on this canvas). The page uses it to tint the browser's tab bar.
-  edge: () => { if (!VW) return null; const v = view(), f = col(FIELD), h = hazeColour(), m = mixc(h, f, 0.7), t = clamp((v.vy + v.vh - Y_H) / 700, 0, 1);
-    return t <= 0 ? h : t < 0.45 ? mixc(h, m, t / 0.45) : t < 1 ? mixc(m, f, (t - 0.45) / 0.55) : f; },
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
   remaining, departure, yardArrival, lineArrival, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,

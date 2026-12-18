@@ -75,17 +75,19 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 <style>
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/ahn.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800;font-display:swap}
-:root{--edge:#b7bf8f;--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--dim:#aebbd8;--bg:#e9e5da;--hh:76px;
+:root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--dim:#aebbd8;--bg:#e9e5da;--hh:76px;
   --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
-html{margin:0;height:100%;overscroll-behavior:none;background:var(--edge);font:400 16px/1.45 var(--sans);color:var(--navy)}
-/* iOS Safari 26 draws its status bar and floating tab bar over the page. As in duck_exhibition, the scene canvas covers
-   the whole large viewport (lvh) and the fixed header lies on top. html and body never get overflow:hidden (it freezes Safari's colour sampler). */
-body{margin:0;height:100%;overscroll-behavior:none;background:var(--edge)} /* --edge: the scene's bottom colour; Safari tints the tab bar from it, the fixed header tints the status bar */
+html{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a;font:400 16px/1.45 var(--sans);color:var(--navy)}
+/* iOS Safari 26 draws its status bar and a floating glass tab bar over the page. Safari paints a solid band under the tab bar
+   when a fixed element touches the bottom edge (WebKit bugs 297779, 301756). So the scene is an in-flow block, one large
+   viewport tall (100lvh), and nothing at the bottom is fixed: the scene shows through the glass. The fixed header at the
+   top edge tints the status bar navy. html and body never get overflow:hidden (it freezes Safari's colour sampler). */
+body{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a}
 p,h1{margin:0}
 /* the header (header.tmpl.html), fixed at the top edge on the station: Safari tints the status bar from it (as in duck_exhibition) */
 .top{position:fixed;left:0;right:0}
 /* zoom: floats on the scene, top right */
-.zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
+.zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;touch-action:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
 .zoom button{width:44px;height:40px;padding:0;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
 .zoom button:active{transform:translate(-4px,4px);box-shadow:none}
 .zoom #zfit{font:700 14px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
@@ -102,10 +104,14 @@ p,h1{margin:0}
 @media (hover:hover){.zoom button:hover{background:var(--yellow);color:var(--navy)}.dep .more:hover{text-decoration:underline}}
 @media (pointer:coarse){.zoom button{height:44px}.dep .more{min-height:44px}}
 *{box-sizing:border-box}
-#view{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;z-index:0;background-color:var(--edge)}
-/* touch screens: iOS Safari 26 ends the layout viewport above its floating tab bar and clips the scene there; the area
-   under the tabs shows the page colour (the ground colour, --edge). The rain fades out over the last 90 px, so it does not stop at a hard line. */
-@media (hover:none) and (pointer:coarse){#wx{-webkit-mask-image:linear-gradient(#000 calc(100% - 90px),transparent);mask-image:linear-gradient(#000 calc(100% - 90px),transparent)}} /* the whole screen, under the status bar, the header and the tab bar, as in duck_exhibition */ /* Safari reads this CSS colour (not the drawn pixels) to tint the tab bar, as duck_exhibition does with its canvas */
+/* the scene: in flow, one large viewport tall, so it runs under the tab bar. No z-index: the panels inside it keep their
+   place among the header, the zoom and the ticket. The page does not scroll: only #wrap pans. */
+#view{position:relative;width:100%;height:100vh;height:100lvh;overflow:hidden}
+/* --bb: the room for the panels at the bottom. --tabgap (measured: the part of the scene under the browser's bottom bar)
+   or the safe area, whichever is more. iOS phones have a floor: Safari 26 floats its tab bar about 80 px over the page. */
+:root{--tabgap:0px;--iosfloor:0px;--bb:max(var(--sab),var(--tabgap),var(--iosfloor))}
+@supports (-webkit-touch-callout:none){@media (pointer:coarse) and (max-width:600px){:root{--iosfloor:80px}}}
+.top,.wxbox,.dep,.tip{touch-action:none} /* a swipe on them must not move the page (taps still work) */
 #cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
 #wrap{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #sizer{position:relative;flex:none}
@@ -119,14 +125,14 @@ p,h1{margin:0}
 .ttag:active{translate:-3px 3px;box-shadow:none} /* the translate property: station.js sets the inline transform that places the tag */
 .ttag>b{min-width:22px;height:22px;padding:0 3px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
 .plate .led{display:block;margin-top:3px;padding:2px 5px;background:#000;color:#ffb000;font:700 11px/1.2 var(--mono);letter-spacing:.04em;font-style:normal}
-.tip{position:fixed;z-index:9;max-width:300px;display:flex;background:#fff;color:var(--navy);font-size:14px;line-height:1.45;border:2px solid var(--navy);pointer-events:auto;cursor:pointer;overflow:hidden}
+.tip{position:absolute;z-index:9;max-width:300px;display:flex;background:#fff;color:var(--navy);font-size:14px;line-height:1.45;border:2px solid var(--navy);pointer-events:auto;cursor:pointer;overflow:hidden}
 .tip .stub{flex:none;width:44px;display:grid;place-items:start center;padding-top:12px;background:var(--navy);color:var(--yellow);font:700 18px/1 var(--sans);border-right:2px dashed #fff}
 .tip .body{padding:10px 12px 11px}
 .tip b{font-weight:700}
 .tip small{display:block;margin-top:4px;color:#4a5878}
 .ttag.mini{padding:3px}
 .tip[hidden]{display:none}
-.wxbox{position:fixed;left:calc(12px + var(--sal));bottom:calc(12px + var(--sab));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
+.wxbox{position:absolute;left:calc(12px + var(--sal));bottom:calc(12px + var(--bb));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
 .wxbox[hidden]{display:none}
 .wxbox .city{font-weight:700;font-size:14px;letter-spacing:.01em}
 .wxbox .now{font-size:14px}
@@ -134,8 +140,8 @@ p,h1{margin:0}
 .wxbox small{color:var(--dim);font-size:14px}
 .wxbox small.aur{color:#8ff0b8}
 .wxbox:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-@media (max-width:600px){.wxbox{left:calc(8px + var(--sal));bottom:calc(8px + var(--sab));min-width:0;padding:7px 10px 8px}.wxbox .t{font-size:17px}}
-.dep{position:fixed;right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));z-index:8;width:270px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans)}
+@media (max-width:600px){.wxbox{left:calc(8px + var(--sal));bottom:calc(8px + var(--bb));min-width:0;padding:7px 10px 8px}.wxbox .t{font-size:17px}}
+.dep{position:absolute;right:calc(12px + var(--sar));bottom:calc(12px + var(--bb));z-index:8;width:270px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans)}
 .dep h2{margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .dep .hd{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dep .hd i{margin-left:auto;font-style:normal;color:var(--dim);font-size:14px}
@@ -149,13 +155,13 @@ p,h1{margin:0}
 .dep .pill{display:none;font:700 14px/1.2 var(--mono);color:#ffb000}
 .dep.folded ul{display:none}.dep.folded .pill{display:inline}
 .dep .hd:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
-@media (max-width:600px){.dep{right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));width:auto;max-width:min(230px,60vw);padding:7px 10px 8px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:normal}
+@media (max-width:600px){.dep{right:calc(8px + var(--sar));bottom:calc(8px + var(--bb));width:auto;max-width:min(230px,60vw);padding:7px 10px 8px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:normal}
   /* the bottom bar on a phone: the weather box takes the room left of the folded departures panel (--depw, measured); it shows less
      (no air line: the ticket card has it), never smaller type. The open panel lies over it. */
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=40afbc79" defer></script>
+<script src="station.js?v=be01d069" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -179,12 +185,13 @@ p,h1{margin:0}
 </div>
 </div>
 </header>
-<div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div></div>
-<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
+<div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div>
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
 <ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2A</b><span>Glance</span><em id="dep2"></em></li><li><b>2B</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
-<button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
+<button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
+<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
+
 <div class="tip" id="tip" hidden></div>
 <script>
 /* The header. It reads the board that station.js polls (window.PS.BOARD); no second poll. */
@@ -223,19 +230,13 @@ p,h1{margin:0}
   }
   tick(); setInterval(tick, 1000);
 
-  // The page background and the scene element take the colour of the scene's bottom row (every 2 s), so the tab bar
-  // that Safari tints from them matches the ground. station.js computes it (PS.edge).
-  const root = document.documentElement;
-  setInterval(() => {
-    if (document.hidden) return;
-    const c = window.PS && window.PS.edge && window.PS.edge();
-    if (!c || root.style.getPropertyValue("--edge") === c) return;
-    root.style.setProperty("--edge", c);
-    // Safari samples its bar colours once; a new theme-color node makes it look again (duck_exhibition does the same)
-    const old = document.querySelector('meta[name="theme-color"]'), m = document.createElement("meta");
-    m.name = "theme-color"; m.content = "#00205B";
-    if (old) old.replaceWith(m); else document.head.append(m);
-  }, 2000);
+  // The panels at the bottom keep clear of the browser's bottom bar. --tabgap is the part of the scene (100lvh) below the
+  // visible area: about the tab bar on iOS Safari 26, 0 on a desktop. The page itself never scrolls: only the scene pans.
+  const root = document.documentElement, view = $("#view"), vv = window.visualViewport;
+  const gap = () => { const b = Math.min(innerHeight, vv ? vv.offsetTop + vv.height : innerHeight), g = Math.max(0, Math.min(160, Math.round(view.getBoundingClientRect().bottom - b)));
+    root.style.setProperty("--tabgap", g + "px"); };
+  gap(); addEventListener("resize", gap); if (vv) vv.addEventListener("resize", gap);
+  addEventListener("scroll", () => { if (scrollY || scrollX) scrollTo(0, 0); }, { passive: true });
 
   // Once the scene is up and the browser is idle, fetch the hall's files so the hall opens at once.
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
