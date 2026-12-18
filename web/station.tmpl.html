@@ -20,7 +20,9 @@ html{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a;font:400 1
 /* iOS Safari 26 draws its status bar and a floating glass tab bar over the page. Safari paints a solid band under the tab bar
    when a fixed element touches the bottom edge (WebKit bugs 297779, 301756). So the scene is an in-flow block, one large
    viewport tall (100lvh), and nothing at the bottom is fixed: the scene shows through the glass. The fixed header at the
-   top edge tints the status bar navy. html and body never get overflow:hidden (it freezes Safari's colour sampler). */
+   top edge tints the status bar navy. html and body never get overflow:hidden (it freezes Safari's colour sampler).
+   Safari does not draw the page under the lower part of the tab bar and the home indicator: it fills that strip from the page
+   background. station.js (rootGround) sets the html and body background to the ground colour at the bottom of the view. */
 body{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a}
 p,h1{margin:0}
 /* the header (header.tmpl.html), fixed at the top edge on the station: Safari tints the status bar from it (as in duck_exhibition) */

@@ -1188,7 +1188,6 @@ function sky() {
     if (n !== NIGHT || dim !== DIM) { NIGHT = n; DIM = dim; WINC = n > 0.4 ? '#ffd76a' : '#9fd0ee'; duckRaster = null; }
     colMemo.clear(); staticDirty = true;
   }
-  document.body.style.background = n > 0.4 ? '#1b2238' : '';
   dirty = true;
 }
 // ---- colour grading: night, weather dimming, and the ground surfaces (wet, snow, frost; design 7.4) ----
@@ -1289,6 +1288,21 @@ const hazeColour = () => mixc(SKYC.bot, '#ffffff', 0.25);
 function fieldGradient(c) { // the same gradient wherever the field is painted (backdrop and cache), so no seams
   const gf = c.createLinearGradient(0, Y_H, 0, Y_H + 700);
   gf.addColorStop(0, hazeColour()); gf.addColorStop(0.45, mixc(hazeColour(), col(FIELD), 0.7)); gf.addColorStop(1, col(FIELD)); return gf;
+}
+// The page background (html and body) takes the colour of the ground at the bottom edge of the view. iOS Safari 26 does not
+// draw the page under the lower part of its tab bar and the home indicator: it fills that strip from the page background
+// (WebKit bugs 297779, 301756). So the strip has the ground colour. The colour comes from the same values that paint the
+// ground (field gradient or meadow, then the golden and blue hour tint); fog and haze are 0 at the bottom. No pixel read.
+const hitCtx = document.createElement('canvas').getContext('2d');
+let rootBg = '';
+function rootGround(v) {
+  const x = v.vx + v.vw / 2, y = v.vy + v.vh;
+  let k;
+  if (hitCtx.isPointInPath(PATCH, x, y)) k = col(GRASS);
+  else { const f = clamp((y - Y_H) / 700, 0, 1), a = hazeColour(), m = mixc(a, col(FIELD), 0.7); k = f < 0.45 ? mixc(a, m, f / 0.45) : mixc(m, col(FIELD), (f - 0.45) / 0.55); }
+  const ta = Math.min(1, SKYC.tintA * 1.6);
+  if (ta > 0.005) { const T = hex2(SKYC.tint); k = '#' + hex2(k).map((c, i) => Math.round(c * (1 - ta + ta * T[i] / 255)).toString(16).padStart(2, '0')).join(''); }
+  if (k !== rootBg) { rootBg = k; document.documentElement.style.background = k; document.body.style.background = k; }
 }
 function drawBackdrop(c, v) {
   const deck = WX.cond === 'cloudy' || PRECIP.has(WX.cond), x0 = v.vx - 4, x1 = v.vx + v.vw + 4;
@@ -1788,6 +1802,7 @@ function render(now) {
     g.globalAlpha = 1;
   }
   drawAir(g, v);
+  rootGround(v);
   if (DEBUG) drawDebug();
   for (const t of trains) placeTag(t);
 }
