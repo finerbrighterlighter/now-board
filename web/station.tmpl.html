@@ -29,7 +29,7 @@ p,h1{margin:0}
 .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 .eyebrow{color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
 .title{min-width:0}
-h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
 .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
 #hallx:not([hidden])+.clk{margin-left:14px}
 #hallx{margin-left:auto}
@@ -65,13 +65,15 @@ h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;white-spa
 #hallx:active{transform:translate(-4px,4px);box-shadow:none}
 #hallx[hidden]{display:none}
 #hallx svg{width:16px;height:16px}
-#hallx:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+#hallx:focus{outline:none}
+html[data-kbd] #hallx:focus-visible{outline:3px solid var(--yellow);outline-offset:3px} /* the ring for keyboard focus only: open() moves focus here, and Safari shows :focus-visible for that after a tap */
 @media (max-width:600px){.top .wrap{gap:8px;padding:8px 10px}.logo{width:34px;height:34px;padding:4px;font-size:10px}.logo::after{top:4px;right:4px;width:6px;height:6px}
   .eyebrow,#status{display:none}h1{margin:0;font-size:17px;line-height:1.15}.clk{gap:8px}#duck-status svg{width:30px}
   .flap{gap:2px}.flap b{width:18px;height:28px;font:700 18px/28px var(--mono)}
   .zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}
   #hallx{padding:0 9px;gap:5px}#hallx svg{width:13px;height:13px}
   .hall-open #duck-status{display:none}}
+@media (max-width:389px){.hall-open h1{display:none}} /* hall open on a narrow phone: the name would take three lines; the station view shows it */
 @media (hover:hover){.zoom button:hover{background:var(--yellow);color:var(--navy)}#hallx:hover,.dep .more:hover{text-decoration:underline}}
 @media (pointer:coarse){.zoom button,#hallx{height:44px}.dep .more{min-height:44px}}
 @media (prefers-reduced-motion:reduce){#hall{transition:none}.flap b.f{animation:none}}
@@ -123,7 +125,10 @@ h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;white-spa
 .dep .pill{display:none;font:700 14px/1.2 var(--mono);color:#ffb000}
 .dep.folded ul{display:none}.dep.folded .pill{display:inline}
 .dep .hd:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
-@media (max-width:600px){.dep{right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));width:auto;max-width:min(230px,60vw);padding:7px 10px 8px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:normal}}
+@media (max-width:600px){.dep{right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));width:auto;max-width:min(230px,60vw);padding:7px 10px 8px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:normal}
+  /* the bottom bar on a phone: the weather box takes the room left of the folded departures panel (--depw, measured); it shows less
+     (no air line: the ticket card has it), never smaller type. The open panel lies over it. */
+  .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
 <script src="station.js" defer></script>
@@ -168,6 +173,12 @@ h1{margin-top:4px;font:700 26px/1.15 var(--sans);letter-spacing:.005em;white-spa
   const top = $("#top"), hall = $("#hall"), frame = $("#hallframe");
   const hh = () => document.documentElement.style.setProperty("--hh", top.offsetHeight + "px");
   hh(); addEventListener("resize", hh); new ResizeObserver(hh).observe(top);
+  // The width of the folded departures panel: the weather box on a phone takes only the room left of it.
+  const dep = $("#dep"), depw = () => { if (dep.classList.contains("folded")) document.documentElement.style.setProperty("--depw", dep.offsetWidth + "px"); };
+  depw(); new ResizeObserver(depw).observe(dep);
+  // Input mode: the focus ring of the Station button shows for keyboard use only.
+  addEventListener("keydown", e => { if (e.key === "Tab" || e.key === "Escape" || e.key === "Enter") document.documentElement.dataset.kbd = ""; }, true);
+  addEventListener("pointerdown", () => { delete document.documentElement.dataset.kbd; }, true);
 
   // Flip clock in the Central zone, title from the board, and the status duck (the same rules as the hall).
   let fmt = null, zone = "";
