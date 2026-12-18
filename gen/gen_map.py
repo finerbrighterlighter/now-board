@@ -49,25 +49,26 @@ YARD_NOTE = "dash and ink read straight from here"
 PLAIN_CAPTION = {"P", "D", "Y"}
 READ_STROKE = 'fill="none" stroke="#7a8296" stroke-width="2.5" stroke-dasharray="7 6"'  # L5: a reader polls a hub
 
-# Advance widths of Atkinson Hyperlegible Next at weight 600, per 1000 em, for U+0020 to U+007E.
-_ADV = [303, 298, 362, 730, 604, 953, 727, 195, 324, 324, 485, 598, 252, 369, 253, 424, 656, 430, 569, 592,
-        621, 602, 617, 529, 621, 578, 253, 253, 564, 617, 564, 526, 780, 662, 634, 654, 683, 589, 562, 711,
-        699, 415, 546, 654, 548, 848, 710, 737, 617, 747, 639, 604, 592, 687, 628, 877, 666, 627, 615, 333,
-        424, 344, 573, 391, 274, 544, 587, 502, 586, 555, 349, 582, 565, 285, 255, 536, 301, 870, 565, 567,
-        587, 591, 368, 497, 360, 559, 509, 723, 522, 499, 492, 370, 249, 370, 543]
+# Advance widths of Atkinson Hyperlegible Next at weight 700, per 1000 em, for U+0020 to U+007E.
+# Calm type (2026-12-18): map names are 700 (were 600); weights 400 and 700 only.
+_ADV = [312, 303, 390, 765, 610, 969, 725, 210, 335, 335, 485, 595, 271, 373, 272, 440, 659, 440, 579, 600,
+        624, 607, 626, 537, 624, 571, 272, 272, 569, 612, 569, 547, 781, 678, 643, 658, 688, 597, 566, 718,
+        701, 424, 561, 663, 552, 858, 717, 746, 629, 756, 650, 610, 607, 686, 644, 886, 685, 650, 618, 340,
+        440, 344, 582, 400, 288, 552, 596, 510, 596, 563, 365, 593, 571, 300, 259, 555, 318, 882, 571, 576,
+        596, 599, 376, 508, 376, 567, 530, 740, 539, 521, 505, 381, 254, 381, 537]
 NAME_PX, SUB_PX, SUB_GAP, AGE_W, COL_GAP, INDENT = 14.5, 13, 9, 34, 10, 16
 
 STYLE = (
-    "#map text{font:600 14.5px 'Atkinson Hyperlegible Next',sans-serif}"
+    "#map text{font:700 14.5px 'Atkinson Hyperlegible Next',sans-serif}"
     "#map .age,#map .lc,#map .pax,#map .mono,#map .wg{font-family:'Atkinson Hyperlegible Mono',monospace}"
     "#map .sb,#map .on,#map .note{font-size:13px;font-weight:400;fill:#666}"
     "#map .note{fill:#555}"
     "#map .age{font-size:12.5px;font-weight:400;fill:#333;text-anchor:end}"
     "#map .lc{font-size:12.5px;font-weight:700;letter-spacing:.1em}"
-    "#map .bt{font-size:12px;font-weight:800;fill:#00205B;text-anchor:middle}"
+    "#map .bt{font-size:12px;font-weight:700;fill:#00205B;text-anchor:middle}"
     "#map .m{text-anchor:middle}"
     "#map .w{fill:#fff}"
-    "#map .big{font-size:20px;font-weight:800}"
+    "#map .big{font-size:20px;font-weight:700}"
     "#map .sub{font-size:13px;font-weight:400}"
     "#map .pax{font-size:10px;font-weight:700}"
     "#map .state{font-size:12px;font-weight:400;fill:#555}"
@@ -408,7 +409,7 @@ def render_svg(net: Network, demo: bool = False) -> str:
         cx = b.x + b.w / 2
         p.append(f'<g id="depot-{b.id}"><rect x="{b.x}" y="{b.y}" width="{b.w}" height="{b.h}" rx="8"'
                  f' fill="#fff" stroke="#000" stroke-width="3.5"/>'
-                 f'<text class="m" x="{cx:g}" y="{b.y + 21}" style="font-size:17px;font-weight:800">{escape(b.name)}</text>'
+                 f'<text class="m" x="{cx:g}" y="{b.y + 21}" style="font-size:17px;font-weight:700">{escape(b.name)}</text>'
                  f'<text class="state m" x="{cx:g}" y="{b.y + 37}">{"open" if demo else ""}</text>'
                  f'<text class="state s2" x="{b.x - 10}" y="{b.y + b.h / 2 + 4:g}" text-anchor="end"/></g>')
 

@@ -271,7 +271,7 @@ function vehicle(axis, len, draw, lo = -1e9, hi = 1e9) { // local coords: u alon
     box(u0, u1, v0, v1, z0, z1, c) { u0 = Math.max(u0, lo); u1 = Math.min(u1, hi); if (u1 <= u0) return; const [a0, b0] = W(u0, v0), [a1, b1] = W(u1, v1); boxW(PR, Math.min(a0, a1), Math.max(a0, a1), Math.min(b0, b1), Math.max(b0, b1), z0, z1, c); },
     face(pts, n, c) { if (!pts.every(p => inU(p[0]))) return; const nw = axis === 'i' ? n : [n[1], n[0], n[2]]; if (nw[0] + nw[1] + nw[2] <= 1e-6) return; SINK.push({ t: 'p', pts: pts.map(p => T(...p)), f: c[0] === '#' ? shade(c, litK(nw)) : c }); },
     raw(pts, c) { pts = pts.map(p => [clamp(p[0], lo, hi), p[1], p[2]]); SINK.push({ t: 'p', pts: pts.map(p => T(...p)), f: c }); },
-    text(t, u, z, size, fill) { if (!inU(u - 0.4) || !inU(u + 0.4)) return; const [x, y] = T(u, 1.0, z); SINK.push({ t: 't', text: t, m: [...(axis === 'i' ? PLANE.j : PLANE.i), x, y], size, f: fill, a: 'center', w: 800 }); },
+    text(t, u, z, size, fill) { if (!inU(u - 0.4) || !inU(u + 0.4)) return; const [x, y] = T(u, 1.0, z); SINK.push({ t: 't', text: t, m: [...(axis === 'i' ? PLANE.j : PLANE.i), x, y], size, f: fill, a: 'center', w: 700 }); },
   };
   SINK = []; draw(V); const ops = compile(SINK); SINK = []; return { ops, len, axis, draw };
 }
@@ -1220,7 +1220,7 @@ function resize() {
 }
 addEventListener('resize', resize);
 new ResizeObserver(() => { if (wrap.clientWidth !== VW || wrap.clientHeight !== VH) resize(); }).observe(wrap);
-const FONT = '"Atkinson Hyperlegible Next",system-ui,sans-serif', MONO = '"Atkinson Hyperlegible Mono",ui-monospace,monospace';
+const FONT = '"Atkinson Hyperlegible Next",Verdana,sans-serif', MONO = '"Atkinson Hyperlegible Mono",ui-monospace,monospace';
 function drawOps(c, ops) {
   for (const o of ops) {
     if (o.t === 'p') { if (o.f === 'POND') { c.fillStyle = mixc(col(SKYC.top), '#4d6f8a', 0.45); c.fill(o.path); } else if (o.f === 'MEADOW') meadow(c, o.path); else if (o.f === 'LAND') { c.fillStyle = fieldGradient(c); c.fill(o.path); meadow(c, o.path); } else { c.fillStyle = col(o.f); c.fill(o.path); } }
@@ -1619,7 +1619,7 @@ function drawLedPanel(c, b, lines) { // a live board on a +i or +j face: rows of
   lines.forEach(([code, text], k) => {
     const ry = pad + k * rh, rr = rh * 0.36;
     if (code) { c.fillStyle = YELLOW; c.beginPath(); c.arc(pad + rr, ry + rh / 2 - pad / 2, rr, 0, Math.PI * 2); c.fill();
-      c.fillStyle = NAVY; c.font = `800 ${rr * 1.3}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(code, pad + rr, ry + rh / 2 - pad / 2 + rr * 0.08); }
+      c.fillStyle = NAVY; c.font = `700 ${rr * 1.3}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(code, pad + rr, ry + rh / 2 - pad / 2 + rr * 0.08); }
     const lx = code ? pad * 2 + rr * 2 : pad;
     c.fillStyle = '#05070d'; c.fillRect(lx, ry + rh * 0.12, w - lx - pad, rh * 0.62);
     c.fillStyle = '#ffb000'; let fs = rh * 0.42; c.font = `700 ${fs}px ${MONO}`; c.textAlign = 'left'; c.textBaseline = 'middle';
