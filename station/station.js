@@ -339,9 +339,11 @@ const shunter = () => vcache('sh', () => vehicle('i', 2.2, V => {
   V.box(1.35, 2.15, 0.08, 0.92, 0.45, 1.35, YELLOW); V.box(1.45, 2.05, 0.92, 0.93, 0.95, 1.25, '#a9d8f5');
   V.box(2.15, 2.17, 0.2, 0.8, 0.5, 0.62, '#ffffff');
 }));
-const goodsWagon = () => vcache('gw', () => vehicle('i', 1.1, V => {
+// the last wagon carries the lamps at the line end: red on the way in ('tail'), white when it leads the empty train out ('lead')
+const goodsWagon = (lamp = '') => vcache('gw' + lamp, () => vehicle('i', 1.1, V => {
   V.raw([[-0.03, -0.1, 0], [1.13, -0.1, 0], [1.13, 1.1, 0], [-0.03, 1.1, 0]], 'rgba(10,15,30,.2)');
   V.box(0.15, 0.95, 0.15, 0.85, 0.05, 0.3, '#2b2b2b'); V.box(0.02, 1.08, 0.05, 0.95, 0.3, 0.42, '#4a505c');
+  if (lamp) { const c = lamp === 'lead' ? '#ffffff' : '#c8102e'; V.box(1.08, 1.1, 0.12, 0.26, 0.31, 0.41, c); V.box(1.08, 1.1, 0.74, 0.88, 0.31, 0.41, c); }
 }));
 const PARCEL_H = 0.45;
 const wagonParcel = sealed => vcache('wp' + sealed, () => vehicle('i', 1.1, V => {
@@ -453,8 +455,10 @@ function lockTick() {
   }
 }
 // ---- pools: 1-D queues on their own back edges (M4) ----
+// where the porters take the cargo: the van door of a line train at the berth (its middle, u0 + 2.6 + 0.7)
+const PICK_C = [DOOR_C[0], HB + 0.3 + 3.3];
 const POOLS = {
-  C: { list: [], spot: k => [0.8, 5.2 + k * 1.0], n: 4, app: [[0.8, 4.2, 'Cq'], [0.3, 4.2], [DOOR_C[0], DOOR_C[1], 'Capp']] },
+  C: { list: [], spot: k => [0.8, 5.2 + k * 1.0], n: 4, app: [[0.8, 4.2, 'Cq'], [0.3, 4.2], [PICK_C[0], PICK_C[1], 'Capp']] },
   Y: { list: [], spot: k => [5.1 + k * 0.8, 0.8], n: 10, app: [[4.0, 0.8, 'Yq'], [4.0, 0.3], [DOOR_Y[0], DOOR_Y[1], 'Yapp']] },
 };
 function reflow(pk) {
@@ -483,33 +487,43 @@ function remaining(pk) {
   if (pk === 'C') { const t = CEN.berth; return t && (t.state === 'in' || t.state === 'unload') ? t.parcels.length : 0; }
   const t = YRD.cur; return t && t.state !== 'out' ? t.wagons.reduce((s, w) => s + w.parcels.length, 0) : 0;
 }
+// Yard porters walk along the platform edge to the wagon they unload: out on lane j = Y_OUT, stand at j = Y_STAND,
+// back to door dY on lane j = Y_BACK (the safety line), then up the Yard aisle.
+const Y_OUT = 0.55, Y_STAND = 0.3, Y_BACK = 0.15;
+const wagonI = k => Y_BERTH + GOODS_LOCO + (k + 0.5) * WAGON; // the middle of wagon k at the stop
 function dispatch(pk) {
   const P_ = POOLS[pk];
-  let claimed = ducks.filter(d => d.pool === pk && (d.task === 'toDoor' || d.task === 'atDoor')).length;
+  const mine = ducks.filter(d => d.pool === pk && (d.task === 'toDoor' || d.task === 'atDoor'));
+  let claimed = mine.length;
   const need = remaining(pk);
   while (claimed < need) {
+    let path = P_.app, wk = null;
+    if (pk === 'Y') { // the first wagon with more parcels than porters on the way to it
+      const t = YRD.cur; wk = t.wagons.findIndex((w, k) => w.parcels.length > mine.filter(o => o.wk === k).length);
+      if (wk < 0) break;
+      const wi = wagonI(wk); path = [[4.0, 0.8, 'Yq'], [4.0, Y_OUT], [wi, Y_OUT, 'Yo'], [wi, Y_STAND, 'Yw' + wk]];
+    }
     const d = P_.list.find(x => x.home); if (!d) break;
-    P_.list.splice(P_.list.indexOf(d), 1); d.home = false; d.task = 'toDoor'; claimed++;
-    d.go(P_.app, () => { d.task = 'atDoor'; d.lane = pk + 'app'; });
+    P_.list.splice(P_.list.indexOf(d), 1); d.home = false; d.task = 'toDoor'; d.wk = wk; claimed++; mine.push(d);
+    d.go(path, () => { d.task = 'atDoor'; d.lane = pk === 'Y' ? 'Yw' + wk : pk + 'app'; });
   }
   reflow(pk);
 }
-function doorSource(pk) { // what the head at the door can take now
+function doorSource(pk, d) { // what a porter at the train can take now
   if (pk === 'C') {
     const t = CEN.berth; if (!t || !(t.state === 'in' || t.state === 'unload') || !t.parcels.length) return null;
     return { can: t.state === 'unload', take: () => { const p = t.parcels.shift(); renderTag(t); return p; } };
   }
-  const t = YRD.cur; if (!t || t.state === 'out' || !t.wagons.some(w => w.parcels.length)) return null;
-  const w = t.wagons[t.k];
-  return { can: t.state === 'unload' && w && w.parcels.length > 0, take: () => { const p = w.parcels.pop(); renderTag(t); return p; } };
+  const t = YRD.cur; if (!t || t.state === 'out') return null;
+  const w = t.wagons[d.wk]; if (!w || !w.parcels.length) return null;
+  return { can: t.state === 'unload', take: () => { const p = w.parcels.pop(); renderTag(t); return p; } };
 }
 function doorTick(pk, dt) {
   for (const d of ducks) {
     if (d.pool !== pk || d.task !== 'atDoor') continue;
-    const src = doorSource(pk);
+    const src = doorSource(pk, d);
     if (!src) { // nothing left to take: back to the queue
-      const [di, dj] = pk === 'C' ? DOOR_C : DOOR_Y;
-      joinQueue(d, pk, qs => (pk === 'C' ? [[di, qs[1]], [qs[0], qs[1]]] : [[qs[0], dj], [qs[0], qs[1]]])); continue;
+      joinQueue(d, pk, qs => (pk === 'C' ? [[PICK_C[0], qs[1]], [qs[0], qs[1]]] : [[d.i, Y_OUT], [qs[0], Y_OUT], [qs[0], qs[1]]])); d.wk = null; continue;
     }
     if (!src.can) { d.pickT = 0; continue; }
     d.pickT += dt; if (d.pickT < 0.6) continue;
@@ -519,7 +533,9 @@ function doorTick(pk, dt) {
 function pickUp(d, p) {
   const sl = SLOTS[p.slotKey];
   d.cargo = { slotKey: p.slotKey, at: p.at }; d.setState(sl.sealed ? 'snew' : 'new'); d.task = 'carry'; d.lane = null; d.skewNow = 0; STATS.pickups++;
-  d.go(carryPath(sl), () => deliver(d, sl));
+  // first back to the door: Central from the van door down to the carrier lane, Yard along the platform edge
+  const lead = d.pool === 'C' ? [[DOOR_C[0], DOOR_C[1], 'Cd']] : [[d.i, Y_BACK, 'Yb'], [DOOR_Y[0], Y_BACK, 'Yb']];
+  d.wk = null; d.go([...lead, ...carryPath(sl)], () => deliver(d, sl));
 }
 function deliver(d, sl) {
   STATS.carries++; STATS.maxLoadedSkew = Math.max(STATS.maxLoadedSkew, d.skewNow);
@@ -556,9 +572,10 @@ const CEN = { queue: [], berth: null };
 const SID = SIDING_I.map(i => ({ i, train: null, res: null }));
 const DECK = { i: CM, v: 0, jobs: [], job: null, moving: false };
 // Trains come in from the line (the C_FADE edge, high j) toward the hall: loco first, the van behind it. Positions are u0,
-// the hall end of the train. The berth puts the van at door dC; the loco nose is just inside the hall face (a train shed).
+// the hall end of the train. At the berth the loco nose stands 0.3 clear of the hall face (owner, 2026-12-19: no part of the
+// train inside the hall), and the porters walk up to the van door (PICK_C).
 // The sidings lie between the hall and the traverser pit, so a train reaches them over the deck and leaves over it again.
-const HOLD_U0 = C_FADE[1] + 0.2, BERTH_U0 = -0.6, DECK_U0 = PIT.j0 + 0.1, SIDING_U0 = 2.2;
+const HOLD_U0 = C_FADE[1] + 0.2, BERTH_U0 = HB + 0.3, DECK_U0 = PIT.j0 + 0.1, SIDING_U0 = 2.2;
 function lineInterval(line) {
   const l = BOARD && (BOARD.lines || []).find(x => x.id === line);
   if (l && l.every_s) return l.every_s * 1000;
@@ -653,11 +670,12 @@ function deckTick(dt) {
   }
 }
 
-// ---- Yard: the goods train feeds door dY like a conveyor (design 3.1, M1). It comes in from the line (Y_FADE, high i)
-// toward the hall, loco first. It stops with each wagon in turn at door dY, then runs on into the hall (the hall face
-// clips it, like a train shed) and is gone. It never reverses. ----
+// ---- Yard: the goods train comes in from the line (Y_FADE, high i) toward the hall, loco first, and stops once with the
+// loco nose 0.3 clear of the hall face. The porters walk along the platform edge to each wagon. When it is empty, it backs
+// out to the line the way it came (white lamp on the last wagon). It never enters the hall (owner, 2026-12-19). A new
+// goods train waits out on the line until the empty one is gone: there is one Yard track. ----
 const YRD = { cur: null, waiting: null };
-const GOODS_LOCO = 2.2, WAGON = 1.1;
+const GOODS_LOCO = 2.2, WAGON = 1.1, Y_BERTH = HB + 0.3, MAX_WAGONS = 9; // 9 wagons reach to i = 12.1, inside the floor
 function yardArrival(drops) {
   if (YRD.cur) { // at most one train waits out on the line; newer drops ride on it
     if (!YRD.waiting) YRD.waiting = [];
@@ -667,27 +685,27 @@ function yardArrival(drops) {
   startGoods(drops);
 }
 function startGoods(drops) {
+  if (drops.length > MAX_WAGONS) { YRD.waiting = [...(YRD.waiting || []), ...drops.slice(MAX_WAGONS)]; drops = drops.slice(0, MAX_WAGONS); } // the rest takes the next train
   const at = Math.max(...drops.map(d => d.at || NOW));
   const wagons = drops.map(d => ({ drop: d, parcels: d.slots.map(s => ({ slotKey: s, at: d.at || at, sealed: SLOTS[s].sealed })) }));
   // vehicles from the hall end: the loco (it leads), then wagon 1 ... wagon n; wagon 1 reaches the door first
-  const veh = [{ len: GOODS_LOCO, vd: shunter() }, ...wagons.map(w => ({ len: WAGON, vd: goodsWagon(), wagon: w }))];
-  const t = { kind: 'Y', axis: 'i', c: YM, z: RAIL_Z, veh, wagons, k: 0, state: 'in', v: 0, at, drops };
+  const veh = [{ len: GOODS_LOCO, vd: shunter() }, ...wagons.map((w, k) => ({ len: WAGON, vd: goodsWagon(k === wagons.length - 1 ? 'tail' : ''), wagon: w }))];
+  const t = { kind: 'Y', axis: 'i', c: YM, z: RAIL_Z, veh, wagons, state: 'in', v: 0, at, drops };
   layout(t); t.u0 = Y_FADE[1] + 0.1; // out on the line, beyond the fade
-  t.meta = { code: 'Y', colour: YELLOW, ink: NAVY, title: 'Yard goods', short: () => `Yard goods · ${drops.length} drop${drops.length > 1 ? 's' : ''}`,
-    sub: () => `from the collectors · ${drops.length} drop${drops.length > 1 ? 's' : ''} · arrived ${ago(at)}`,
+  t.meta = { code: 'Y', colour: YELLOW, ink: NAVY, title: 'Yard goods', short: tt => (tt.state === 'out' ? 'Yard goods · empty' : `Yard goods · ${drops.length} drop${drops.length > 1 ? 's' : ''}`),
+    sub: tt => `from the collectors · ${drops.length} drop${drops.length > 1 ? 's' : ''} · arrived ${ago(at)}` + (tt.state === 'out' ? '<br>Goes back to the line, empty' : ''),
     rows: () => wagons.map(w => ({ text: `${w.drop.name} → ${[...new Set(w.drop.slots.map(x => PLAT_NAME[SLOTS[x].pid]))].join(', ')}`, done: !w.parcels.length })) };
   YRD.cur = addTrain(t);
 }
-const goodsTarget = t => 2.6 - GOODS_LOCO - (t.k + 0.5) * WAGON; // u0 when wagon k stands at door dY (i = 2.6)
 function goodsTick(dt) {
   const t = YRD.cur; if (!t) return;
-  if (t.state === 'in' || t.state === 'move') {
-    if (approachV(t, 'u0', goodsTarget(t), t.state === 'in' ? 4 : 1.4, t.state === 'in' ? 2 : 1.5, dt)) { t.state = 'unload'; dispatch('Y'); }
+  if (t.state === 'in') {
+    if (approachV(t, 'u0', Y_BERTH, 4, 2, dt)) { t.state = 'unload'; t.stopT = 0; dispatch('Y'); }
   } else if (t.state === 'unload') {
-    if (!t.wagons[t.k].parcels.length) { t.k++; t.state = t.k >= t.wagons.length ? 'out' : 'move'; t.v = 0; renderTag(t); }
+    if (!t.wagons.some(w => w.parcels.length)) { t.stopT += dt; if (t.stopT > 1.5) { t.state = 'out'; t.v = 0; t.veh[t.veh.length - 1].vd = goodsWagon('lead'); renderTag(t); } }
   } else if (t.state === 'out') {
-    t.v = Math.min(3, t.v + 1.5 * dt); t.u0 -= t.v * dt; // empty: on into the hall
-    if (t.u0 + t.len < HB) { dropTrain(t); YRD.cur = null; if (YRD.waiting) { const w = YRD.waiting; YRD.waiting = null; startGoods(w); } }
+    t.v = Math.min(4, t.v + 1.5 * dt); t.u0 += t.v * dt; // empty: backs out to the line, last wagon first
+    if (t.u0 > Y_FADE[1]) { dropTrain(t); YRD.cur = null; if (YRD.waiting) { const w = YRD.waiting; YRD.waiting = null; startGoods(w); } }
   }
 }
 
@@ -2071,7 +2089,7 @@ function gestureTransform(c, d, now) {
 const PUFFS = Array.from({ length: 24 }, () => ({ t0: -9, x: 0, y: 0, band: 1 })), SPARKS = Array.from({ length: 40 }, () => ({ t0: -9, x: 0, y: 0, vx: 0, vy: 0, band: 1 }));
 let puffHead = 0, sparkHead = 0;
 function leadEnd(t) { // the leading end along the axis and the travel direction
-  const fwd = t.kind === 'S' ? t.state === 'out' : t.kind === 'C' && ['toDeck', 'fetch', 'out'].includes(t.state); // Yard trains always run toward the hall
+  const fwd = t.kind === 'S' ? t.state === 'out' : t.kind === 'C' ? ['toDeck', 'fetch', 'out'].includes(t.state) : t.state === 'out'; // an empty Yard train backs out
   return fwd ? [t.u0 + t.len, 1] : [t.u0, -1];
 }
 const trainPt = (t, along, dz, side = 0) => (t.axis === 'i' ? P(along, t.c + side, t.z + dz) : P(t.c + side, along, t.z + dz));
