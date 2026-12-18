@@ -20,6 +20,7 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 | `board.json` line states, `fib` | The station master: on time, delayed or maintenance |
 
 Both pages have the same header: station name, status duck and flip clock. Its one source is `web/header.tmpl.html`; `gen/gen_map.py` puts it into both pages.
+The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old"), and the header turns red on both when the board is more than 3 min old.
 The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
 Every card and label goes through `safe()` in `station.js`. It keeps only a few text tags, and only `class` and `style`. So a preview parameter or a song title cannot inject markup.
 
@@ -28,6 +29,8 @@ Every card and label goes through `safe()` in `station.js`. It keeps only a few 
 iOS Safari 26 draws its status bar and a floating glass tab bar over the page.
 Safari paints a solid band under the tab bar when a fixed element touches the bottom edge ([WebKit bug 297779](https://bugs.webkit.org/show_bug.cgi?id=297779), [WebKit bug 301756](https://bugs.webkit.org/show_bug.cgi?id=301756)).
 Content in the normal page flow shows through the glass. So nothing at the bottom of the station is fixed.
+
+> **Not confirmed on an iPhone.** The 2026-12-19 layout (this table, and the hall scroll below) passed in desktop Chromium at 390 x 844 only. Headless Chromium has no glass tab bar. Only a screenshot from an iPhone with iOS Safari 26 can confirm: (1) the scene shows under the tab bar, with no solid band; (2) the status bar is navy; (3) the weather box and the departures pill sit above the tab bar; (4) the end of the hall scrolls above the tab bar.
 
 | Part | How the page handles it |
 |---|---|
@@ -75,7 +78,8 @@ The motion is a cross-document view transition (`@view-transition`, in `header.t
 
 The hall was a frame on the station page before 2026-12-18. iOS Safari cannot use the scroll of a fixed frame as the page scroll, so the end of the hall stayed under the tab bar.
 
-After the scene is up and the browser is idle, the station prefetches `hall.html`, `app.js` and `app.css`, so the hall opens at once.
+After the scene is up and the browser is idle, the station fetches `hall.html`, `app.js` and `app.css` into the browser cache, so the hall opens at once.
+It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answers a request with `Sec-Purpose: prefetch` from its cache only, and gives HTTP 503 when the file is not in its cache. `hall.html` has `no-cache`, so it is never in that cache.
 
 ### Preview options
 
@@ -92,7 +96,7 @@ After the scene is up and the browser is idle, the station prefetches `hall.html
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 70 KB | 75 KB |
+| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 72 KB | 75 KB |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 

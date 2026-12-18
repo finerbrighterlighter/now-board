@@ -41,6 +41,7 @@ The page is public, but some cargo is not. A stop that carries the owner's own d
 | [docs/model.md](docs/model.md) | How to read the board: the five-level model, the terms, the platforms |
 | [docs/pages.md](docs/pages.md) | The station and the departure hall: data in the scene, phones, previews, weight, ducks |
 | [docs/operations.md](docs/operations.md) | Settings, deploy, the job lines, the sealed rule |
+| [docs/decisions.md](docs/decisions.md) | Decisions with the date and the reason |
 
 ## How it works
 
@@ -50,7 +51,7 @@ flowchart LR
   T["systemd timers<br/>cron_watch status"] --> B
   N["network.json<br/>lines and stations"] --> B
   B --> J["www/board.json"]
-  J --> ST["station (front page)<br/>station.js polls every 20 s"]
+  J --> ST["station (front page)<br/>station.js polls every 30 s"]
   J --> P["departure hall<br/>app.js polls every 30 s"]
   ST -. "Departure hall" .-> P
   G["gen/gen_map.py"] --> P
@@ -97,7 +98,7 @@ web/                  station.tmpl.html -> index.html, hall.tmpl.html -> hall.ht
 ops/                  deploy.sh, now-board.service.in, now-board.timer
 tools/                weight.py (page budgets), subset_fonts.sh, make_duck.py, sync_ducks.py, stamp.py, STAMP.md
 tests/                pytest tests and node tests (logic.test.mjs)
-docs/                 model.md, pages.md, operations.md, the design spec and evaluation
+docs/                 model.md, pages.md, operations.md, decisions.md, the design spec and evaluation
 mockups/              visual mockups (v2/A4 is the live design)
 media/                README images
 .env.example          settings template (copy to .env, which git ignores)
