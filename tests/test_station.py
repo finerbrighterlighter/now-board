@@ -62,6 +62,8 @@ def test_hall_prefetch_matches_the_hall_assets():
     assert assets[0] == "hall.html"
     for a in assets[1:]:
         assert f'"{a}"' in hall, a  # the hall asks for the same versioned URLs, so the prefetch is a cache hit
+    # a plain fetch: Cloudflare Speed Brain gives 503 to "Sec-Purpose: prefetch" requests that miss its cache
+    assert 'rel = "prefetch"' not in page and "fetch(u, { priority: \"low\" })" in page
 
 
 def test_hall_is_a_page_and_old_links_go_there():

@@ -157,12 +157,14 @@ p,h1{margin:0}
   gap(); addEventListener("resize", gap); if (vv) vv.addEventListener("resize", gap);
   addEventListener("scroll", () => { if (scrollY || scrollX) scrollTo(0, 0); }, { passive: true });
 
-  // Once the scene is up and the browser is idle, fetch the hall's files so the hall opens at once.
+  // Once the scene is up and the browser is idle, fetch the hall's files into the HTTP cache so the hall opens at once.
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
+  // A plain fetch, not <link rel=prefetch>: Cloudflare (Speed Brain) answers a request with "Sec-Purpose: prefetch"
+  // from its cache only and gives 503 for the rest, and hall.html (no-cache) is never in its cache.
   const HALL_ASSETS = [/*HALLASSETS*/];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
-    for (const u of HALL_ASSETS) { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.append(l); }
+    for (const u of HALL_ASSETS) fetch(u, { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {});
   }, { timeout: 4000 }), 2500));
 })();
 </script>
