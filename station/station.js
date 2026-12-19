@@ -718,7 +718,7 @@ const SH = { site: null, two: [] };
 const onTwo = t => t.state !== 'wait'; // past the portal: moving in, standing or leaving
 function twoFree(t) { // may t move now? (in: enter; out: leave)
   const others = SH.two.filter(x => x !== t && onTwo(x));
-  if (t.state === 'wait') return t.pid === 'p2' ? !others.some(x => x.state === 'in' || x.state === 'out') : !others.length;
+  if (t.state === 'wait') return t.pid === 'p2' ? !others.some(x => x.pid === 'p2' || x.state === 'in' || x.state === 'out') : !others.length; // 2A holds one Glance
   return t.pid === 'p2' || !others.length; // ink leaves through 2A
 }
 function shuttle(pid) {
