@@ -11,7 +11,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 sys.path.insert(0, str(ROOT))
-from gen.gen_map import _bare, render_station, station_banner  # noqa: E402
+from gen.gen_map import _bare, render_station, replay_banner, station_banner  # noqa: E402
 
 
 def _h(p):
@@ -30,6 +30,31 @@ def test_station_js_is_built_from_the_current_source_and_bundle():
     assert (WEB / "ducks-core.json").read_text(encoding="utf-8").strip() in js  # the core ducks: no fetch before the first draw
     assert "ducks/" not in js.replace("ducks.json", "")  # every duck comes from the bundle
     assert "//" not in js.splitlines()[1][:2]  # minified: no comment lines
+
+
+def test_replay_js_is_built_from_the_current_source_and_network():
+    js = (WEB / "replay.js").read_text(encoding="utf-8")
+    assert js.startswith(replay_banner(ROOT / "station" / "replay.js", ROOT / "network.json"))
+    assert "__NET__" not in js and '"J03":"Usage dashboard"' in js
+    assert "//" not in js.splitlines()[1][:2]  # minified
+
+
+def test_replay_loads_only_when_the_visitor_opens_it():
+    # first paint: the Replay button and the versioned module URL only; no events.json, no module preload
+    page, hall = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text()
+    v = _h(WEB / "replay.js")
+    for p in (page, hall):
+        assert f'data-replay="replay.js?v={v}"' in p
+        assert "events.json" not in p and "modulepreload" not in p
+    assert '<button class="rb" id="zrp" type="button" aria-label="Replay"' in page
+    src = (ROOT / "station" / "station.js").read_text()
+    assert "import('./' + byId('top').dataset.replay)" in src and "fetch('events.json'" not in src
+    app = (WEB / "app.js").read_text()
+    assert 'import("./" + $("#top").dataset.replay)' in app and 'fetch("events.json"' not in app
+    # one button style: every control of the zoom column and the deck is Raised (.rb), in the shared header
+    assert len(re.findall(r'<button class="rb', page)) == 6  # Replay, +, -, Fit, Sound, Stop
+    rp = (ROOT / "station" / "replay.js").read_text()
+    assert rp.count('class="rb') == 3 and "<button" in rp  # speeds, transport (one template each), hall LIVE
 
 
 def test_station_js_parses():
@@ -92,7 +117,7 @@ def test_one_header_on_both_pages():
     page, hall = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text()
     assert head in page and head in hall
     assert '<html lang="en" data-page="station">' in page and '<html lang="en" data-page="hall">' in hall
-    top = lambda html: re.search(r'<header class="top" id="top">.*?</header>', html, re.S).group(0)
+    top = lambda html: re.search(r'<header class="top" id="top"[^>]*>.*?</header>', html, re.S).group(0)
     a, b = top(page), top(hall)
     assert "eyebrow" not in a + b  # the mark stands alone in the bar (owner, 2026-12-19)
     assert re.sub(r'<a id="tostation".*?</a>\n', "", b).replace(' role="status"', "") == a
@@ -193,10 +218,10 @@ def test_parcels_crew_follow_sound_and_signs_are_wired():
     assert "for (const k of [0, 1])" in src and "d.crew = c" in src
     assert "d.hidden" not in src and "FADE_MS" not in src and "homeTile" not in src
     # follow mode: the chip with the line code, one sentence and a raised Stop button; it is in the tab order
-    assert '<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button id="fols" type="button">Stop</button></div>' in page
+    assert '<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button class="rb" id="fols" type="button">Stop</button></div>' in page
     assert "function folTick(dt)" in src and "work(dt); folTick(dt);" in src
     # sound: off by default, a toggle in the zoom column, remembered; Web Audio only (no audio files), silent while hidden
-    assert '<button id="zsnd" type="button" aria-pressed="false" aria-label="Sound">' in page
+    assert '<button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Sound">' in page
     assert "localStorage.getItem(SKEY) === '1'" in src and "if (document.hidden || !SND" in src
     assert not re.search(r"\.(mp3|ogg|wav|m4a)\b", src + page)
     # destination signs: LED plates on the portal hoods, with cards (BOARDS entries)

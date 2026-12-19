@@ -59,7 +59,11 @@
     train[g.dataset.line] = g;
   });
 
-  const elapsed = () => NB.age().ms;  // the board age (header script: the server clock, the one age rule)
+  // Replay (docs/pages.md "Replay"): hall.html?at=T shows the board at the tape time T. replay.js (loaded only then) makes it
+  // from events.json and gives it to the same rules; RPT is T (0: live).
+  const AT = Date.parse(new URLSearchParams(location.search).get("at") || "");
+  let RPT = 0;
+  const elapsed = () => RPT ? 0 : NB.age().ms;  // the board age (header script: the server clock, the one age rule)
   const serverNow = () => Date.parse(board.generated_at) + elapsed();
   const num = n => (typeof n === "number" ? n.toLocaleString("en-GB") : "–");
   const text = (sel, v) => $$(sel).forEach(el => { if (el.textContent !== v) el.textContent = v; });
@@ -351,6 +355,8 @@
       add("em", "arrived");
       return li;
     }));
+    const at = RPT && $("#arr-rows li");  // replay: the last train at the tape time
+    if (at) { at.classList.add("at"); at.setAttribute("aria-current", "true"); }
   }
 
   // Offline (NB.age; the station shows Camera lost): every train reads OFFLINE, every remark NO SIGNAL, the platform tiles
@@ -379,8 +385,8 @@
   }
 
   function tick() {
-    if (fmt.hm) flap($("#clock"), fmt.hm.format(Date.now()));
-    const top = nowTop(board);  // the status line, the red bar, the tab title (header script): the same rule as the station
+    if (fmt.hm) flap($("#clock"), fmt.hm.format(RPT || Date.now()));
+    const top = RPT ? { state: "live", say: $("#status").textContent } : nowTop(board);  // replay: replay.js writes the status  // the status line, the red bar, the tab title (header script): the same rule as the station
     if (top.state === "offline") return offline();
     if (dark) { dark = false; names.forEach(([el, t]) => { if (el.classList.contains("flap")) flap(el, t); else el.textContent = t; }); }
     text("#status-sub", board ? onTime + top.say : "");
@@ -402,6 +408,7 @@
   }
 
   async function poll() {
+    if (!isNaN(AT)) return;  // replay: no live poll
     board = await NB.load() || board;  // the header script fetches and keeps the board age; keep the last good board
     if (board) { try { apply(); } catch (e) { console.error(e); } }
     tick();
@@ -415,7 +422,7 @@
     const n = window.navigation, cur = n && n.currentEntry;
     const st = cur && n.entries().slice(0, cur.index).reverse().find(x => isStation(x.url));
     if (st) { if (e) e.preventDefault(); n.traverseTo(st.key); }
-    else if (!e) location.href = "./";
+    else if (!e) location.href = $("#tostation").getAttribute("href");  // "./", or "./?at=T" in a replay
   }
   $("#tostation").addEventListener("click", e => { if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) toStation(e); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !e.defaultPrevented) toStation(null); });
@@ -442,7 +449,9 @@
   wide.addEventListener("change", unfold);
   unfold();
 
-  poll();
+  if (isNaN(AT)) poll();
+  else NB.load().then(b => import("./" + $("#top").dataset.replay).then(m => m.hall({ at: AT, base: b,
+    show: (bb, t) => { board = bb; RPT = t; apply(); tick(); } }))).catch(location.replace.bind(location, "hall.html"));  // no tape or no board: the live hall
   setInterval(poll, POLL_MS);
   setInterval(() => { beat++; tick(); }, 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });

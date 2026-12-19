@@ -46,6 +46,16 @@
    clock on one line. The station page shows the name. */
 @media (max-width:600px){[data-page=hall] .top .logo .lk{display:none}[data-page=hall] .top .logo .dk{display:block}[data-page=hall] #tostation{margin-left:0}[data-page=hall] #tostation+.clk{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
+/* Raised: the one button style of the station controls (zoom column, follow chip, replay deck) and of the LIVE button of the
+   hall replay banner. Pressed (into the shadow, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
+.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
+.rb:active,.rb[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}
+.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 #CFDBF2}
+.rb:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+.rb.tx{font:700 14px/1 var(--mono);letter-spacing:.04em}
+.rb svg{width:22px;height:22px}
+@media (hover:hover){.rb:not(:disabled):hover{background:var(--yellow);color:var(--navy)}}
+@media (pointer:coarse){.rb{height:44px}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
    into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
@@ -215,7 +225,7 @@ window.NB = (() => {
 </script>
 <link rel="stylesheet" href="app.css?v=f041e6bd">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
-<script src="app.js?v=2bb69a89" defer></script>
+<script src="app.js?v=cd6d6701" defer></script>
 <link rel="expect" href="#departures" blocking="render">
 </head>
 <body>
@@ -227,7 +237,7 @@ window.NB = (() => {
 <symbol id="pi-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" fill="#fff"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></symbol>
 <symbol id="pi-info" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2" fill="#fff"/><rect x="10" y="9.5" width="4" height="11" fill="#fff"/></symbol>
 </defs></svg>
-<header class="top" id="top">
+<header class="top" id="top" data-replay="replay.js?v=299323f4">
 <div class="bar">
 <a class="logo" href="https://htunteza.com/" aria-label="htunteza.com"><svg class="lk" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4815.28 834.401"><g data-part="duck" transform="translate(0 0) scale(1.88778)"><rect x="0" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="456" y="114" width="100" height="100" fill="#FFDC00"/></g><g data-part="wordmark" data-source="single-navy.svg" transform="translate(1267.28 108.835)">
 <path fill="#FFFFFF" fill-rule="nonzero" d="M57 713Q113 713 113 654V439Q113 381 140 351.5Q167 322 210 322Q249 322 272 350.5Q294.89 378.86 295 435.5C295 458.05 296 480.65 296 503.2V594Q296 672 333.5 698Q371 724 442 724Q467 724 489.5 720.5Q512 717 526.5 705.5Q541 694 541 669Q541 638 522.5 630.5Q504 623 472 623Q441 623 424.5 611Q408 599 408 565V329H483Q541 329 541 280Q541 232 482 232H408V122Q408 63 353 63Q296 63 296 122V228.4Q269.41 220 238 220Q193 220 161 240.5Q129 261 113 289V59Q113 0 57 0Q0 0 0 59V654Q0 713 57 713ZM956 232Q900 232 900 291V506Q900 564 873 593.5Q846 623 803 623Q764 623 741 594.5Q718 566 718 509V291Q718 232 661 232Q605 232 605 291V536Q605 629 652.5 677Q700 725 775 725Q820 725 853 704.5Q886 684 906 656L909 687Q911 713 962 713Q1013 713 1013 654V291Q1013 232 956 232ZM1168 713Q1224 713 1224 654V439Q1224 381 1251 351.5Q1278 322 1321 322Q1360 322 1383 350.5Q1406 379 1406 436V654Q1406 713 1463 713Q1519 713 1519 654V409Q1519 316 1471.5 268Q1424 220 1349 220Q1304 220 1271 240.5Q1238 261 1218 289L1215 258Q1213 232 1162 232Q1111 232 1111 291V654Q1111 713 1168 713Z"/>

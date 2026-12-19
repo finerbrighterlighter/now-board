@@ -36,6 +36,16 @@
    clock on one line. The station page shows the name. */
 @media (max-width:600px){[data-page=hall] .top .logo .lk{display:none}[data-page=hall] .top .logo .dk{display:block}[data-page=hall] #tostation{margin-left:0}[data-page=hall] #tostation+.clk{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
+/* Raised: the one button style of the station controls (zoom column, follow chip, replay deck) and of the LIVE button of the
+   hall replay banner. Pressed (into the shadow, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
+.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
+.rb:active,.rb[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}
+.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 #CFDBF2}
+.rb:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+.rb.tx{font:700 14px/1 var(--mono);letter-spacing:.04em}
+.rb svg{width:22px;height:22px}
+@media (hover:hover){.rb:not(:disabled):hover{background:var(--yellow);color:var(--navy)}}
+@media (pointer:coarse){.rb{height:44px}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
    into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
@@ -240,7 +250,7 @@ window.NB = (() => {
   };
 })();
 </script>
-<header class="top" id="top">
+<header class="top" id="top" data-replay="replay.js">
 <div class="bar">
 <a class="logo" href="https://htunteza.com/" aria-label="htunteza.com"><!--MARK:lockup-single-white lk--><!--MARK:duck-white dk--></a>
 <div class="title">

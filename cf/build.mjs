@@ -5,7 +5,7 @@ import { DATA } from "./worker.js";
 
 const WEB = new URL("../web/", import.meta.url), DIST = new URL("./dist/", import.meta.url);
 const PAGES = ["index.html", "hall.html"];
-const ASSETS = ["station.js", "ducks.json", "app.js", "app.css", "map-wide.svg", "duck.svg",
+const ASSETS = ["station.js", "ducks.json", "replay.js", "app.js", "app.css", "map-wide.svg", "duck.svg",
   ...readdirSync(new URL("fonts/", WEB)).map(f => "fonts/" + f)];
 
 rmSync(DIST, { recursive: true, force: true });

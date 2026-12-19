@@ -29,12 +29,10 @@ p,h1{margin:0}
 .top{position:fixed;left:0;right:0}
 /* zoom: floats on the scene, top right */
 .zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;touch-action:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
-.zoom button,#fols{width:44px;height:40px;padding:0;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
-.zoom button:active,#fols:active{transform:translate(-4px,4px);box-shadow:none}
-.zoom #zfit{font:700 14px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
-.zoom button:focus-visible,.fol button:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
-/* Sound: raised when off; pressed (into its shadow) with the sound waves when on, as the exhibition's Sound control */
-#zsnd svg{width:22px;height:22px;vertical-align:middle}#zsnd .w{opacity:0}#zsnd[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}#zsnd[aria-pressed=true] .w{opacity:1}
+.zoom #zfit{text-transform:uppercase;color:var(--dim)}
+#folt:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+/* Sound: raised when off; pressed (into its shadow, .rb[aria-pressed]) with the sound waves when on, as the exhibition's Sound control */
+#zsnd .w{opacity:0}#zsnd[aria-pressed=true] .w{opacity:1}
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
 .dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
@@ -50,8 +48,8 @@ p,h1{margin:0}
 #folt b{flex:none;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
 #fols{flex:none;width:auto;padding:0 12px;font:700 14px/1 var(--sans)}
 @media (max-width:600px){.zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}.fol{top:calc(var(--hh) + 8px);left:calc(8px + var(--sal));right:calc(80px + var(--sar))}}
-@media (hover:hover){.zoom button:hover,#fols:hover{background:var(--yellow);color:var(--navy)}.dep .more:hover{text-decoration:underline}}
-@media (pointer:coarse){.zoom button,#fols{height:44px}.dep .more{min-height:44px}}
+@media (hover:hover){.dep .more:hover{text-decoration:underline}}
+@media (pointer:coarse){.dep .more{min-height:44px}}
 *{box-sizing:border-box}
 /* the scene: in flow, one large viewport tall, so it runs under the tab bar. No z-index: the panels inside it keep their
    place among the header, the zoom and the ticket. The page does not scroll: only #wrap pans. */
@@ -146,8 +144,8 @@ p,h1{margin:0}
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
-<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
-<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button id="fols" type="button">Stop</button></div>
+<nav class="zoom" aria-label="Station controls"><button class="rb" id="zrp" type="button" aria-label="Replay" title="Replay the last 24 h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 3v6h6z" fill="currentColor"/></svg></button><button class="rb" id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button class="rb" id="zout" aria-label="Zoom out">−</button><button class="rb tx" id="zfit">Fit</button><button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
+<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button class="rb" id="fols" type="button">Stop</button></div>
 
 <div class="tip" id="tip" hidden></div>
 <script>

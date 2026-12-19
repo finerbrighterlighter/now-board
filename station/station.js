@@ -897,6 +897,7 @@ async function poll() {
   lastPoll = Date.now();
   const b = await NB.load(); // the header script keeps the board age (NB.age); null: keep the last state
   if (b) {
+    LIVEB = b; if (RP) return reveal('board'); // replay: the tape drives the scene; the header keeps the live board
     const prev = BOARD; BOARD = b; onPassengers(b.passengers_today);
     if (!prev) { initFromBoard(b); wxUpdate(); } else if (b.generated_at !== prev.generated_at) applyBoard(b);
     if (prev && JSON.stringify(b.surface || null) !== JSON.stringify(prev.surface || null)) wxUpdate(); // wet, snow, frost from board.py
@@ -943,8 +944,8 @@ function work(dt) { // the cargo work: trains, the crossroads lock, the porters
   doorTick('C', dt); doorTick('Y', dt); crewTick(dt);
 }
 function tick(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = Date.now();
-  camera(NB.age().state === 'offline');
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = RP ? RP() : Date.now();
+  camera(!RP && NB.age().state === 'offline'); // the replay has its own picture (PLAYBACK), never Camera lost
   if (OFF) { if (dirty) render(now); requestAnimationFrame(tick); return; } // Camera lost: the still picture
   work(dt); folTick(dt);
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
@@ -1304,6 +1305,7 @@ function wxUpdate() {
   const au = d.aurora || {}, ad = au.data || {}, cloud = ad.cloud == null ? 0 : +ad.cloud;
   WX.aurora = !FAKE_PLACE && au.ok && ad.likely && ad.dark && cloud <= 70 ? { kp: ad.kp == null ? null : +ad.kp, cloud } : null;
   if (q.has('aurora')) WX.aurora = { kp: +q.get('aurora') || null, cloud: 10 }; // preview: likely, dark, low cloud
+  if (RWX) Object.assign(WX, RWX); // replay: the weather of the tape time (events.json w rows)
   WX.flashT = 0; wxKey = ''; sky(); wxOverlayKick(); renderWxBox();
 }
 // local time in the data's zone (Intl), memoised per zone
@@ -2571,9 +2573,44 @@ if (depEl) {
 firstView();
 if (document.fonts) document.fonts.ready.then(() => { if (!touched) firstView(); else { measureInsets(); applyPad(); } });
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
+// ================= replay (docs/pages.md "Replay") =================
+// replay.js (fetched when the visitor opens the replay, with events.json) drives the scene from its own clock RP: the same
+// runner and the same NB rule, with boards that it makes from the events. The live poll goes on (LIVEB: the header and the
+// age rule stay live) but does not touch the scene. reset() empties the scene: a jump is a fresh page load at T.
+let RP = null, RWX = null, LIVEB = null, RM = null;
+function reset() {
+  for (const t of trains.slice()) dropTrain(t);
+  CEN.queue.length = 0; CEN.berth = null; YRD.cur = YRD.waiting = SH.site = null; SH.two.length = 0;
+  for (const s of SID) s.train = s.res = null;
+  Object.assign(DECK, { i: CM, v: 0, jobs: [], job: null, moving: false });
+  Object.assign(LOCK, { waiters: [], axis: null, streak: { axis: null, n: 0 } }); LOCK.inside.clear();
+  for (const c of Object.values(CREW)) c.q.length = 0;
+  for (const pk in POOLS) POOLS[pk].list.length = 0;
+  for (const d of ducks) {
+    Object.assign(d, { path: [], done: null, cargo: null, task: null, lane: null, walk: false, granted: false, inside: false, wait: null, put: null, wk: null });
+    d.setState('free');
+    if (d.crew) [d.i, d.j] = d.spot; else { const P_ = POOLS[d.pool]; [d.i, d.j] = P_.spot(P_.list.length); P_.list.push(d); d.home = true; }
+    d.place();
+  }
+  seenArr.clear(); for (const o of [yardSeen, outSeen]) for (const k in o) delete o[k];
+  Object.assign(VIS, { base: null, left: 0 }); goUntil = 0;
+  nextMinute = Math.ceil(NOW / 60000) * 60000; folStop(); closeTip(); dirty = staticDirty = true;
+}
+const RPLAY = {
+  button: byId('zrp'), dep: byId('depmore'), COL, get base() { return LIVEB; },
+  start(clock) { RP = clock; },
+  jump(T, b) { NOW = T; reset(); BOARD = b; initFromBoard(b); onPassengers(b.passengers_today); renderDep(); },
+  apply(b) { BOARD = b; applyBoard(b); onPassengers(b.passengers_today); },
+  wx(o) { RWX = o; wxUpdate(); },
+  stop() { RP = RWX = null; NOW = Date.now(); reset(); BOARD = LIVEB; if (LIVEB) { initFromBoard(LIVEB); onPassengers(LIVEB.passengers_today); } wxUpdate(); renderDep(); },
+};
+// the Replay button loads replay.js once; from then on replay.js owns the button (Replay / Live)
+const openReplay = at => (RM = RM || import('./' + byId('top').dataset.replay)).then(m => m.station(RPLAY, at)).catch(e => { RM = null; console.warn('replay', e); });
+RPLAY.button.onclick = RPLAY.open = () => openReplay();
+if (q.get('at')) setTimeout(() => openReplay(q.get('at')), 2600); // a link to a tape time (hall.html?at= and back): after the first draw
 window.PS = {
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
-  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return BOARD; } };
+  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return LIVEB; } };
 
 // ---- the weather box (owner, 2026-12-12): place, temperature and condition, air; the aurora only when the data has it ----
 const COND_LABEL = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', rain: 'Rain', sleet: 'Sleet', snow: 'Snow', storm: 'Thunderstorm' };

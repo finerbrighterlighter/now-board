@@ -32,6 +32,11 @@ fs.cpSync(path.join(ROOT, 'web'), site, { recursive: true, filter: s => !s.endsW
 const core = fs.readFileSync(path.join(ROOT, 'web', 'ducks-core.json'), 'utf8').trim();
 fs.writeFileSync(path.join(site, 'station.js'),
   fs.readFileSync(path.join(ROOT, 'station', 'station.js'), 'utf8').replaceAll('__DUCKS_V__', 'cov').replace('duckAdd(__DUCKS_CORE__)', `duckAdd(${core})`));
+// the replay module: the source too (names in the report), with the network facts that gen/gen_map.py (replay_net) puts in
+const nw = JSON.parse(fs.readFileSync(path.join(ROOT, 'network.json'), 'utf8'));
+const net = JSON.stringify({ j: Object.fromEntries(nw.stations.filter(s => s.sealed).map(s => [s.id, s.name])),
+  l: Object.fromEntries(nw.stations.map(s => [s.sealed ? s.name : s.id, s.line])) });
+fs.writeFileSync(path.join(site, 'replay.js'), fs.readFileSync(path.join(ROOT, 'station', 'replay.js'), 'utf8').replace('__NET__', net));
 const iso = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const board = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'browser_board.json'), 'utf8'));
 const shift = BASE - 20000 - Date.parse(board.generated_at);
@@ -50,6 +55,12 @@ const nowJson = {
   aurora: { ok: true, fetched_at: at(600), data: { kp: 2, likely: false, dark: false, cloud: 40 } },
 };
 fs.writeFileSync(path.join(site, 'board.json'), JSON.stringify(board));
+// the tape (tests/fixtures/events.json, two hours of the live log) moved so that it ends with the scenario board
+const events = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'fixtures', 'events.json'), 'utf8'));
+const evShift = BASE - 20000 - Date.parse(events.to);
+events.from = iso(Date.parse(events.from) + evShift); events.to = iso(Date.parse(events.to) + evShift);
+fs.writeFileSync(path.join(site, 'events.json'), JSON.stringify(events));
+const TAPE = iso(BASE - 20000 - 3600000); // one hour into the tape
 fs.writeFileSync(path.join(site, 'now.json'), JSON.stringify(nowJson));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
@@ -66,6 +77,7 @@ const URL0 = `http://127.0.0.1:${srv.address().port}/`;
 // ---- the virtual clock (as the canvas-hash harness): runs in the page before any script ----
 // mode (offline scenarios): 'old15' serves the board 15 min old (Camera lost; __mut brings a live board back);
 // '503' answers board.json as the edge does with no last good copy (503 {"offline":true}): the page never has a board.
+// 'noev': events.json answers 503 (the replay cannot open; the Replay button stays).
 function clock(BASE, mode) {
   let vt = 0; const RD = Date;
   let seed = 12345; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -79,6 +91,7 @@ function clock(BASE, mode) {
   window.clearTimeout = window.clearInterval = id => { timers = timers.filter(x => x.id !== id); };
   const RF = window.fetch.bind(window), keep = {};
   window.fetch = (u, o) => { const k = String(u).split('?')[0];
+    if (mode === 'noev' && /events\.json$/.test(k)) return Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({ offline: true }) });
     if (!/(board|now)\.json$/.test(k)) return RF(u, o);
     const res = (t, status = 200) => ({ ok: status < 300, status, headers: new Headers(), json: () => Promise.resolve(JSON.parse(t)) });
     if (mode === '503' && /board\.json$/.test(k)) return Promise.resolve(res('{"offline":true}', 503));
@@ -114,6 +127,11 @@ const sweep = async p => { // the mouse over a grid of the view (hover cards on 
   for (let y = 0.15; y < 0.95; y += 0.07) for (let x = 0.04; x < 1; x += 0.04) await p.mouse.move(x * w, y * h);
   for (const [x, y] of [[0.5, 0.5], [0.3, 0.6], [0.7, 0.4], [0.5, 0.3]]) await p.mouse.click(x * w, y * h);
 };
+const wait = sel => async p => p.waitForSelector(sel, { timeout: 5000 }); // real time: the module and events.json load
+const skey = k => ev(`dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, shiftKey: true, bubbles: true }))`);
+const drag = async p => { const r = await p.evaluate(() => { const b = document.getElementById('rptk').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; });
+  await p.mouse.move(r[0] + r[2] * 0.3, r[1] + r[3] / 2); await p.mouse.down(); await p.mouse.move(r[0] + r[2] * 0.6, r[1] + r[3] / 2, { steps: 4 }); await p.mouse.up(); };
+const toHall = ev(`(() => { const a = document.getElementById('depmore'); a.addEventListener('click', e => e.preventDefault(), { once: true }); a.click(); })()`);
 const LATE = `__mut(bb => { bb.lines[0].state = 'late'; bb.lines[1].state = 'maintenance'; bb.fib = 'closed'; })`; // a late line, maintenance, fib shed closed
 const D = { page: 'station', w: 1440, h: 900, dpr: 1, secs: 60 };
 const PH = { w: 393, h: 852, dpr: 2, mobile: true };
@@ -143,6 +161,15 @@ const SCEN = {
   'offline-503-393': { ...D, ...PH, mode: '503', secs: 20 },
   'hall-offline': { ...D, page: 'hall', mode: 'old15', secs: 75, at: { 40: ev(`__mut(() => {})`) } },
   'hall-offline-503': { ...D, ...PH, page: 'hall', mode: '503', secs: 10 },
+  // replay (the tape deck): open, every control and key, a drag on the track, the way to the hall, Live, open again
+  replay: { ...D, secs: 90, at: { 2: click('#zrp'), 2.5: wait('#deck'), 6: click('#rpg'), 7: key('ArrowLeft'), 8: skey('ArrowLeft'), 9: key('['),
+    10: key(']'), 11: click('#rpp'), 12: click('#rpn'), 13: click('#rpb'), 14: click('#rpf'), 15: click('[data-s="600"]'), 15.5: ev('document.activeElement.blur()'), 16: key(' '),
+    30: click('#rpf'), 31: drag, 33: toHall, 34: key('Escape'), 36: click('[data-s="1"]'), 40: key('l'), 44: click('#zrp'), 44.5: wait('#deck'), 60: click('#zrp') } },
+  'replay-393': { ...D, ...PH, secs: 40, at: { 2: click('#zrp'), 2.5: wait('#deck'), 5: click('#dephd'), 20: key('L') } },
+  'replay-noev': { ...D, mode: 'noev', secs: 10, at: { 2: click('#zrp') } },
+  'replay-at': { ...D, qs: 'at=' + TAPE, secs: 30, at: { 4: wait('#deck') } },
+  'hall-replay': { ...D, ...PH, page: 'hall', qs: 'at=' + TAPE, secs: 20, stay: true, at: { 2: wait('.rpb'), 3: key('ArrowRight'), 4: skey('ArrowLeft'),
+    5: key('['), 6: key(']'), 8: key('l') } },
 };
 
 // ---- run ----

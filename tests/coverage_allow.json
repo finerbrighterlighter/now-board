@@ -1,21 +1,6 @@
 [
  {
   "file": "station.js",
-  "fn": "wxFrame",
-  "reason": "Rain, sleet, snow, fog, storm and heat-shimmer overlay. The scenario weather is partly cloudy at 31 C."
- },
- {
-  "file": "station.js",
-  "fn": "wxLoop",
-  "reason": "Frame loop of the weather overlay: runs only for precipitation or heat shimmer."
- },
- {
-  "file": "station.js",
-  "fn": "W2S",
-  "reason": "Screen point helper of the weather overlay (drips, rings, bolts)."
- },
- {
-  "file": "station.js",
   "fn": "sunTimes",
   "reason": "Sun times from lat/lon: only when now.json weather has no sunrise/sunset."
  },

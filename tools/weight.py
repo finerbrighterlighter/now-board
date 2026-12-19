@@ -5,6 +5,7 @@ The page has two views and one late bundle. Each total is the gzip size of the f
   station  index.html, station.js, duck.svg              (the front page, on the first visit; station.js holds the core ducks)
   ducks    ducks.json                                    (the other station ducks, fetched after the first draw)
   hall     hall.html, app.js, app.css, map-wide.svg       (the departure hall, fetched when the browser is idle)
+  replay   replay.js                                     (the replay; fetched only when the visitor opens it, with events.json)
 The font total is the plain size of every woff2 file (both views share the two fonts). Templates do not count.
 Exit code 1 when a total is over its budget, or a view file is missing. Stdlib only.
 """
@@ -16,6 +17,7 @@ VIEWS = {
     "station": (["index.html", "station.js", "duck.svg"], 71680),
     "ducks": (["ducks.json"], 12800),
     "hall": (["hall.html", "app.js", "app.css", "map-wide.svg"], 61440),
+    "replay": (["replay.js"], 8192),
 }
 FONT_BUDGET = 35000
 

@@ -48,6 +48,16 @@ if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace(
    clock on one line. The station page shows the name. */
 @media (max-width:600px){[data-page=hall] .top .logo .lk{display:none}[data-page=hall] .top .logo .dk{display:block}[data-page=hall] #tostation{margin-left:0}[data-page=hall] #tostation+.clk{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
+/* Raised: the one button style of the station controls (zoom column, follow chip, replay deck) and of the LIVE button of the
+   hall replay banner. Pressed (into the shadow, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
+.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
+.rb:active,.rb[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}
+.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 #CFDBF2}
+.rb:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+.rb.tx{font:700 14px/1 var(--mono);letter-spacing:.04em}
+.rb svg{width:22px;height:22px}
+@media (hover:hover){.rb:not(:disabled):hover{background:var(--yellow);color:var(--navy)}}
+@media (pointer:coarse){.rb{height:44px}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
    into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
 @media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
@@ -233,12 +243,10 @@ p,h1{margin:0}
 .top{position:fixed;left:0;right:0}
 /* zoom: floats on the scene, top right */
 .zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;touch-action:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
-.zoom button,#fols{width:44px;height:40px;padding:0;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
-.zoom button:active,#fols:active{transform:translate(-4px,4px);box-shadow:none}
-.zoom #zfit{font:700 14px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
-.zoom button:focus-visible,.fol button:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
-/* Sound: raised when off; pressed (into its shadow) with the sound waves when on, as the exhibition's Sound control */
-#zsnd svg{width:22px;height:22px;vertical-align:middle}#zsnd .w{opacity:0}#zsnd[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}#zsnd[aria-pressed=true] .w{opacity:1}
+.zoom #zfit{text-transform:uppercase;color:var(--dim)}
+#folt:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+/* Sound: raised when off; pressed (into its shadow, .rb[aria-pressed]) with the sound waves when on, as the exhibition's Sound control */
+#zsnd .w{opacity:0}#zsnd[aria-pressed=true] .w{opacity:1}
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
 .dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
@@ -254,8 +262,8 @@ p,h1{margin:0}
 #folt b{flex:none;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
 #fols{flex:none;width:auto;padding:0 12px;font:700 14px/1 var(--sans)}
 @media (max-width:600px){.zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}.fol{top:calc(var(--hh) + 8px);left:calc(8px + var(--sal));right:calc(80px + var(--sar))}}
-@media (hover:hover){.zoom button:hover,#fols:hover{background:var(--yellow);color:var(--navy)}.dep .more:hover{text-decoration:underline}}
-@media (pointer:coarse){.zoom button,#fols{height:44px}.dep .more{min-height:44px}}
+@media (hover:hover){.dep .more:hover{text-decoration:underline}}
+@media (pointer:coarse){.dep .more{min-height:44px}}
 *{box-sizing:border-box}
 /* the scene: in flow, one large viewport tall, so it runs under the tab bar. No z-index: the panels inside it keep their
    place among the header, the zoom and the ticket. The page does not scroll: only #wrap pans. */
@@ -339,10 +347,10 @@ p,h1{margin:0}
 #off .ns span{display:block;margin-top:10px;font:400 16px/1.35 var(--sans)}
 @media (prefers-reduced-motion:reduce){#off canvas{animation:none}}
 </style>
-<script src="station.js?v=ea051d32" defer></script>
+<script src="station.js?v=73decd7e" defer></script>
 </head>
 <body>
-<header class="top" id="top">
+<header class="top" id="top" data-replay="replay.js?v=299323f4">
 <div class="bar">
 <a class="logo" href="https://htunteza.com/" aria-label="htunteza.com"><svg class="lk" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4815.28 834.401"><g data-part="duck" transform="translate(0 0) scale(1.88778)"><rect x="0" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="456" y="114" width="100" height="100" fill="#FFDC00"/></g><g data-part="wordmark" data-source="single-navy.svg" transform="translate(1267.28 108.835)">
 <path fill="#FFFFFF" fill-rule="nonzero" d="M57 713Q113 713 113 654V439Q113 381 140 351.5Q167 322 210 322Q249 322 272 350.5Q294.89 378.86 295 435.5C295 458.05 296 480.65 296 503.2V594Q296 672 333.5 698Q371 724 442 724Q467 724 489.5 720.5Q512 717 526.5 705.5Q541 694 541 669Q541 638 522.5 630.5Q504 623 472 623Q441 623 424.5 611Q408 599 408 565V329H483Q541 329 541 280Q541 232 482 232H408V122Q408 63 353 63Q296 63 296 122V228.4Q269.41 220 238 220Q193 220 161 240.5Q129 261 113 289V59Q113 0 57 0Q0 0 0 59V654Q0 713 57 713ZM956 232Q900 232 900 291V506Q900 564 873 593.5Q846 623 803 623Q764 623 741 594.5Q718 566 718 509V291Q718 232 661 232Q605 232 605 291V536Q605 629 652.5 677Q700 725 775 725Q820 725 853 704.5Q886 684 906 656L909 687Q911 713 962 713Q1013 713 1013 654V291Q1013 232 956 232ZM1168 713Q1224 713 1224 654V439Q1224 381 1251 351.5Q1278 322 1321 322Q1360 322 1383 350.5Q1406 379 1406 436V654Q1406 713 1463 713Q1519 713 1519 654V409Q1519 316 1471.5 268Q1424 220 1349 220Q1304 220 1271 240.5Q1238 261 1218 289L1215 258Q1213 232 1162 232Q1111 232 1111 291V654Q1111 713 1168 713Z"/>
@@ -372,8 +380,8 @@ p,h1{margin:0}
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
-<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
-<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button id="fols" type="button">Stop</button></div>
+<nav class="zoom" aria-label="Station controls"><button class="rb" id="zrp" type="button" aria-label="Replay" title="Replay the last 24 h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 3v6h6z" fill="currentColor"/></svg></button><button class="rb" id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button class="rb" id="zout" aria-label="Zoom out">−</button><button class="rb tx" id="zfit">Fit</button><button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
+<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button class="rb" id="fols" type="button">Stop</button></div>
 
 <div class="tip" id="tip" hidden></div>
 <script>
@@ -421,7 +429,7 @@ p,h1{margin:0}
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
   // A plain fetch, not <link rel=prefetch>: Cloudflare (Speed Brain) answers a request with "Sec-Purpose: prefetch"
   // from its cache only and gives 503 for the rest, and hall.html (no-cache) is never in its cache.
-  const HALL_ASSETS = ["hall.html", "app.css?v=f041e6bd", "app.js?v=2bb69a89"];
+  const HALL_ASSETS = ["hall.html", "app.css?v=f041e6bd", "app.js?v=cd6d6701"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) fetch(u, { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {});

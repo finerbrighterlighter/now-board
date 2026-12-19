@@ -552,6 +552,17 @@ def test_departure_logic_node():
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+def test_replay_logic_node():
+    """The pure replay part of web/replay.js (tests/replay.test.mjs, node --test): boardAt, wxAt, the event jumps."""
+    import shutil, subprocess
+    node = shutil.which("node") or str(pathlib.Path.home() / ".config/nvm/versions/node/v25.9.0/bin/node")
+    if not pathlib.Path(node).exists():
+        pytest.skip("node not installed")
+    root = pathlib.Path(__file__).resolve().parent.parent
+    r = subprocess.run([node, "--test", "tests/replay.test.mjs"], cwd=root, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_stops_run_from_most_to_least_frequent():
     """On each line the most frequent stop sits next to the hub and the least frequent stop is the furthest.
 

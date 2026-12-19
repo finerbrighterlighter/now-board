@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import json
 import math
 import pathlib
 import re
@@ -580,7 +581,7 @@ def bust_cache(html: str, webdir: pathlib.Path) -> str:
             # the live Caddy allowlist has no /ducks/*: inline each duck as a data URI
             return f'{m.group(1)}data:image/svg+xml;base64,{base64.b64encode(f.read_bytes()).decode()}"'
         return f'{m.group(1)}{m.group(2)}?v={hashlib.sha256(f.read_bytes()).hexdigest()[:8]}"'
-    return re.sub(r'((?:href|src)=")(app\.js|app\.css|map-wide\.svg|duck\.svg|station\.js|ducks/[\w-]+\.svg)"', tag, html)
+    return re.sub(r'((?:href|src|data-replay)=")(app\.js|app\.css|map-wide\.svg|duck\.svg|station\.js|replay\.js|ducks/[\w-]+\.svg)"', tag, html)
 
 
 def _v(path: pathlib.Path) -> str:
@@ -654,6 +655,31 @@ def build_station(src: pathlib.Path, ducks: pathlib.Path) -> str:
     return station_banner(src, ducks) + out.replace("__DUCKS_V__", _v(ducks)).replace("__DUCKS_CORE__", core)
 
 
+def replay_net(net) -> str:
+    """The network facts that replay.js needs to build a board from events.json: j (sealed stop id -> station name, as
+    board.json sealed[].station) and l (station key -> line; the key is the name for a sealed station, as in board.json)."""
+    st = list(net.stations.values())
+    j = {s.id: s.name for s in st if s.sealed}
+    line = {(s.name if s.sealed else s.id): s.line for s in st}
+    return json.dumps({"j": j, "l": line}, separators=(",", ":"), ensure_ascii=False)
+
+
+def replay_banner(src: pathlib.Path, network: pathlib.Path) -> str:
+    """First line of web/replay.js: the hashes of its source and of network.json, so a test can see a stale build."""
+    return f"/* now_board replay.js: minified from station/replay.js sha {_v(src)}; network.json {_v(network)} */\n"
+
+
+def build_replay(src: pathlib.Path, network: pathlib.Path) -> str:
+    """Minify the replay module (an ES module: the pages load it with import() when the visitor opens the replay)."""
+    import os
+    import subprocess
+    env = dict(os.environ, PATH=f"{NODE_BIN}{os.pathsep}{os.environ.get('PATH', '')}")
+    out = subprocess.run([*ESBUILD, str(src), "--minify", "--format=esm", "--target=es2020", "--legal-comments=none",
+                          "--log-level=warning"], check=True, capture_output=True, text=True, env=env).stdout
+    assert out.count("__NET__") == 1
+    return replay_banner(src, network) + out.replace("__NET__", replay_net(load_network(str(network))))
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--network", default=str(ROOT / "network.json"))
@@ -676,6 +702,8 @@ def main(argv: list[str] | None = None) -> int:
     write(a.strip, render_strip(net))
     if a.demo:  # the pages never hold demo ages
         return 0
+    if not a.no_js:  # before the pages: they hold its hash (data-replay)
+        write(str(ROOT / "web" / "replay.js"), build_replay(ROOT / "station" / "replay.js", pathlib.Path(a.network)))
     tmpl = pathlib.Path(a.hall_tmpl)
     if tmpl.is_file():  # its asset hashes need the new map
         write(a.hall, render_hall(net, tmpl.read_text(encoding="utf-8")))
