@@ -336,9 +336,6 @@ const centralVan = (line, lead) => vcache('cv' + line + !!lead, () => vehicle('j
   V.box(1.35, 1.37, 0.2, 0.8, 0.85, 1.12, '#1d2a44'); // the cab window at the line end
   const lamp = lead ? '#ffffff' : '#c8102e'; V.box(1.35, 1.37, 0.18, 0.3, 0.55, 0.64, lamp); V.box(1.35, 1.37, 0.7, 0.82, 0.55, 0.64, lamp);
 }));
-const vanParcel = sealed => vcache('vp' + sealed, () => vehicle('j', 1.4, V => {
-  V.box(0.42, 0.98, 0.55, 0.97, 0.5, 0.92, sealed ? '#8d97a6' : '#f0f3f8'); V.box(0.64, 0.76, 0.55, 0.97, 0.92, 0.94, sealed ? YELLOW : '#2f80d1');
-}));
 const shunter = () => vcache('sh', () => vehicle('i', 2.2, V => {
   V.raw([[-0.05, -0.1, 0], [2.25, -0.1, 0], [2.25, 1.1, 0], [-0.05, 1.1, 0]], 'rgba(10,15,30,.22)');
   V.box(0.2, 0.9, 0.15, 0.85, 0.05, 0.32, '#2b2b2b'); V.box(1.3, 2.0, 0.15, 0.85, 0.05, 0.32, '#2b2b2b');
@@ -354,12 +351,6 @@ const goodsWagon = (lamp = '') => vcache('gw' + lamp, () => vehicle('i', 1.1, V 
   V.raw([[-0.03, -0.1, 0], [1.13, -0.1, 0], [1.13, 1.1, 0], [-0.03, 1.1, 0]], 'rgba(10,15,30,.2)');
   V.box(0.15, 0.95, 0.15, 0.85, 0.05, 0.3, '#2b2b2b'); V.box(0.02, 1.08, 0.05, 0.95, 0.3, 0.42, '#4a505c');
   if (lamp) { const c = lamp === 'lead' ? '#ffffff' : '#c8102e'; V.box(1.08, 1.1, 0.12, 0.26, 0.31, 0.41, c); V.box(1.08, 1.1, 0.74, 0.88, 0.31, 0.41, c); }
-}));
-const PARCEL_H = 0.45;
-const wagonParcel = sealed => vcache('wp' + sealed, () => vehicle('i', 1.1, V => {
-  V.box(0.17, 0.93, 0.17, 0.83, 0.42, 0.42 + PARCEL_H - 0.04, sealed ? '#8d97a6' : '#f0f3f8');
-  V.box(0.5, 0.6, 0.17, 0.83, 0.42 + PARCEL_H - 0.04, 0.42 + PARCEL_H - 0.02, sealed ? YELLOW : '#2f80d1');
-  if (sealed) V.box(0.45, 0.65, 0.83, 0.85, 0.55, 0.7, '#BA0C2F');
 }));
 const cabCar = (axis, n, hi) => vcache(`cc${axis}${n}${hi}`, () => vehicle(axis, 2.2, V => locoParts(V, 2.2, LIVERY[n].body, LIVERY[n].stripe, PLAT_CODE['p' + n], !hi, hi)));
 const deckOps = vehicle('j', 4.2, V => {
@@ -1897,6 +1888,21 @@ function rasterDucks() {
     duckRaster[k] = pair;
   }
 }
+// a parcel on a wagon or in the van: the kit cargo of the tiles (new data), the same size; the stack step is the kit
+// stack height. The hall face cuts it as a box 0.6 u deep and 0.45 u high: the front face (v + 0.3) on a vertical
+// line, the top face on the slant of the cut plane. The far end needs no cut: the fade is at 0 there.
+const PARCEL_H = 0.45;
+function parcelAt(c, axis, sealed, u, w, z, l0, h0) {
+  const im = duckRaster && duckRaster[sealed ? 'ns' : 'n']; if (!im || u + 0.5 <= l0 || u - 0.5 >= h0) return;
+  const at = (uu, ww, zz) => (axis === 'i' ? PR(uu, ww - 0.5, zz) : PR(ww - 0.5, uu, zz)), [x, y] = at(u, w, z), dw = 1.9 * U;
+  c.save();
+  if (u - 0.5 < l0) {
+    const zt = z + PARCEL_H, [dx, dy] = at(l0 + 20, w, 0).map((q, k) => q - at(l0, w, 0)[k]);
+    const pts = [at(l0, w + 0.3, z - 1), at(l0, w + 0.3, zt), at(l0, w - 0.3, zt), at(l0, w - 0.3, zt + 3)];
+    c.beginPath(); [...pts, ...pts.reverse().map(([px, py]) => [px + dx, py + dy])].forEach(([px, py], k) => (k ? c.lineTo(px, py) : c.moveTo(px, py))); c.clip();
+  }
+  c.drawImage(im[0], x - 0.7 * dw, y - 0.857 * dw, dw, dw); c.restore();
+}
 // ---- drawing a train: per vehicle, with a clip at the hall face, a fade, and parcels ----
 function drawTrain(c, t) {
   const { lo, fade } = t.cfg, hi = t.cfg.hi ?? t.cfg.end;
@@ -1906,8 +1912,8 @@ function drawTrain(c, t) {
     const l0 = lo - along, h0 = hi - along, ops = cutOps(v.vd, l0, h0); if (!ops) continue;
     const [ox, oy] = trainPt(t, along, 0);
     c.globalAlpha = a; c.save(); c.translate(ox, oy); drawOps(c, ops);
-    if (v.wagon) v.wagon.parcels.forEach((p, k) => { const po = cutOps(wagonParcel(p.sealed), l0, h0); if (!po) return; c.save(); c.translate(0, -k * PARCEL_H * U); drawOps(c, po); c.restore(); });
-    if (v.van && t.parcels.length) { const po = cutOps(vanParcel(SLOTS[t.slotKey].sealed), l0, h0); if (po) drawOps(c, po); }
+    if (v.wagon) v.wagon.parcels.forEach((p, k) => parcelAt(c, v.vd.axis, p.sealed, 0.55, 0.5, 0.42 + k * PARCEL_H, l0, h0));
+    if (v.van && t.parcels.length) parcelAt(c, 'j', SLOTS[t.slotKey].sealed, 0.7, 0.76, 0.5, l0, h0);
     drawTrainCap(c, t, v, l0, h0);
     c.restore();
   }

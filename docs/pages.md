@@ -111,14 +111,20 @@ Motion shows real work (calm technology). A porter brings the cargo from its tra
 
 The delivered crate shows only after the crew puts the parcel into the shuttle (`sl.taken`). At page load, a tile shows "delivered" when the reader is newer than the cargo.
 
-One look for each kind of data (owner, 2026-12-19). The box on a tile is the box that a porter carries:
+One look for each kind of data (owner, 2026-12-19). The box on a train, the box that a porter carries and the box on a tile are the same kit box:
 
-| Data | Porter that carries it | On the tile |
-|---|---|---|
-| New | `porter-new-data` | `cargo-new` |
-| New, sealed | `porter-sealed-new` | `cargo-new-sealed` |
-| Delivered (old) | none: nobody carries delivered data | `cargo-old` |
-| Delivered, sealed | none | `cargo-old-sealed` |
+| Data | On a train (wagon or van) | Porter that carries it | On the tile |
+|---|---|---|---|
+| New | `cargo-new` | `porter-new-data` | `cargo-new` |
+| New, sealed | `cargo-new-sealed` | `porter-sealed-new` | `cargo-new-sealed` |
+| Delivered (old) | none: trains bring new data only | none: nobody carries delivered data | `cargo-old` |
+| Delivered, sealed | none | none | `cargo-old-sealed` |
+
+Parcels on trains (`parcelAt` in station.js, since 2026-12-19):
+
+- The box has the tile size (the same raster, so the same night tint). A Yard wagon stacks its parcels 0.45 tiles apart (`PARCEL_H`, the height of the kit box). A Central van shows one box in its open door.
+- At the hall face the box is cut like the wagon: a clip path with the front face on a vertical line and the top face on the slant of the cut plane. The fade at the line end uses the alpha of the train.
+- There is no canvas-drawn parcel any more.
 
 The kit makes each `cargo-*` duck from the porter spec with the `show` operation: the cargo only, at its place and size in the porter box. `station.js` draws the cargo at the porter size (`1.9 * U`), with the cargo ground centre (0.7, 0.857 of the kit box) 0.12 back from the tile centre, so the line letter shows. The cargo is not mirrored. At night it gets the same tint as the ducks.
 
