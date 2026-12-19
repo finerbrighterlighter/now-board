@@ -11,7 +11,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 sys.path.insert(0, str(ROOT))
-from gen.gen_map import render_station, station_banner  # noqa: E402
+from gen.gen_map import _bare, render_station, station_banner  # noqa: E402
 
 
 def _h(p):
@@ -87,7 +87,8 @@ def test_hall_is_a_page_and_old_links_go_there():
 def test_one_header_on_both_pages():
     # One source (header.tmpl.html): the same style and script in both heads, the same header apart from the slots.
     part = (WEB / "header.tmpl.html").read_text()
-    head = part[:part.index("<header ")].strip()
+    # the pages carry the header script without its comments (_bare)
+    head = re.sub(r"<script>.*?</script>", lambda m: _bare(m.group(0)), part[:part.index("<header ")].strip(), flags=re.S)
     page, hall = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text()
     assert head in page and head in hall
     assert '<html lang="en" data-page="station">' in page and '<html lang="en" data-page="hall">' in hall
@@ -150,6 +151,23 @@ def test_platform_codes_match_between_station_and_hall():
     assert "platform C" in hall  # arrivals come in at Central, as on the station's C side
 
 
+def test_station_and_hall_read_one_rule_for_shared_facts():
+    # The next shuttle per platform, the next line train and the status duck: one pure rule in the header script (window.NB),
+    # in both pages; tests/logic.test.mjs runs it on the board fixture and a fixed clock.
+    page, hall, js = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text(), (WEB / "app.js").read_text()
+    for html in (page, hall):
+        assert html.count("window.NB = (() => {") == 1 and "/* due:begin */" in html
+    assert "NB.duck(b, Date.now())" in page and "function duckState" not in page
+    assert "NB.shuttle(pid, board, now)" in js and "NB.nextLine(board, now)" in js and "NB.duck(b, now)" in js
+    assert "function period(" not in js and "const nextAt" not in js
+    # the scene tiles are NB.TILES in the same order: one coordinate row per tile
+    src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
+    hdr = (WEB / "header.tmpl.html").read_text(encoding="utf-8")
+    xy = src.split("const SLOT_XY = [")[1].split("];")[0]
+    tiles = hdr.split("const TILES = [")[1].split(".map(")[0]
+    assert xy.count("['") == tiles.count('["p') == 23
+
+
 def test_live_tab_title_is_wired_on_both_pages():
     # One title rule in the shared header script (tests/logic.test.mjs checks tabState); each page gives it its numbers.
     page, hall, js = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text(), (WEB / "app.js").read_text()
@@ -188,9 +206,13 @@ def test_shuttles_only_for_due_cargo_tile_cargo_and_crew_spots():
     # one rule (due) for "a shuttle comes" and "the shuttle takes it" (tests/logic.test.mjs checks the rule itself)
     assert "if (!SL.some(sl => sl.pid === pid && due(sl))) return;" in src
     assert "if (sl.pid !== pid || !due(sl)) continue;" in src
-    assert src.count("NOW - (sl.checked || 0) >= sl.cache * 60000") == 1
-    # the departures panel, the plates and the tile card read one next-shuttle rule (no fixed 1 min / 5 min text)
-    assert "function nextDue(pid)" in src and "nextDeparture" not in src and "nextMinute - NOW)" not in src
+    # the rule is the one of both pages (header script NB, tests/logic.test.mjs): the scene follows the data, so the station
+    # and the hall show the same next shuttle; no scene-only state (sl.checked) and no local copy of the tables
+    assert "const due = sl => waitsOn(sl) && !!BOARD && NB.takenAt(sl, BOARD, NOW) >= sl.refreshed;" in src
+    assert "sl.checked" not in src and "const LINE_STATIONS" not in src and "Open-Meteo" not in src
+    assert "const nextDue = pid => NB.shuttle(pid, BOARD, NOW);" in src and "nextDeparture" not in src
+    assert "now boarding" not in src  # the panel shows the data answer; the plates show the shuttle that stands there
+    assert "NB.nextLine(BOARD, NOW)" in src
     # tile cargo is the kit cargo of the data porters (no canvas carton): new while it waits (sl.box), old when delivered
     # (sl.taken, drawn only after the crew put it in); sealed for line J
     assert "n: 'cargo-new', ns: 'cargo-new-sealed', o: 'cargo-old', os: 'cargo-old-sealed' }" in src

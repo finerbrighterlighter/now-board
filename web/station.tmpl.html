@@ -150,20 +150,13 @@ p,h1{margin:0}
   function flap(el, str) {
     [...str].forEach((ch, i) => { const b = el.children[i]; if (b && b.textContent !== ch) { b.textContent = ch; if (!still.matches) { b.classList.remove("f"); void b.offsetWidth; b.classList.add("f"); } } });
   }
-  function duckState(b) {
-    const lines = b.lines || [], now = Date.now();
-    if (lines.some(l => l.state === "late")) return "delayed";
-    if ([...(b.stations || []), ...(b.sealed || [])].some(s => s.state === "maintenance")) return "maintenance";
-    if (lines.some(l => (l.every_s || l.next_run) && l.last_run && now - Date.parse(l.last_run) < 60000 && now >= Date.parse(l.last_run))) return "departed";
-    return "on-time";
-  }
   function tick() {
     const b = window.PS && window.PS.BOARD;
     if (b && b.central) {
       if (b.central.zone !== zone) { zone = b.central.zone; try { fmt = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { fmt = null; } }
       if ($("#title").textContent !== b.central.name) $("#title").textContent = b.central.name;
       $("#title").classList.remove("wait");
-      const st = duckState(b);
+      const st = NB.duck(b, Date.now()); // the rule of both pages (header script)
       if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
     }
     if (fmt) flap($("#clock"), fmt.format(Date.now()));

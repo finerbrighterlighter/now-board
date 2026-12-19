@@ -596,12 +596,20 @@ HEADER_PAGES = {
 }
 
 
+def _bare(script: str) -> str:
+    """The header script without its comments (they stay in web/header.tmpl.html): both pages carry it inline, so each byte
+    counts twice. The block markers (/* name:begin */, /* name:end */) stay: the tests cut the rules out by them."""
+    script = re.sub(r"/\*(?! *[\w]+:(?:begin|end) \*/).*?\*/\n?", "", script, flags=re.S)
+    return re.sub(r"^ *//.*\n", "", script, flags=re.M)
+
+
 def with_header(page: str, which: str) -> str:
     """Fill <!--HEADER:HEAD--> (style and script) and <!--HEADER:BODY--> (the header) with web/header.tmpl.html.
     The status ducks go in as inline SVG: gzip packs them far better than base64 data URIs."""
     part = (ROOT / "web" / "header.tmpl.html").read_text(encoding="utf-8")
     cut = part.index("<header ")
     head, body = part[:cut].strip(), part[cut:].strip()
+    head = re.sub(r"<script>.*?</script>", lambda m: _bare(m.group(0)), head, flags=re.S)
     for key, val in HEADER_PAGES[which].items():
         body = body.replace(f"<!--{key}-->\n", val + "\n" if val else "").replace(f"<!--{key}-->", val)  # an empty line slot goes
     def duck(m: re.Match) -> str:

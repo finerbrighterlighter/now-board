@@ -56,8 +56,6 @@ html.vt-clip::view-transition-old(root),html.vt-clip::view-transition-new(root){
 html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to the station: the hall lies on top while it shrinks */
 </style>
 <script>
-/* The move between the station and the hall. The station keeps the rectangle of its departures panel when it leaves; the
-   page that comes next clips the hall to that rectangle: the hall grows out of it, or shrinks back into it. */
 (() => {
   const root = document.documentElement, K = "now:dep", hall = root.dataset.page === "hall";
   setTimeout(() => { const t = document.getElementById("title"); if (t) t.classList.remove("wait"); }, 3000); // no board: show the default name
@@ -77,12 +75,74 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
     vt.finished.finally(() => root.classList.remove("vt-clip"));
   });
 })();
-/* The live tab title (calm technology): the tab shows a problem at a glance, also while you work in other tabs, and is
-   quiet otherwise. One rule for both pages; the worst state wins. tests/logic.test.mjs checks tabState. */
+window.NB = (() => {
+  /* due:begin */
+  const M = 60000, INK = 5 * M, SITE = 1e15; // SITE: no time; the site takes its cargo when it writes its file
+  const TILES = [["p1","L","Now playing"],["p1","F","Feeds"],["p1","A","Northern lights"],["p1","J","work.json"],
+    ["p1","H","Watching and reading"],["p1","X1","Papers and citations"],["p1","X2","Code"],["p1","D","Public holidays"],
+    ["p1","P","Where I am"],["p3","F","Feeds"],["p3","X1","OpenAlex"],["p2","F","Cloudflare",5],["p2","A","Aurora",15],
+    ["p2","X1","OpenAlex",30],["p2","F","F1",60],["p2","J","Cron jobs",1],["p2","J","Tailscale",3],["p2","J","Usage",5],
+    ["p2","J","Visitors",5],["p2","J","HostHatch",5],["p2","J","Pocket ID",5],["p2","J","YouTube",30],["p3","J","Private"]]
+    .map(([pid, line, label, cache = 0]) => ({ key: pid + ":" + label, pid, line, label, cache }));
+  const YARD = { F01: ["Open-Meteo", ["p3:Feeds"]], F03: ["WAQI", ["p3:Feeds"]], F04: ["ER-API", ["p3:Feeds"]], F05: ["MLB", ["p3:Feeds"]],
+    F06: ["Jolpica F1", ["p2:F1", "p3:Feeds"]], F08: ["Cloudflare", ["p2:Cloudflare"]], A01: ["NOAA SWPC", ["p2:Aurora"]],
+    X01: ["OpenAlex", ["p2:OpenAlex", "p3:OpenAlex"]], "Usage dashboard": ["Usage dashboard", ["p2:Usage", "p3:Private"]],
+    "Actual Junction": ["Actual budget", ["p3:Private"]], GoatCounter: ["GoatCounter", ["p2:Visitors"]], HostHatch: ["HostHatch", ["p2:HostHatch"]],
+    Tailscale: ["Tailscale", ["p2:Tailscale"]], "Pocket ID": ["Pocket ID", ["p2:Pocket ID"]], cron_watch: ["cron_watch", ["p2:Cron jobs", "p3:Private"]],
+    YouTube: ["YouTube", ["p2:YouTube"]] };
+  const LINE_ST = { L: ["L01"], H: ["H01", "H02", "H02a", "H02b", "H02c", "H03", "H04"], D: ["D01"], P: ["P01"], X1: ["X01"], X2: ["X02"],
+    F: ["F01", "F02", "F03", "F04", "F05", "F06", "F07", "F08"], A: ["A01"], J: ["work.json"] }, OWN = { X1: "openalex.json", X2: "github.json" };
+  const mins = ms => { const m = Math.max(0, Math.round(ms / M)); return m < 1 ? "under 1 min" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+  const relIn = ms => ms > 1e12 ? "when the site updates" : ms < M ? "in under 1 min" : `in ${mins(ms)}`;
+  function times(b) {
+    const g = Date.parse(b.generated_at), o = {};
+    for (const s of [...(b.stations || []), ...(b.sealed || []), ...(b.outputs || [])]) if (s.age_s != null) o[s.station || s.id] = g - s.age_s * 1000;
+    return o;
+  }
+  function cargoAt(s, b, at = times(b)) {
+    const t = (s.pid === "p1" ? LINE_ST[s.line] || [] : Object.keys(YARD).filter(k => YARD[k][1].includes(s.key))).map(k => at[k]).filter(x => x != null);
+    return t.length ? Math.max(...t) : null;
+  }
+  function takenAt(s, b, now, at = times(b)) {
+    if (s.pid === "p1") { const t = at[OWN[s.line] || "now.json"]; return t == null ? null : t; }
+    const p = s.pid === "p3" ? INK : s.cache * M;
+    return Math.floor(now / p) * p;
+  }
+  function tileDue(s, b, now, at = times(b)) {
+    const c = cargoAt(s, b, at), t = takenAt(s, b, now, at);
+    if (c == null || (t != null && c <= t)) return null;
+    return s.pid === "p1" ? SITE : t + (s.pid === "p3" ? INK : s.cache * M);
+  }
+  function shuttle(pid, b, now) {
+    const at = b ? times(b) : {}, ms = Math.min(...TILES.filter(s => s.pid === pid).map(s => (b && tileDue(s, b, now, at)) || Infinity)) - now;
+    return ms < Infinity ? [relIn(ms), ms] : ["no cargo waits", ms];
+  }
+  function period(l) {
+    if (l.every_s) return l.every_s;
+    const d = (Date.parse(l.next_run || "") - Date.parse(l.last_run || "")) / 1000;
+    return d > 0 ? d : 0;
+  }
+  const nextAt = (t, period, gone, now) => gone || !(period > 0) || isNaN(t) || t >= now ? t : t + (Math.floor((now - t) / period) + 1) * period;
+  function nextLine(b, now) {
+    let best = null;
+    for (const l of (b && b.lines) || []) {
+      const t = nextAt(Date.parse(l.next_run || ""), period(l) * 1000, false, now);
+      if (t >= now && (!best || t < best.t)) best = { l, t };
+    }
+    return best;
+  }
+  function duck(b, now) {
+    const lines = b.lines || [];
+    if (lines.some(l => l.state === "late")) return "delayed";
+    if ([...(b.stations || []), ...(b.sealed || [])].some(s => s.state === "maintenance")) return "maintenance";
+    if (lines.some(l => (l.every_s || l.next_run) && l.last_run && now - Date.parse(l.last_run) < M && now >= Date.parse(l.last_run))) return "departed";
+    return "on-time";
+  }
+  /* due:end */
+  return { TILES, YARD, mins, relIn, times, cargoAt, takenAt, tileDue, shuttle, period, nextAt, nextLine, duck };
+})();
 (() => {
   /* tab:begin */
-  // mins: the board age that turns the header red (more than 3 min); late: lines late. Badge: "old" (grey dot), "!" (red).
-  // No waiting count: Glance cargo waits up to 60 min by design, and a signal that is always on teaches you to ignore it.
   const TAB_OLD = 3;
   function tabState(name, mins, late, hall) {
     let t, badge = null;
@@ -94,8 +154,6 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
   /* tab:end */
   const hall = document.documentElement.dataset.page === "hall";
   let at = 0, cur = "", curB = null, duck = null;
-  // The tab icon with its badge: the duck (duck.svg) and the badge at the bottom right, over the beak and the body: the cap
-  // and the eye stay clear at 16 px. Calm: the plain SVG.
   function icon(b) {
     const link = document.querySelector('link[rel="icon"]');
     if (!link) return;
@@ -111,8 +169,6 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
     if (b === "!") { x.fillStyle = "#fff"; x.font = "800 24px Verdana,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, 46, 47); }
     link.type = "image/png"; link.href = c.toDataURL("image/png");
   }
-  // b: board.json; mins: the board age. At most one change in 4 s; the page calls this each second, also while the tab is
-  // hidden (the browser then calls it less often).
   window.nowTab = (b, mins) => {
     if (!b || !b.central) return;
     const late = (b.lines || []).filter(l => l.state === "late").length;
@@ -123,9 +179,9 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
   };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=5337fbd3">
+<link rel="stylesheet" href="app.css?v=f031c4cb">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
-<script src="app.js?v=b3041e47" defer></script>
+<script src="app.js?v=63fbe78b" defer></script>
 <link rel="expect" href="#departures" blocking="render">
 </head>
 <body>
@@ -218,8 +274,8 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 <div class="bd">
 <h3>htunteza.com<span class="tg tg-site">web</span></h3>
 <p><span class="dsk">The public site. It reads now.json.</span><span class="phn">the public site</span></p>
-<p class="lb dsk"><span>Next train · <span class="next-time">--:--</span></span><span>leaves in</span></p>
-<div class="nx"><span class="bul"></span><span class="next-name">–</span><b class="next-time phn">--:--</b><span class="countdown">–:––</span></div>
+<p class="lb dsk"><span>Next shuttle<span class="next-time"></span></span></p>
+<div class="nx"><span class="due">–</span><span class="countdown" hidden></span></div>
 <p class="lb dsk">Calling here</p>
 <div class="calling"><span class="bul" data-line="F" title="Feeds">F</span><span class="bul" data-line="L" title="Now playing">L</span><span class="bul" data-line="H" title="Watching and reading">H</span><span class="bul" data-line="A" title="Northern lights">A</span><span class="bul" data-line="D" title="Public holidays">D</span><span class="bul" data-line="X1" title="Papers and citations">X1</span><span class="bul" data-line="X2" title="Code">X2</span><span class="bul" data-line="P" title="Where I am">P</span><span class="bul" data-line="J" title="Private services">J</span></div>
 </div>
@@ -229,8 +285,8 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 <div class="bd">
 <h3>Glance<span class="tg tg-glance">dash</span></h3>
 <p><span class="dsk">Private dashboard. It reads the Feeds Yard.</span><span class="phn">private dashboard</span></p>
-<p class="lb dsk"><span>Next train · <span class="next-time">--:--</span></span><span>leaves in</span></p>
-<div class="nx"><span class="bul"></span><span class="next-name">–</span><b class="next-time phn">--:--</b><span class="countdown">–:––</span></div>
+<p class="lb dsk"><span>Next shuttle<span class="next-time"></span></span></p>
+<div class="nx"><span class="due">–</span><span class="countdown" hidden></span></div>
 <p class="lb dsk">Calling here</p>
 <div class="calling"><span class="bul" data-line="F" title="Feeds">F</span><span class="bul" data-line="A" title="Northern lights">A</span><span class="bul" data-line="X1" title="Papers and citations">X1</span><span class="bul" data-line="J" title="Private services">J</span></div>
 </div>
@@ -240,8 +296,8 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 <div class="bd">
 <h3>ink<span class="tg tg-ink">ink</span></h3>
 <p><span class="dsk">E-ink tablet. It reads the Feeds Yard.</span><span class="phn">e-ink tablet</span></p>
-<p class="lb dsk"><span>Next train · <span class="next-time">--:--</span></span><span>leaves in</span></p>
-<div class="nx"><span class="bul"></span><span class="next-name">–</span><b class="next-time phn">--:--</b><span class="countdown">–:––</span></div>
+<p class="lb dsk"><span>Next shuttle<span class="next-time"></span></span></p>
+<div class="nx"><span class="due">–</span><span class="countdown" hidden></span></div>
 <p class="lb dsk">Calling here</p>
 <div class="calling"><span class="bul" data-line="F" title="Feeds">F</span><span class="bul" data-line="X1" title="Papers and citations">X1</span><span class="bul" data-line="J" title="Private services">J</span></div>
 </div>

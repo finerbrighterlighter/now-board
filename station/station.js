@@ -87,28 +87,25 @@ const C_FADE = [13, 16.8], Y_FADE = [14, 17.6]; // the lines run on and fade out
 const SITE_I = 14.8, GI_J = 15.4, CUT_Z = -1, RAIL_Z = -0.3, GRASS_Z = -0.35;
 const PLAZA = { i0: 13.6, i1: 16.6, j0: 14.2, j1: 17.2 };
 const ROW_LANE = { B: [8.5, 9.1], A: [10.9, 11.5] }; // site lanes along j: carriers, returners
-// slots (design 3.1 and spec 3.5): pid, line, label, carry, cache (min), tile centre i, j, row
-const SLOT_DEF = [
-  ['p1', 'L', 'Now playing', 'Koito · now playing', 0, 10.0, 4.2, 'B'], ['p1', 'F', 'Feeds', 'Weather, air, sport, news, space', 0, 10.0, 5.8, 'B'],
-  ['p1', 'A', 'Northern lights', 'NOAA SWPC · aurora forecast', 0, 10.0, 7.4, 'B'], ['p1', 'J', 'work.json', 'work.json', 0, 10.0, 9.0, 'B'],
-  ['p1', 'H', 'Watching and reading', 'Koito · shows, films and books', 0, 12.4, 4.2, 'A'], ['p1', 'X1', 'Papers and citations', 'OpenAlex · papers', 0, 12.4, 5.8, 'A'],
-  ['p1', 'X2', 'Code', 'GitHub · public activity', 0, 12.4, 7.4, 'A'], ['p1', 'D', 'Public holidays', 'Nager.Date · holidays', 0, 12.4, 9.0, 'A'],
-  ['p1', 'P', 'Where I am', 'Based-in city', 0, 12.4, 10.6, 'A'],
-  // platform 2 front row: sector 2B (ink) at the buffer end, sector 2A (Glance) at the portal end, so both shuttles stand clear of the hood
-  ['p3', 'F', 'Feeds', 'Weather, air, MLB, NOK, F1', 0, 4.2, 13.4, 'front'], ['p3', 'X1', 'OpenAlex', 'OpenAlex · citations', 0, 5.8, 13.4, 'front'],
-  ['p2', 'F', 'Cloudflare', 'Cloudflare · edge traffic', 5, 7.4, 13.4, 'front'], ['p2', 'A', 'Aurora', 'NOAA SWPC · aurora forecast', 15, 9.0, 13.4, 'front'],
-  ['p2', 'X1', 'OpenAlex', 'OpenAlex · citations', 30, 10.6, 13.4, 'front'], ['p2', 'F', 'F1', 'Jolpica F1 · next race', 60, 12.2, 13.4, 'front'],
-  ['p2', 'J', 'Cron jobs', 'cron_watch', 1, 4.2, 6.6, 'store'], ['p2', 'J', 'Tailscale', 'Tailscale', 3, 5.8, 6.6, 'store'],
-  ['p2', 'J', 'Usage', 'Usage dashboard', 5, 7.4, 6.6, 'store'], ['p2', 'J', 'Visitors', 'GoatCounter', 5, 4.2, 8.6, 'store'],
-  ['p2', 'J', 'HostHatch', 'HostHatch', 5, 5.8, 8.6, 'store'], ['p2', 'J', 'Pocket ID', 'Pocket ID', 5, 7.4, 8.6, 'store'],
-  ['p2', 'J', 'YouTube', 'YouTube', 30, 4.2, 10.6, 'store'], ['p3', 'J', 'Private', 'Budget, usage, cron status', 0, 5.8, 10.6, 'store'],
+// slots (design 3.1 and spec 3.5): platform, line, label and cache come from the header (NB.TILES, the rule that both pages
+// use); here: the cargo text and the tile centre i, j and row, in the same order. Platform 2 front row: sector 2B (ink) at
+// the buffer end, sector 2A (Glance) at the portal end, so both shuttles stand clear of the hood.
+const SLOT_XY = [
+  ['Koito · now playing', 10.0, 4.2, 'B'], ['Weather, air, sport, news, space', 10.0, 5.8, 'B'], ['NOAA SWPC · aurora forecast', 10.0, 7.4, 'B'],
+  ['work.json', 10.0, 9.0, 'B'], ['Koito · shows, films and books', 12.4, 4.2, 'A'], ['OpenAlex · papers', 12.4, 5.8, 'A'],
+  ['GitHub · public activity', 12.4, 7.4, 'A'], ['Nager.Date · holidays', 12.4, 9.0, 'A'], ['Based-in city', 12.4, 10.6, 'A'],
+  ['Weather, air, MLB, NOK, F1', 4.2, 13.4, 'front'], ['OpenAlex · citations', 5.8, 13.4, 'front'],
+  ['Cloudflare · edge traffic', 7.4, 13.4, 'front'], ['NOAA SWPC · aurora forecast', 9.0, 13.4, 'front'],
+  ['OpenAlex · citations', 10.6, 13.4, 'front'], ['Jolpica F1 · next race', 12.2, 13.4, 'front'], ['cron_watch', 4.2, 6.6, 'store'],
+  ['Tailscale', 5.8, 6.6, 'store'], ['Usage dashboard', 7.4, 6.6, 'store'], ['GoatCounter', 4.2, 8.6, 'store'], ['HostHatch', 5.8, 8.6, 'store'],
+  ['Pocket ID', 7.4, 8.6, 'store'], ['YouTube', 4.2, 10.6, 'store'], ['Budget, usage, cron status', 5.8, 10.6, 'store'],
 ];
 const EMPTY_TILE = [7.4, 10.6];
 const SLOTS = {};
-for (const [pid, line, label, carry, cache, ti, tj, row] of SLOT_DEF) {
-  const key = `${pid}:${label}`;
+NB.TILES.forEach(({ key, pid, line, label, cache }, k) => {
+  const [carry, ti, tj, row] = SLOT_XY[k];
   SLOTS[key] = { key, pid, line, label, carry, cache, sealed: line === 'J', ti, tj, row, i: ti - 0.2, j: tj - 0.2, flow: pid === 'p1' ? 'C' : 'Y', refreshed: null, taken: null };
-}
+});
 const SL = Object.values(SLOTS); // every slot, in SLOT_DEF order
 const STORE = { i0: 3.4, i1: 8.2, j0: 4.85, j1: 11.45 }; // the bonded store, open on the aisle side (i0)
 
@@ -378,7 +375,7 @@ const ago = t => (t == null ? 'not yet' : NOW - t < 30000 ? 'just now' : `${mins
 // the weather and place state (filled from now.json; see the light section). Times use the data's zone.
 const WX = { zone: 'UTC', city: '', lat: null, lon: null, cond: 'unknown', t: null, wind: 0, band: null, aqi: null, pol: null, wet: 0, snow: 0, frost: 0,
   aurora: null, srW: null, ssW: null, sr: null, ss: null, light: null, lightDate: null, L: null, lightEst: false, holiday: null, wAge: Infinity, preview: false, flashT: 0 };
-const mins = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 1 ? 'under 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+const { mins, relIn } = NB; // the time words of both pages (header script)
 const STATS = { maxLoadedSkew: 0, carries: 0, lockGrants: 0, lockMaxWait: 0, maxBlocked: 0, bandViolations: 0, earlyLeaves: 0, stabled: 0, sentAway: 0, pickups: 0, frames: 0 };
 
 // ================= porters =================
@@ -773,10 +770,11 @@ function shuttle(pid) {
         : tt.took.length ? `took ${tt.took.length} new cargo` : 'nothing new to take',
       rows: tt => (tt.loaded ? tt.took.map(x => ({ text: x, done: true })) : []) });
 }
-// A shuttle comes only for cargo that it will take (owner, 2026-12-19): a parcel waits on a tile of its platform, and
-// Glance: the widget cache expired; the site: the site file is not older than the cargo; ink: always. departure and
-// loadShuttle share this rule.
-const due = sl => waitsOn(sl) && (sl.pid === 'p2' ? NOW - (sl.checked || 0) >= sl.cache * 60000 - 1000 : sl.pid > 'p2' || siteTaken(sl) >= sl.refreshed);
+// A shuttle comes only for cargo that it will take (owner, 2026-12-19): a parcel waits on a tile of its platform, and its
+// reader took it by the data (NB.takenAt, the rule of both pages): the site wrote its file after the cargo came; Glance: a
+// widget cache period ended; ink: a 5 min mark passed. departure and loadShuttle share this rule. A parcel that a porter
+// set down late goes with the next shuttle, at the next minute at most (wallMinute asks each platform each minute).
+const due = sl => waitsOn(sl) && !!BOARD && NB.takenAt(sl, BOARD, NOW) >= sl.refreshed;
 function departure(pid) {
   if (!SL.some(sl => sl.pid === pid && due(sl))) return; // nothing to take: no shuttle
   if (pid === 'p1') { if (!SH.site) SH.site = addTrain(shuttle('p1')); return; }
@@ -788,7 +786,7 @@ function loadShuttle(t) {
   t.pending = 0; t.loadAt = NOW;
   for (const sl of SL) {
     if (sl.pid !== pid || !due(sl)) continue;
-    sl.checked = NOW; sl.box = 2; t.took.push(sl.label + (sl.sealed ? ' (sealed)' : '')); t.pending++; c.q.push({ t, sl });
+    sl.box = 2; t.took.push(sl.label + (sl.sealed ? ' (sealed)' : '')); t.pending++; c.q.push({ t, sl });
   }
   t.loaded = true; renderTag(t);
 }
@@ -861,30 +859,14 @@ function reveal(k) {
 setTimeout(() => { GATE.board = GATE.wx = GATE.ducks = true; reveal(); }, 2500);
 
 // ================= live data: board.json (spec 7.2) =================
-const YARD_SOURCES = {
-  F01: ['Open-Meteo', ['p3:Feeds']], F03: ['WAQI', ['p3:Feeds']], F04: ['ER-API', ['p3:Feeds']], F05: ['MLB', ['p3:Feeds']],
-  F06: ['Jolpica F1', ['p2:F1', 'p3:Feeds']], F08: ['Cloudflare', ['p2:Cloudflare']], A01: ['NOAA SWPC', ['p2:Aurora']],
-  X01: ['OpenAlex', ['p2:OpenAlex', 'p3:OpenAlex']],
-  'Usage dashboard': ['Usage dashboard', ['p2:Usage', 'p3:Private']], 'Actual Junction': ['Actual budget', ['p3:Private']],
-  GoatCounter: ['GoatCounter', ['p2:Visitors']], HostHatch: ['HostHatch', ['p2:HostHatch']], Tailscale: ['Tailscale', ['p2:Tailscale']],
-  'Pocket ID': ['Pocket ID', ['p2:Pocket ID']], cron_watch: ['cron_watch', ['p2:Cron jobs', 'p3:Private']], YouTube: ['YouTube', ['p2:YouTube']],
-};
-const LINE_STATIONS = { L: ['L01'], H: ['H01', 'H02', 'H02a', 'H02b', 'H02c', 'H03', 'H04'], D: ['D01'], P: ['P01'], X1: ['X01'], X2: ['X02'],
-  F: ['F01', 'F02', 'F03', 'F04', 'F05', 'F06', 'F07', 'F08'], A: ['A01'] };
-const OWN_OUTPUT = { X1: 'openalex.json', X2: 'github.json' };
+const YARD_SOURCES = NB.YARD; // the Yard drops and their tiles (header script)
 let BOARD = null;
 const seenArr = new Set(), yardSeen = {}, outSeen = {};
-const genMs = b => Date.parse(b.generated_at);
-const yardTimes = b => {
-  const out = {}, g_ = genMs(b);
-  for (const st of b.stations || []) if (YARD_SOURCES[st.id] && st.age_s != null) out[st.id] = g_ - st.age_s * 1000;
-  for (const st of b.sealed || []) if (YARD_SOURCES[st.station] && st.age_s != null) out[st.station] = g_ - st.age_s * 1000;
-  return out;
-};
-const outTimes = b => Object.fromEntries((b.outputs || []).filter(o => o.age_s != null).map(o => [o.id, genMs(b) - o.age_s * 1000]));
-function siteTaken(sl) { const o = outSeen[OWN_OUTPUT[sl.line] || 'now.json']; return o == null ? null : o; }
+const pick = (b, ids) => { const t = NB.times(b); return Object.fromEntries(ids.filter(k => t[k] != null).map(k => [k, t[k]])); };
+const yardTimes = b => pick(b, Object.keys(YARD_SOURCES));
+const outTimes = b => pick(b, (b.outputs || []).map(o => o.id));
 function initFromBoard(b) {
-  const g_ = genMs(b), yt = yardTimes(b), ages = Object.fromEntries((b.stations || []).map(x => [x.id, x.age_s]));
+  const yt = yardTimes(b);
   Object.assign(yardSeen, yt); Object.assign(outSeen, outTimes(b));
   (b.arrivals || []).forEach(a => seenArr.add(`${a.at}|${a.line}|${a.origin}`));
   const parked = new Set();
@@ -893,19 +875,9 @@ function initFromBoard(b) {
     if (!SL.some(sl => sl.pid === 'p1' && sl.line === a.line)) continue;
     lineArrival(a.line, a, parked.size); parked.add(a.line);
   }
-  const work = (b.sealed || []).find(x => x.station === 'work.json');
-  for (const sl of SL) {
-    let arrived = null, left = null;
-    if (sl.pid === 'p1') {
-      const a = sl.line === 'J' ? (work ? [work.age_s] : []) : (LINE_STATIONS[sl.line] || []).map(id => ages[id]).filter(x => x != null);
-      if (a.length) arrived = g_ - Math.min(...a) * 1000;
-      left = siteTaken(sl);
-    } else {
-      for (const [key, [, slots]] of Object.entries(YARD_SOURCES)) if (slots.includes(sl.key) && yt[key] != null) arrived = Math.max(arrived || 0, yt[key]);
-      left = sl.pid === 'p3' ? Math.floor(NOW / 300000) * 300000 : Math.floor(NOW / (sl.cache * 60000)) * sl.cache * 60000;
-      if (sl.pid === 'p2') sl.checked = left;
-    }
-    const isNew = arrived != null && (left == null || arrived > left);
+  const at = NB.times(b);
+  for (const sl of SL) { // the start state follows the rule of both pages: a parcel waits when its reader has not taken it
+    const arrived = NB.cargoAt(sl, b, at), left = NB.takenAt(sl, b, NOW, at), isNew = arrived != null && (left == null || arrived > left);
     sl.refreshed = arrived; sl.taken = isNew ? null : left;
     sl.box = +isNew;
   }
@@ -944,22 +916,18 @@ async function poll() {
 }
 poll(); setInterval(poll, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); if (NOW - lastNowPoll > 300000) pollNow(); } });
-// readers without data in board.json run on the wall clock: Glance each minute, ink every 5 min
+// each minute the rule (due) says which platforms get a shuttle: Glance when a cache period ended, ink at 5 min marks
 let nextMinute = Math.ceil(NOW / 60000) * 60000;
-function wallMinute(ms) { departure('p2'); if (Math.floor(ms / 60000) % 5 === 0) departure('p3'); }
-// when a shuttle comes for a waiting parcel: ink at the next 5 min mark, Glance at the first minute after its cache
-// expires, the site at its next write (no time: a big number sorts it last)
-const dueAt = sl => sl.pid === 'p1' ? NOW + 1e13 : sl.pid > 'p2' ? Math.ceil(NOW / 300000) * 300000 : Math.max(nextMinute, Math.ceil(((sl.checked || 0) + sl.cache * 60000 - 1000) / 60000) * 60000);
-const relIn = ms => (ms > 1e12 ? 'when the site updates' : ms < 60000 ? 'in under 1 min' : `in ${mins(ms)}`);
-function nextDue(pid) { // [text, ms] of the next shuttle of a platform; no parcel waits: no shuttle
-  const ms = Math.min(...SL.filter(sl => sl.pid === pid && waitsOn(sl)).map(dueAt)) - NOW;
-  return ms < Infinity ? [relIn(ms), ms] : ['no cargo waits', ms];
-}
+function wallMinute() { departure('p1'); departure('p2'); departure('p3'); }
+// when the shuttle takes a waiting parcel (the tile card): the time of the rule; a parcel set down late: the next minute
+const dueAt = sl => (BOARD && NB.tileDue(sl, BOARD, NOW)) || nextMinute;
+// [text, ms] of the next shuttle of a platform, from the data: the same answer as the platform tiles of the hall
+const nextDue = pid => NB.shuttle(pid, BOARD, NOW);
 
 // ================= main loop =================
 let last = performance.now();
 function work(dt) { // the cargo work: trains, the crossroads lock, the porters
-  while (nextMinute <= NOW) { wallMinute(nextMinute); nextMinute += 60000; }
+  while (nextMinute <= NOW) { wallMinute(); nextMinute += 60000; }
   trainTick(dt);
   lockTick();
   for (const d of ducks) d.step(dt);
@@ -1265,8 +1233,8 @@ function hallLed(kind) {
   if (CEN.queue.length) return `${CEN.queue.length} train${CEN.queue.length > 1 ? 's' : ''} waiting`;
   if (CEN.berth) return 'Unloading now';
   if (!BOARD) return 'Waiting for data';
-  const nx = (BOARD.lines || []).map(l => Date.parse(l.next_run)).filter(t => t > NOW);
-  return nx.length ? `Next train in ${mins(Math.min(...nx) - NOW)}` : 'No train due';
+  const nx = NB.nextLine(BOARD, NOW);
+  return nx ? `Next train in ${mins(nx.t - NOW)}` : 'No train due';
 }
 function plazaLed(pid) {
   const t = trains.find(x => x.pid === pid && x.state !== 'wait');
@@ -2541,13 +2509,13 @@ function hitStaff(wx, wy) {
 // granularity, so a row changes (and flips for 150 ms) only when its value changes ----
 const depEl = byId('dep');
 function depRows() {
-  const sh = pid => trains.find(t => t.pid === pid && t.state !== 'wait');
-  const row = (pid, next) => { const t = sh(pid); if (t && t.state === 'dwell') return ['now boarding', 0]; if (t && t.state === 'in') return ['arriving', 0]; return next; };
-  const [r1, r2, r3] = ['p1', 'p2', 'p3'].map(pid => row(pid, nextDue(pid)));
+  // the platform rows and the next line train come from the rules of both pages (NB), so the hall shows the same answers;
+  // the plates in the scene show the shuttle that stands there (Boarding now)
+  const [r1, r2, r3] = ['p1', 'p2', 'p3'].map(nextDue);
   let rA = ['no train due', Infinity], nameA = 'Next arrival';
   if (BOARD) {
-    const ls = (BOARD.lines || []).map(l => ({ id: l.id, t: Date.parse(l.next_run) })).filter(l => l.t > NOW && NAME[l.id]).sort((a, b) => a.t - b.t);
-    if (ls.length) { rA = [`${NAME[ls[0].id]} ${relIn(ls[0].t - NOW)}`, ls[0].t - NOW]; }
+    const nx = NB.nextLine(BOARD, NOW);
+    if (nx) rA = [`${NAME[nx.l.id] || nx.l.id} ${relIn(nx.t - NOW)}`, nx.t - NOW];
     const y = (BOARD.lines || []).find(l => l.id === 'Y'), yt = y && Date.parse(y.next_run);
     if (yt > NOW) rA[0] += ` · Yard drop ${relIn(yt - NOW)}`;
   }

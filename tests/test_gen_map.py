@@ -286,7 +286,7 @@ def test_hall_sections_and_hooks():
     for n in (1, 2, 3):
         tile = ids[f"plat-{n}"]
         have = {c for el in tile.iter() for c in _cls(el)}
-        assert {"next-name", "next-time", "countdown", "calling"} <= have, n
+        assert {"due", "next-time", "countdown", "calling"} <= have, n  # the next shuttle (NB.shuttle), not a line train
     have = {c for el in ids["next-dep"].iter() for c in _cls(el)}
     assert {"next-name", "next-time", "countdown", "chip", "lamps"} <= have
     assert len(ids["clock"]) == 5  # HH:MM flip cells
@@ -297,7 +297,7 @@ def test_hall_sections_and_hooks():
         if hook not in ("top", "departures", "platforms", "map", "status-line", "duck-status", "other", "plat-1",
                         "plat-2", "plat-3"):
             assert hook in js, hook
-    assert '"#plat-" + n' in js
+    assert '$("#plat-" + (k + 1))' in js and "NB.shuttle(pid, board, now)" in js
 
 
 def test_board_rows_follow_the_network(net):
@@ -520,8 +520,9 @@ def test_live_behaviour_static_checks():
     assert js.count("setInterval(") == 2
     for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write"):
         assert bad not in js, bad
-    for duck in STATUS_DUCKS:  # every status duck can be chosen
-        assert f'"{duck}"' in js, duck
+    hdr = (ROOT / "web" / "header.tmpl.html").read_text(encoding="utf-8")
+    for duck in STATUS_DUCKS:  # every status duck can be chosen (the rule of both pages, NB.duck in the header script)
+        assert f'"{duck}"' in hdr.split("function duck(")[1].split("/* due:end */")[0], duck
     assert 'el.dataset.state = duck' in js
     for remark in ("BOARDING", "ON TIME", "DELAYED", "TOMORROW", "CLOSED", "MAINTENANCE", "DEPARTED"):
         assert f'"{remark}"' in js, remark

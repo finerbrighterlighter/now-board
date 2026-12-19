@@ -7,6 +7,9 @@
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   // Departure rules (pure; tests/logic.test.mjs runs this block with node). The Caddy allowlist serves only app.js, so no second file.
+  // The facts that the station shows too (next shuttle, next line train, status duck, period, nextAt) come from the header
+  // script (window.NB), one rule for both pages.
+  const { period, nextAt } = NB;
   /* logic:begin */
   const DEPART_MS = 60000;  // a departed train shows DEPARTED for 1 minute
   // Per line: {last, mark}. mark = when the train left: next_run when the page saw it pass with no new board, else when the
@@ -25,9 +28,6 @@
   // A train is overdue when next_run has passed and no new board has moved last_run beyond it.
   const overdue = (last, next, now) => Date.parse(next || "") < now && !(Date.parse(last || "") >= Date.parse(next));
   const departedNow = (mark, now) => !!mark && now - mark >= 0 && now - mark < DEPART_MS;
-  // The time a row shows: the departed train keeps its time for the window; later, or with no new board, the next expected
-  // time (next_run plus whole periods, in ms) that is still ahead.
-  const nextAt = (t, period, gone, now) => gone || !(period > 0) || isNaN(t) || t >= now ? t : t + (Math.floor((now - t) / period) + 1) * period;
   // Cargo text of a yard train. names: the wagon stop names, hub-nearest first; loaded: the names with new cargo.
   // The furthest loaded wagon names the stop where the train starts.
   function cargoText(names, loaded) {
@@ -68,13 +68,6 @@
   const serverNow = () => Date.parse(board.generated_at) + elapsed();
   const num = n => (typeof n === "number" ? n.toLocaleString("en-GB") : "–");
   const text = (sel, v) => $$(sel).forEach(el => { if (el.textContent !== v) el.textContent = v; });
-
-  // Seconds between runs: every_s, or next_run - last_run for cron lines (X1, X2).
-  function period(l) {
-    if (l.every_s) return l.every_s;
-    const d = (Date.parse(l.next_run || "") - Date.parse(l.last_run || "")) / 1000;
-    return d > 0 ? d : 0;
-  }
 
   function age(s) {
     if (typeof s !== "number") return "";
@@ -137,14 +130,26 @@
     return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
   }
 
-  // The next train of a card (#next-dep, #plat-N): bullet, name, time, countdown.
+  const put = (root, sel, v) => $$(sel, root).forEach(el => { if (el.textContent !== v) el.textContent = v; });
+  // The phone card of the next train (#next-dep): bullet, name, time, countdown.
   function nextTrain(root, e, now) {
     const id = e ? e.li.dataset.line : "";
-    const put = (sel, v) => $$(sel, root).forEach(el => { if (el.textContent !== v) el.textContent = v; });
-    $$(".r1 .bul,.nx .bul", root).forEach(b => { if (b.dataset.line !== id) { b.dataset.line = id; b.textContent = id; } });
-    put(".next-name", e ? lineName[id] || id : "–");
-    put(".next-time", e ? e.time : "--:--");
-    put(".countdown", e && e.gone ? "departed" : left(e ? e.t - now : NaN));
+    $$(".r1 .bul", root).forEach(b => { if (b.dataset.line !== id) { b.dataset.line = id; b.textContent = id; } });
+    put(root, ".next-name", e ? lineName[id] || id : "–");
+    put(root, ".next-time", e ? e.time : "--:--");
+    put(root, ".countdown", left(e ? e.t - now : NaN));
+  }
+
+  // Platform tiles: the next shuttle of each platform by the rule of the station (NB.shuttle), in the words of its
+  // departures panel. The time and the countdown show only when there is a time.
+  function platforms(now) {
+    ["p1", "p2", "p3"].forEach((pid, k) => {
+      const root = $("#plat-" + (k + 1)), [say, ms] = NB.shuttle(pid, board, now), timed = ms < 1e12, cd = $(".countdown", root);
+      put(root, ".due", say);
+      put(root, ".next-time", timed ? " · " + fmt.hm.format(now + ms) : "");
+      cd.hidden = !timed;
+      if (timed) put(root, ".countdown", left(ms));
+    });
   }
 
   // A train of the Departures board left in the last minute (see track). Other services (P, J, W, Y) never depart.
@@ -152,9 +157,10 @@
     return !!onBoard[l.id] && departedNow((marks[l.id] || {}).mark, now);
   }
 
-  function remark(l, t, now) {
+  // nx: the next train of this line (the phone card), never the one that left
+  function remark(l, t, now, nx) {
     return l.state === "late" ? "DELAYED" : l.state === "closed" ? "CLOSED" : l.state === "maintenance" ? "MAINTENANCE"
-      : isNaN(t) ? "NO DATA" : departed(l, now) ? "DEPARTED" : t - now >= 0 && t - now <= 60000 ? "BOARDING"
+      : isNaN(t) ? "NO DATA" : !nx && departed(l, now) ? "DEPARTED" : t - now >= 0 && t - now <= 60000 ? "BOARDING"
       : fmt.day.format(t) !== fmt.day.format(now) ? "TOMORROW" : "ON TIME";
   }
 
@@ -162,8 +168,7 @@
   function status(now) {
     const b = board, late = b.lines.filter(l => l.state === "late");
     const maint = [...(b.stations || []), ...(b.sealed || [])].find(s => s.state === "maintenance");
-    const duck = late.length ? "delayed" : maint ? "maintenance"
-      : b.lines.some(l => departed(l, now)) ? "departed" : "on-time";
+    const duck = NB.duck(b, now);  // the rule of both pages (header script)
     const el = $("#duck-status");
     if (el.dataset.state !== duck) {
       el.dataset.state = duck;
@@ -243,8 +248,11 @@
       const c = $(".cargo", w);
       if (c.textContent !== msg) c.textContent = msg;
     });
-    // Phone card: the first train, its status, its lamps and its wagons. Platform tiles: the first train that calls there.
-    const first = rows[0] && !isNaN(rows[0].t) ? rows[0] : null, card = $("#next-dep"), chip = $(".chip", card);
+    // Phone card: the next line train (NB.nextLine, as the station's "Next arrival" and the map), its status, lamps and wagons.
+    // A train that left stays on the board for a minute, but not on the card.
+    const nx = NB.nextLine(board, now), row = nx && rows.find(r => r.l.id === nx.l.id);
+    const first = row ? { ...row, t: nx.t, time: fmt.hm.format(nx.t), status: remark(nx.l, nx.t, now, true) } : null;
+    const card = $("#next-dep"), chip = $(".chip", card);
     nextTrain(card, first, now);
     chip.hidden = !first;
     if (first && chip.textContent !== first.status) chip.textContent = first.status;
@@ -258,7 +266,7 @@
       copy.dataset.k = key;
       if (cw) cw.replaceWith(copy); else card.append(copy);
     }
-    [1, 2, 3].forEach(n => nextTrain($("#plat-" + n), rows.find(e => !isNaN(e.t) && lit(e.li)[n - 1]), now));
+    platforms(now);
   }
 
   function trains() {
@@ -279,11 +287,7 @@
 
   // The map: countdown and name of the next train on the Central box.
   function countdown(now) {
-    let best = null;
-    for (const l of board.lines) {
-      const t = Date.parse(l.next_run || "");
-      if (t > now && (!best || t < best.t)) best = { t, l };
-    }
+    const best = NB.nextLine(board, now);  // the rule of both pages
     text("#countdown", left(best ? best.t - now : NaN));
     text("#next-train", best ? "next train: " + (lineName[best.l.id] || best.l.id) : "");
   }

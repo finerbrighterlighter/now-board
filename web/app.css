@@ -139,10 +139,9 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 .plat h3 .tg{padding:0 6px;font-size:12px;line-height:19px}
 .bd p{margin-top:4px;font-size:15px;line-height:1.45;color:#333}
 .bd .lb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:24px 0 8px;letter-spacing:.06em;color:#444}
-.bd .lb>span+span{display:none} /* "leaves in": the countdown box says it; at 14 px the label line has no room for it */
-.nx{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:0 8px;align-items:center;color:var(--navy);
+/* the next shuttle: the station's words ("in 3 min", "when the site updates", "no cargo waits"); a countdown only with a time */
+.nx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;color:var(--navy);
   font:700 17px/1.2 var(--sans)}
-.nx .bul{width:26px;height:26px;border-width:3px;font-size:10px}
 .nx .countdown{min-width:60px;padding:6px 8px;box-sizing:border-box;background:var(--navy);color:var(--yellow);font:700 15px/1 var(--mono);text-align:center}
 .calling{display:flex;flex-wrap:wrap;gap:4px}
 .calling .bul{width:24px;height:24px;border-width:3px;font-size:9.5px}
@@ -214,7 +213,7 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .dsk{display:none!important}
   .wrap{padding-inline:16px} /* one left edge: the text of the bands and the outer edge of the cards */
   .sign,.hd,.board h2,.info .w,.info .n,.poster,
-  .nx .next-name,.nx .countdown,.calling,.st[data-s="ON TIME"],.st[data-s=BOARDING],#board-rows .now{display:none}
+  .nx .countdown,.calling,.st[data-s="ON TIME"],.st[data-s=BOARDING],#board-rows .now{display:none}
 
   /* one column; the board parts become items of main, so the information line can sit between them */
   main{display:flex;flex-direction:column}
@@ -286,8 +285,7 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .plat h3{display:contents;font:700 14px/1.2 var(--sans);letter-spacing:0}
   .bd p{order:1;margin:4px 0 8px;font-size:14px;line-height:1.2}
   .plat h3 .tg{order:2;margin-bottom:8px;padding:0 5px;font:700 11px/16px var(--mono);letter-spacing:.04em}
-  .nx{order:3;display:flex;gap:4px;font:700 14px/1 var(--mono)}
-  .nx .bul{width:22px;height:22px;font-size:9px}
+  .nx{order:3;display:block;font:700 14px/1.2 var(--sans)}
   .stats{grid-template-columns:1fr 1fr;gap:8px}
   .stat{padding:16px}
   .stat b{font-size:30px}
