@@ -112,3 +112,35 @@ test("tab title: the hall puts its name in front", () => {
   assert.deepEqual(tabState(N, 0, 0, true), { title: `Departure hall · ${N} · data railway`, badge: null });
   assert.equal(tabState(N, 12, 0, true).title, `Departure hall · Board 12 min old · ${N}`);
 });
+
+// The shuttle rule of the station (station/station.js): a shuttle comes only for a parcel that it will take. departure
+// and loadShuttle share `due`; `dueAt` gives the time the cards and the departures panel show.
+const st = readFileSync(new URL("../station/station.js", import.meta.url), "utf8");
+const line = name => st.split("\n").find(l => l.startsWith(`const ${name} = `));
+const rules = (NOW, siteAt, nextMinute = Math.ceil(NOW / 60000) * 60000) => new Function("NOW", "nextMinute", "siteTaken", "waitsOn",
+  line("due") + "\n" + line("dueAt") + "\nreturn { due, dueAt };")(NOW, nextMinute, () => siteAt, sl => sl.box === 1);
+const M = 60000, T0 = Date.parse("2026-12-19T01:40:00Z");
+
+test("shuttle rule: no waiting parcel, no shuttle", () => {
+  const { due } = rules(T0, T0);
+  for (const pid of ["p1", "p2", "p3"]) assert.equal(due({ pid, box: 0, cache: 0, checked: 0, refreshed: T0 - M }), false);
+  assert.equal(due({ pid: "p2", box: 2, cache: 5, checked: 0 }), false); // the crew loads it already
+});
+
+test("shuttle rule: Glance takes a widget only when its cache expired", () => {
+  const { due, dueAt } = rules(T0, null);
+  assert.equal(due({ pid: "p2", box: 1, cache: 5, checked: T0 - 4 * M }), false);
+  assert.equal(due({ pid: "p2", box: 1, cache: 5, checked: T0 - 5 * M + 1000 }), true); // 1 s early is in time
+  assert.equal(dueAt({ pid: "p2", box: 1, cache: 5, checked: T0 - 4 * M }), T0 + M);
+  assert.equal(dueAt({ pid: "p2", box: 1, cache: 15, checked: T0 - 30 * M }), T0); // expired: the next minute
+});
+
+test("shuttle rule: the site takes cargo only when its file is not older; ink takes all", () => {
+  const sl = { pid: "p1", box: 1, refreshed: T0 - M };
+  assert.equal(rules(T0, T0 - 2 * M).due(sl), false);
+  assert.equal(rules(T0, null).due(sl), false);
+  assert.equal(rules(T0, T0 - M).due(sl), true);
+  assert.ok(rules(T0, null).dueAt(sl) > T0 + 1e12); // no time: when the site updates
+  assert.equal(rules(T0, null).due({ pid: "p3", box: 1 }), true);
+  assert.equal(rules(T0 + 1000, null).dueAt({ pid: "p3", box: 1 }), T0 + 5 * M);
+});

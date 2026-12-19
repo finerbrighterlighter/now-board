@@ -25,7 +25,7 @@ function safe(html) {
 // band 2 the floor (ducks, grilles, sorted by i + j), band 3 in front of the floor (shuttles, near lips, plaza).
 // Live data from board.json (spec 7.2); nothing is simulated.
 const q = new URLSearchParams(location.search);
-const U = 40, C30 = Math.cos(Math.PI / 6), S30 = 0.5;
+const PI = Math.PI, TAU = 2 * PI, U = 40, C30 = Math.cos(PI / 6), S30 = 0.5;
 const PR = (i, j, z = 0) => [(i - j) * C30 * U, (i + j) * S30 * U - z * U];
 
 const COL = { F: '#9F7102', L: '#9A2A25', H: '#1D4DA3', A: '#0397BF', D: '#8E2B6B', P: '#2E7D4F', X1: '#00205B', X2: '#BC5B02', J: '#767676' };
@@ -62,7 +62,7 @@ function textW(P, t, i, j, z, plane, size, fill, align, weight, baseline) {
   const [x, y] = P(i, j, z);
   SINK.push({ t: 't', text: t, m: [...PLANE[plane], x, y], size, f: fill, a: align || 'left', w: weight || 800, b: baseline || 'alphabetic' });
 }
-function ellipseW(P, i, j, z, r, fill) { const pts = []; for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2; pts.push([i + Math.cos(a) * r, j + Math.sin(a) * r, z]); } poly(P, pts, fill); }
+function ellipseW(P, i, j, z, r, fill) { const pts = []; for (let k = 0; k < 20; k++) { const a = k / 20 * TAU; pts.push([i + Math.cos(a) * r, j + Math.sin(a) * r, z]); } poly(P, pts, fill); }
 function compile(ops) { // polygons become Path2D objects
   return ops.map(o => {
     if (o.t !== 'p') return o;
@@ -105,8 +105,9 @@ const EMPTY_TILE = [7.4, 10.6];
 const SLOTS = {};
 for (const [pid, line, label, carry, cache, ti, tj, row] of SLOT_DEF) {
   const key = `${pid}:${label}`;
-  SLOTS[key] = { key, pid, line, label, carry, cache, sealed: line === 'J', ti, tj, row, i: ti - 0.2, j: tj - 0.2, flow: pid === 'p1' ? 'C' : 'Y', duck: null, refreshed: null, taken: null };
+  SLOTS[key] = { key, pid, line, label, carry, cache, sealed: line === 'J', ti, tj, row, i: ti - 0.2, j: tj - 0.2, flow: pid === 'p1' ? 'C' : 'Y', refreshed: null, taken: null };
 }
+const SL = Object.values(SLOTS); // every slot, in SLOT_DEF order
 const STORE = { i0: 3.4, i1: 8.2, j0: 4.85, j1: 11.45 }; // the bonded store, open on the aisle side (i0)
 
 // the scene box: projection of the outermost points
@@ -138,7 +139,7 @@ function archOnFace(axis, f, c0, c1, z0, zs, fill) { // an arch on a +i face (ax
   const pts = [], rr = (c1 - c0) / 2, cc = (c0 + c1) / 2;
   const W = axis === 'i' ? (c, z) => [f + 0.01, c, z] : (c, z) => [c, f + 0.01, z];
   pts.push(W(c1, z0), W(c0, z0));
-  for (let k = 0; k <= 12; k++) { const a = Math.PI - k / 12 * Math.PI; pts.push(W(cc + Math.cos(a) * rr, zs + Math.sin(a) * rr)); }
+  for (let k = 0; k <= 12; k++) { const a = PI - k / 12 * PI; pts.push(W(cc + Math.cos(a) * rr, zs + Math.sin(a) * rr)); }
   poly(P, pts, fill);
 }
 const TILE_FONT = U * 0.5;
@@ -210,7 +211,7 @@ function buildGround() {
     textW(P, t, ri, rj, 0.009, 'top', U * 0.36, NAVY, 'center', 800, 'middle'); // centred in the circle
   }
   // tiles: full line colour, white inner edge, the line letter on the visible front part (M9)
-  for (const sl of Object.values(SLOTS)) tileOps(sl.ti, sl.tj, COL[sl.line], sl.line);
+  for (const sl of SL) tileOps(sl.ti, sl.tj, COL[sl.line], sl.line);
   tileOps(EMPTY_TILE[0], EMPTY_TILE[1], null, '');
   // the hall (in the cache; trains are clipped at its two front faces)
   hall();
@@ -371,7 +372,7 @@ const deckOps = vehicle('j', 4.2, V => {
 
 // ================= clock and stats =================
 let NOW = Date.now();
-const ago = t => { if (t == null) return 'not yet'; const m = Math.round((NOW - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
+const ago = t => (t == null ? 'not yet' : NOW - t < 30000 ? 'just now' : `${mins(NOW - t)} ago`);
 // the weather and place state (filled from now.json; see the light section). Times use the data's zone.
 const WX = { zone: 'UTC', city: '', lat: null, lon: null, cond: 'unknown', t: null, wind: 0, band: null, aqi: null, pol: null, wet: 0, snow: 0, frost: 0,
   aurora: null, srW: null, ssW: null, sr: null, ss: null, light: null, lightDate: null, L: null, lightEst: false, holiday: null, wAge: Infinity, preview: false, flashT: 0 };
@@ -443,13 +444,13 @@ class Duck {
 // parcel (delivered), 1 a parcel waits for its shuttle, 2 the platform crew will load it.
 const waitsOn = sl => sl.box === 1;
 // The card of a tile (a tap on the tile, or on a duck that carries its cargo).
-function slotHint(sl, d) {
+function slotHint(sl, d = ducks.find(o => has(o, sl.key))) {
   const plat = PLAT_NAME[sl.pid];
   let t = `<b>${sl.label === NAME[sl.line] ? sl.label : NAME[sl.line] + ' · ' + sl.label}</b><br>Carries: ${sl.carry}${sl.sealed ? ' (sealed)' : ''}<br>Refreshed ${ago(d ? d.cargo.at : sl.refreshed)}<br>`;
-  if (d) t += d.crew ? `<b>Loading</b>: the crew carries it to the ${plat} train.` : `Walks to platform ${PLAT_CODE[sl.pid]} (${plat}).`;
-  else if (sl.box) t += sl.box > 1 ? `<b>Loading</b>: the crew comes for it.` : `<b>New</b>: waits for the next ${plat} train.`;
-  else t += sl.refreshed == null ? 'No cargo yet.' : `<b>Delivered</b>: ${sl.taken ? `the ${plat} train took it ${ago(sl.taken)}` : `the ${plat} train has it`}.`;
-  return t + `<br>Next ${plat} train: ${nextDeparture(sl.pid)}<br><small>${HINT[sl.line]}</small>`;
+  if (d) t += d.crew ? `<b>Loading</b>: the crew carries it to the ${plat} shuttle.` : `Walks to platform ${PLAT_CODE[sl.pid]} (${plat}).`;
+  else if (sl.box) t += sl.box > 1 ? `<b>Loading</b>: the crew comes for it.` : `<b>New</b>: the ${plat} shuttle takes it ${relIn(dueAt(sl) - NOW)}.`;
+  else t += sl.refreshed == null ? 'No cargo yet.' : `<b>Delivered</b>${sl.taken ? ' ' + ago(sl.taken) : ''}: ${plat} has it.`;
+  return t + `<br><small>${HINT[sl.line]}</small>`;
 }
 // ---- the crossroads box: a FIFO lock. A carrier may follow its own flow only while no carrier of the other flow
 // waits, at most 2 in a row; returners enter only when no carrier waits. Ducks of one flow share the box. ----
@@ -578,7 +579,8 @@ function deliver(d, sl) {
 //          step(t, dt) the other states.
 // Loading: a shuttle's arrive hook (loadShuttle) gives each parcel load to the platform crew and counts it in t.pending; the
 // shuttle busy hook (t.pending > 0) keeps it at the platform until the loads are in, then it waits its dwell and leaves.
-const hud = document.getElementById('hud');
+const byId = id => document.getElementById(id);
+const hud = byId('hud');
 const trains = []; // every vehicle set on screen: Central (band 1), goods (band 1), shuttles (band 3)
 function approachV(t, key, target, vmax, acc, dt) { // move t[key] toward target with acceleration and braking
   const d = target - t[key], s = Math.sign(d);
@@ -646,7 +648,7 @@ function centralTrain(line, entry) {
       rows: tt => [{ text: `${SLOTS[key].carry} → htunteza.com`, done: !tt.parcels.length }] });
 }
 function lineArrival(line, entry, parkedOn) {
-  if (!Object.values(SLOTS).some(sl => sl.pid === 'p1' && sl.line === line)) return;
+  if (!SL.some(sl => sl.pid === 'p1' && sl.line === line)) return;
   if (parkedOn != null) { // page load: the latest trains stand on the sidings already
     const t = centralTrain(line, entry), s = SID[parkedOn];
     Object.assign(t, { state: 'stabled', c: s.i, siding: s }); t.u0 = SIDING_U0; s.train = t;
@@ -769,7 +771,12 @@ function shuttle(pid) {
         : tt.took.length ? `took ${tt.took.length} new cargo` : 'nothing new to take',
       rows: tt => (tt.loaded ? tt.took.map(x => ({ text: x, done: true })) : []) });
 }
+// A shuttle comes only for cargo that it will take (owner, 2026-12-19): a parcel waits on a tile of its platform, and
+// Glance: the widget cache expired; the site: the site file is not older than the cargo; ink: always. departure and
+// loadShuttle share this rule.
+const due = sl => waitsOn(sl) && (sl.pid === 'p2' ? NOW - (sl.checked || 0) >= sl.cache * 60000 - 1000 : sl.pid > 'p2' || siteTaken(sl) >= sl.refreshed);
 function departure(pid) {
+  if (!SL.some(sl => sl.pid === pid && due(sl))) return; // nothing to take: no shuttle
   if (pid === 'p1') { if (!SH.site) SH.site = addTrain(shuttle('p1')); return; }
   if (SH.two.some(t => t.pid === pid && (t.state === 'wait' || t.state === 'in'))) return; // one is already coming
   SH.two.push(addTrain(shuttle(pid)));
@@ -777,18 +784,16 @@ function departure(pid) {
 function loadShuttle(t) {
   const pid = t.pid, c = crewOf(pid);
   t.pending = 0; t.loadAt = NOW;
-  for (const sl of Object.values(SLOTS)) {
-    if (sl.pid !== pid) continue;
-    if (pid === 'p2') { if (NOW - (sl.checked || 0) < sl.cache * 60000 - 1000) continue; sl.checked = NOW; } // Glance: only widgets whose cache expired
-    if (pid === 'p1' && sl.refreshed != null && (siteTaken(sl) || 0) < sl.refreshed) continue; // the site file is older than this cargo
-    if (!waitsOn(sl)) continue;
-    sl.box = 2; t.took.push(sl.label + (sl.sealed ? ' (sealed)' : '')); t.pending++; c.q.push({ t, sl });
+  for (const sl of SL) {
+    if (sl.pid !== pid || !due(sl)) continue;
+    sl.checked = NOW; sl.box = 2; t.took.push(sl.label + (sl.sealed ? ' (sealed)' : '')); t.pending++; c.q.push({ t, sl });
   }
   t.loaded = true; renderTag(t);
 }
-// ---- Loading (owner, 2026-12-19): two crew ducks per platform stand at the platform edge, past the buffer end of its track,
-// at the end of the cross aisle (no lane, no tile there). When a shuttle stops, a free crew duck walks along the edge to the
-// door, takes the walk back to the tile, picks the parcel up, carries it to the door on the out walk, puts it in and walks
+// ---- Loading (owner, 2026-12-19): two crew ducks per platform (no lane, no tile where they stand). Platform 1: at the edge,
+// past the buffer end, at the end of the cross aisle. Platform 2: behind the gap between the last two front tiles (2A),
+// where a phone sees them; they reach the edge through that gap. When a shuttle stops, a free crew duck walks along the edge
+// to the door, takes the walk back to the tile, picks the parcel up, carries it to the door on the out walk, puts it in and walks
 // back to its spot. Two loads run at a time; the shuttle busy hook (t.pending) keeps the shuttle until all are in.
 // Each walk is a one-way loop: out on one lane, back on another, so no two ducks meet head-on.
 // Platform 1 (door side i = 13.45): out along the lane between rows B and A (i = 11.2) to j = 3.4 and across to the door;
@@ -815,7 +820,10 @@ function loadWalk(t, sl) { // [out, back]: the points to the door, and from the 
   return [[[sl.i, wr], [YC, wr, 'R' + wr.toFixed(2)], [YC, 11.9, 'Yc'], [go, 11.9, 'W11.90'], [go, EDGE_J, 'G' + go]],
     [[gb, EDGE_J, 'E' + t.pid], [gb, 12.45, 'G' + gb], [YR, 12.45, 'R12.45'], [YR, wc, 'Yr'], [sl.i, wc, 'W' + wc.toFixed(2)], tile]];
 }
-const CREW = { p1: { code: '1', q: [], at: k => [EDGE_I, 2.2 + k * 0.6] }, p2: { code: '2', q: [], at: k => [2.2 + k * 0.6, EDGE_J] } };
+// at: the spot of crew duck k; via: where it joins the platform edge (out and back). Platform 2: each duck has its own way
+// to the edge (the gap between the last two front tiles, or past the last tile), so the two never meet head-on there.
+const CREW = { p1: { code: '1', q: [], at: k => [EDGE_I, 2.2 + k * 0.6], via: () => [EDGE_I, P1_X] },
+  p2: { code: '2', q: [], at: k => [11.4 + k * 1.85, 12.25], via: k => [11.4 + k * 1.85, EDGE_J] } };
 const crewOf = pid => CREW[pid === 'p1' ? 'p1' : 'p2'];
 const hold = (d, f) => { d.pickT = 0; d.wait = f; }; // a 0.6 s stop (a pick-up or a put), then f
 function crewTick(dt) {
@@ -826,16 +834,16 @@ function crewTick(dt) {
     if (!trains.includes(t)) { sl.box = 1; continue; } // the shuttle left without it: the parcel waits for the next one
     const [out, back] = loadWalk(t, sl), door = out[out.length - 1];
     d.task = 'load';
-    d.go([[door[0], door[1]], ...back], () => hold(d, () => {
-      sl.box = 0; sl.taken = NOW; d.cargo = { slotKey: sl.key, at: sl.refreshed }; d.setState(sl.sealed ? 'snew' : 'new'); d.skewNow = 0;
-      d.go(out, () => { d.lane = door[2] || null; d.put = t; hold(d, () => { t.pending--; d.cargo = d.put = null; d.setState('free'); d.go([d.spot], () => { d.task = null; }); }); });
+    d.go([d.via, [door[0], door[1]], ...back], () => hold(d, () => {
+      sl.box = 0; d.cargo = { slotKey: sl.key, at: sl.refreshed }; d.setState(sl.sealed ? 'snew' : 'new'); d.skewNow = 0;
+      d.go(out, () => { d.lane = door[2] || null; d.put = t; hold(d, () => { t.pending--; sl.taken = NOW; d.cargo = d.put = null; d.setState('free'); d.go([d.via, d.spot], () => { d.task = null; }); }); });
     }));
   }
 }
 
 // ================= start state =================
 for (const pk of ['C', 'Y']) for (let k = 0; k < POOLS[pk].n; k++) { const [i, j] = POOLS[pk].spot(k); const d = new Duck('free', i, j, pk); d.home = true; POOLS[pk].list.push(d); }
-for (const c of Object.values(CREW)) for (const k of [0, 1]) { const d = new Duck('free', ...c.at(k), 'K'); d.crew = c; d.spot = c.at(k); }
+for (const c of Object.values(CREW)) for (const k of [0, 1]) { const d = new Duck('free', ...c.at(k), 'K'); d.crew = c; d.spot = c.at(k); d.via = c.via(k); }
 
 // ================= first load: the scene shows when its data is in =================
 // The canvas stays hidden (the page shows its plain ground colour) until board.json, now.json and the duck bundle are in,
@@ -880,11 +888,11 @@ function initFromBoard(b) {
   const parked = new Set();
   for (const a of b.arrivals || []) { // newest first: up to 4 lines stand on the sidings
     if (parked.size >= SID.length || parked.has(a.line) || NOW - Date.parse(a.at) > 0.75 * lineInterval(a.line)) continue;
-    if (!Object.values(SLOTS).some(sl => sl.pid === 'p1' && sl.line === a.line)) continue;
+    if (!SL.some(sl => sl.pid === 'p1' && sl.line === a.line)) continue;
     lineArrival(a.line, a, parked.size); parked.add(a.line);
   }
   const work = (b.sealed || []).find(x => x.station === 'work.json');
-  for (const sl of Object.values(SLOTS)) {
+  for (const sl of SL) {
     let arrived = null, left = null;
     if (sl.pid === 'p1') {
       const a = sl.line === 'J' ? (work ? [work.age_s] : []) : (LINE_STATIONS[sl.line] || []).map(id => ages[id]).filter(x => x != null);
@@ -937,10 +945,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { po
 // readers without data in board.json run on the wall clock: Glance each minute, ink every 5 min
 let nextMinute = Math.ceil(NOW / 60000) * 60000;
 function wallMinute(ms) { departure('p2'); if (Math.floor(ms / 60000) % 5 === 0) departure('p3'); }
-function nextDeparture(pid) {
-  if (pid === 'p2') return `in ${mins(nextMinute - NOW)}`;
-  if (pid === 'p3') return `in ${mins(Math.ceil(NOW / 300000) * 300000 - NOW)}`;
-  return 'at the next now.json write';
+// when a shuttle comes for a waiting parcel: ink at the next 5 min mark, Glance at the first minute after its cache
+// expires, the site at its next write (no time: a big number sorts it last)
+const dueAt = sl => sl.pid === 'p1' ? NOW + 1e13 : sl.pid > 'p2' ? Math.ceil(NOW / 300000) * 300000 : Math.max(nextMinute, Math.ceil(((sl.checked || 0) + sl.cache * 60000 - 1000) / 60000) * 60000);
+const relIn = ms => (ms > 1e12 ? 'when the site updates' : ms < 60000 ? 'in under 1 min' : `in ${mins(ms)}`);
+function nextDue(pid) { // [text, ms] of the next shuttle of a platform; no parcel waits: no shuttle
+  const ms = Math.min(...SL.filter(sl => sl.pid === pid && waitsOn(sl)).map(dueAt)) - NOW;
+  return ms < Infinity ? [relIn(ms), ms] : ['no cargo waits', ms];
 }
 
 // ================= main loop =================
@@ -963,8 +974,8 @@ function tick(now) {
 requestAnimationFrame(tick);
 
 // ================= hints, taps, zoom =================
-const tip = document.getElementById('tip');
-const wrap = document.getElementById('wrap'), sizer = document.getElementById('sizer'), zl = document.getElementById('zl');
+const tip = byId('tip');
+const wrap = byId('wrap'), sizer = byId('sizer'), zl = byId('zl');
 let tipFor = null, Z = 1, padX = 0, padY = 0;
 function toWorld(cx, cy) { const r = wrap.getBoundingClientRect(); return [(cx - r.left + wrap.scrollLeft - padX) / Z, (cy - r.top + wrap.scrollTop - padY) / Z]; }
 function floorAt(wx, wy, z = 0) { const x = wx - OX, y = wy - OY + z * U, a = x / (C30 * U), b = y / (S30 * U); return [(a + b) / 2, (b - a) / 2]; }
@@ -973,7 +984,7 @@ function hitDuck(wx, wy) {
   for (const d of ducks) if (wx > d.x - w * 0.3 && wx < d.x + w * 0.3 && wy > d.y - w * 0.85 && wy < d.y + w * 0.08 && (!best || d.key > best.key)) best = d;
   return best;
 }
-function hitTile(wx, wy) { const [i, j] = floorAt(wx, wy); return Object.values(SLOTS).find(sl => Math.abs(i - sl.ti) < 0.7 && Math.abs(j - sl.tj) < 0.7) || null; }
+function hitTile(wx, wy) { const [i, j] = floorAt(wx, wy); return SL.find(sl => Math.abs(i - sl.ti) < 0.7 && Math.abs(j - sl.tj) < 0.7) || null; }
 function trainBox(t) { // world i/j box of a train
   const a = t.u0, b = t.u0 + t.len;
   return t.axis === 'i' ? [a, b, t.c - 0.5, t.c + 0.5] : [t.c - 0.5, t.c + 0.5, a, b];
@@ -1065,7 +1076,7 @@ function closeTip() { tip.hidden = true; tipFor = null; wrap.style.cursor = ''; 
 // motion) at a zoom that a phone can read, and goes back to the old zoom on Stop, Escape or a tap on empty ground. A pan
 // or a zoom by the user ends the follow mode and keeps the user's view.
 // Phases: tr (on a train), d (a duck carries it), tile (it waits on its tile), sh (on a shuttle, or a train without cargo).
-const fol = document.getElementById('fol'), folt = document.getElementById('folt'), fols = document.getElementById('fols');
+const fol = byId('fol'), folt = byId('folt'), fols = byId('fols');
 let FOL = null;
 const has = (d, k) => d.cargo && d.cargo.slotKey === k;
 const cargoOf = t => [...(t.parcels || []), ...(t.wagons || []).flatMap(w => w.parcels)];
@@ -1151,7 +1162,7 @@ const ZMIN = 0.25, ZMAX = 2.5, ZKEY = 'station2-zoom';
 // Measured at the start, on resize and when the fonts are in; never per frame (the panel text changes each second).
 const INSET = { t: 0, b: 0 };
 function measureInsets() {
-  const r = wrap.getBoundingClientRect(), top = document.getElementById('top'), dep = document.getElementById('dep'), wb = document.getElementById('wxbox');
+  const r = wrap.getBoundingClientRect(), top = byId('top'), dep = byId('dep'), wb = byId('wxbox');
   INSET.t = top ? Math.max(0, top.getBoundingClientRect().bottom - r.top) + 8 : 0;
   const pr = [dep, wb].filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect());
   const band = matchMedia('(max-width:600px)').matches && pr.length; // a bottom bar on a phone; corner boxes on a desktop
@@ -1182,14 +1193,14 @@ function setZoom(z, cx = wrap.clientWidth / 2, cy = INSET.t + freeH() / 2, save 
 }
 function centerOn(wx, wy) { wrap.scrollLeft = wx * Z + padX - wrap.clientWidth / 2; wrap.scrollTop = wy * Z + padY - (INSET.t + freeH() / 2); }
 const fitZ = () => Math.min(wrap.clientWidth / WW, freeH() / WH);
-document.getElementById('zin').onclick = () => setZoom(Z * 1.25);
-document.getElementById('zout').onclick = () => setZoom(Z / 1.25);
-document.getElementById('zfit').onclick = () => { setZoom(fitZ()); centerOn(WW / 2, WH / 2); };
+byId('zin').onclick = () => setZoom(Z * 1.25);
+byId('zout').onclick = () => setZoom(Z / 1.25);
+byId('zfit').onclick = () => { setZoom(fitZ()); centerOn(WW / 2, WH / 2); };
 // ---- Station sound (owner, 2026-12-19): off by default, remembered; Web Audio only, no files. A soft chime when a train
 // stops (a pitch per line, as Listen to Wikipedia: Yard, then the lines in the COL order on a pentatonic scale), two short
 // notes when a shuttle leaves. Low volume; nothing while the tab is hidden. Audio starts only after a tap (browser rule):
 // the toggle tap, or the first tap on the page when the sound was on at the last visit.
-const snd = document.getElementById('zsnd'), SKEY = 'station2-sound';
+const snd = byId('zsnd'), SKEY = 'station2-sound';
 let AC = null, SND = (() => { try { return localStorage.getItem(SKEY) === '1'; } catch (e) { return false; } })();
 snd.setAttribute('aria-pressed', SND);
 function unlock() { if (!SND) return; if (!AC) try { AC = new AudioContext(); } catch (e) { return; } if (AC.state === 'suspended') AC.resume(); }
@@ -1258,8 +1269,7 @@ function plazaLed(pid) {
   const t = trains.find(x => x.pid === pid && x.state !== 'wait');
   if (t && t.state === 'dwell') return 'Boarding now';
   if (t) return t.state === 'in' ? 'Arriving' : 'Departed';
-  if (pid === 'p1') return outSeen['now.json'] ? `Last left ${mins(NOW - outSeen['now.json'])} ago` : '';
-  return `Next ${nextDeparture(pid)}`;
+  const s_ = nextDue(pid)[0]; return s_[0].toUpperCase() + s_.slice(1);
 }
 function updateLeds() {
   const o = outSeen['now.json'], v = { s1: o ? `${mins(NOW - o)} ago` : '–', hallY: hallLed('Y'), hallC: hallLed('C'), p1: plazaLed('p1'), p2: plazaLed('p2'), p3: plazaLed('p3') };
@@ -1329,7 +1339,7 @@ function sceneTime() { // the instant the scene shows: now, or today at ?hour= i
 }
 function centralHour() { return FORCE_H != null ? FORCE_H : lhour(NOW); }
 // ---- sun and moon positions (low-precision astronomy, about 1 degree) ----
-const RAD = Math.PI / 180;
+const RAD = PI / 180;
 function radec(ms, body) {
   const d = ms / 86400000 + 2440587.5 - 2451545.0;
   let lonE, latE = 0;
@@ -1345,7 +1355,7 @@ function altaz(ms, lat, lon, body = 'sun') {
   const ha = ((18.697374558 + 24.06570982441908 * d) * 15 + lon) * RAD - ra;
   const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
   const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(ha));
-  return { el, az: (az + 2 * Math.PI) % (2 * Math.PI) };
+  return { el, az: (az + TAU) % (TAU) };
 }
 function sunTimes(ms, lat, lon) { // sunrise and sunset of the local day that holds ms (null in a polar day or night)
   const t0 = ms - lhour(ms) * 3600000, out = { sr: null, ss: null };
@@ -1399,7 +1409,7 @@ function sky() {
       clearL = 1000 * Math.pow(Math.sin(p.el), 1.2);
     }
   } else if (est && h > sr && h < ss) {
-    const f = (h - sr) / (ss - sr), el = Math.sin(f * Math.PI) * 62 * RAD + 0.04, az = Math.PI * (0.15 + 0.7 * f), len = Math.min(3.2, 1 / Math.tan(el));
+    const f = (h - sr) / (ss - sr), el = Math.sin(f * PI) * 62 * RAD + 0.04, az = PI * (0.15 + 0.7 * f), len = Math.min(3.2, 1 / Math.tan(el));
     sun = { di: Math.cos(az) * len, dj: Math.sin(az) * len * 0.55 + 0.25 * len, el };
     clearL = 1000 * Math.pow(Math.sin(el), 1.2);
   }
@@ -1453,7 +1463,7 @@ pollNow(); setInterval(pollNow, 300000);
 sky(); setInterval(sky, 2000);
 
 // ================= Canvas2D renderer =================
-const cv = document.getElementById('cv'), g = cv.getContext('2d', { alpha: false });
+const cv = byId('cv'), g = cv.getContext('2d', { alpha: false });
 const sc = document.createElement('canvas'), sg = sc.getContext('2d'); // transparent: the landscape shows through outside the base
 let DPR = 1, VW = 0, VH = 0, cache = null, cacheTimer = 0;
 function resize() {
@@ -1473,10 +1483,10 @@ function drawOps(c, ops) {
     else if (o.t === 't') { c.save(); c.transform(...o.m); c.font = `${o.w} ${o.size}px ${FONT}`; c.textAlign = o.a; c.textBaseline = o.b || 'alphabetic'; c.fillStyle = col(o.f); c.fillText(o.text, 0, 0); c.restore(); }
     else if (o.t === 'clock') {
       const h = centralHour(), R_ = U * 0.5;
-      c.save(); c.transform(...o.m); c.beginPath(); c.arc(0, 0, R_, 0, Math.PI * 2); c.fillStyle = NIGHT > 0.4 ? '#fff3c4' : '#fff'; c.fill();
+      c.save(); c.transform(...o.m); c.beginPath(); c.arc(0, 0, R_, 0, TAU); c.fillStyle = NIGHT > 0.4 ? '#fff3c4' : '#fff'; c.fill();
       c.lineWidth = U * 0.08; c.strokeStyle = NAVY; c.stroke(); c.lineCap = 'round';
       for (const [deg, len, wd] of [[(h % 12) / 12 * 360, R_ * 0.5, U * 0.08], [(h % 1) * 360, R_ * 0.78, U * 0.05]]) {
-        c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(deg * Math.PI / 180) * len, -Math.cos(deg * Math.PI / 180) * len); c.lineWidth = wd; c.stroke();
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(deg * PI / 180) * len, -Math.cos(deg * PI / 180) * len); c.lineWidth = wd; c.stroke();
       }
       c.restore();
     }
@@ -1602,7 +1612,7 @@ function drawAurora(c, x0, x1) { // narrow curtains of vertical rays: bright low
     gr.addColorStop(0.82, kp >= 7 ? 'rgba(180,110,255,0.35)' : 'rgba(70,205,150,0.08)'); gr.addColorStop(1, 'rgba(70,200,150,0)');
     c.fillStyle = gr;
     for (let x = -w / 2; x < w / 2; x += 5) { // rays: a bell across the curtain, a slow sway of the lower edge, shimmering brightness
-      const bell = Math.cos(x / w * Math.PI), sh = 0.5 + 0.5 * Math.sin(x * 0.21 + t * (0.9 + ph * 0.2) + ph);
+      const bell = Math.cos(x / w * PI), sh = 0.5 + 0.5 * Math.sin(x * 0.21 + t * (0.9 + ph * 0.2) + ph);
       const y0 = base + 14 * Math.sin((cx + x) * 0.012 + t * 0.12 + ph), hr = h0 * (0.6 + 0.4 * Math.sin(x * 0.05 + ph * 3));
       c.globalAlpha = A * fade * bell * (0.35 + 0.65 * sh);
       c.fillRect(cx + x, y0 - hr, 3, hr);
@@ -1619,15 +1629,15 @@ function drawAuroraFloor(c) { // a faint green tint on a snowy or wet floor when
 function drawMoon(c) {
   const ms = sceneTime(), p = altaz(ms, WX.lat, WX.lon, 'moon');
   if (p.el < 0.02) return;
-  const x = OX + ((p.az - Math.PI) / (Math.PI / 2)) * 620, y = Y_H - 40 - Math.sin(p.el) * 760, r = 11;
+  const x = OX + ((p.az - PI) / (PI / 2)) * 620, y = Y_H - 40 - Math.sin(p.el) * 760, r = 11;
   const age = ((ms / 86400000 + 2440587.5 - 2451550.26) % 29.530588 + 29.530588) % 29.530588, ph = age / 29.530588; // 0 new, 0.5 full
   const alpha = NIGHT > 0.3 ? 1 : 0.55;
   c.save(); c.globalAlpha = alpha; c.fillStyle = NIGHT > 0.3 ? '#2a3458' : mixc(SKYC.top, '#ffffff', 0.15);
-  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   c.fillStyle = '#f3efd9'; c.beginPath(); // the lit part: a half disc and a terminator ellipse
-  const wax = ph < 0.5, k = Math.cos(ph * 2 * Math.PI); // 1 new, -1 full
-  c.arc(x, y, r, -Math.PI / 2, Math.PI / 2, !wax);
-  c.ellipse(x, y, Math.abs(k) * r, r, 0, Math.PI / 2, -Math.PI / 2, (k > 0) === wax ? wax : !wax);
+  const wax = ph < 0.5, k = Math.cos(ph * TAU); // 1 new, -1 full
+  c.arc(x, y, r, -PI / 2, PI / 2, !wax);
+  c.ellipse(x, y, Math.abs(k) * r, r, 0, PI / 2, -PI / 2, (k > 0) === wax ? wax : !wax);
   c.fill(); c.restore();
 }
 function drawAir(c, v) { // fog and haze: a screen-height gradient, 0 at the bottom to its alpha at the horizon (drawn last)
@@ -1673,14 +1683,14 @@ function drawSurfaces(c) {
   const quad = (pts, fill) => { c.fillStyle = fill; c.beginPath(); pts.forEach(([i, j, z], k) => { const [x, y] = P(i, j, z); k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.fill(); };
   if (W > 0) { // a sky sheen on the wet floor and plaza
     quad([[0, 0, 0.002], [FI, 0, 0.002], [FI, FJ, 0.002], [0, FJ, 0.002]], rgba(SKYC.top, 0.12 * W));
-    for (const sl of Object.values(SLOTS)) quad([[sl.ti - 0.7, sl.tj - 0.7, 0.031], [sl.ti + 0.7, sl.tj - 0.7, 0.031], [sl.ti + 0.7, sl.tj + 0.7, 0.031], [sl.ti - 0.7, sl.tj + 0.7, 0.031]], rgba(SKYC.top, 0.05 * W));
+    for (const sl of SL) quad([[sl.ti - 0.7, sl.tj - 0.7, 0.031], [sl.ti + 0.7, sl.tj - 0.7, 0.031], [sl.ti + 0.7, sl.tj + 0.7, 0.031], [sl.ti - 0.7, sl.tj + 0.7, 0.031]], rgba(SKYC.top, 0.05 * W));
   }
   if (W > 0.3 || F > 0.5) for (const [pi, pj] of PUDDLES) { // puddles: sky colour, frozen in frost
     const r = 0.55 * Math.sqrt(Math.max(W, F > 0.5 ? 0.6 : 0)), z = pi > PLAZA.i0 && pj > PLAZA.j0 ? 0.402 : 0.003;
-    const pts = []; for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; pts.push([pi + Math.cos(a) * r * 1.3, pj + Math.sin(a) * r * 0.8, z]); }
+    const pts = []; for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; pts.push([pi + Math.cos(a) * r * 1.3, pj + Math.sin(a) * r * 0.8, z]); }
     quad(pts, F > 0.5 ? col('#dfe8ee') : mixc(col(SKYC.top), '#ffffff', 0.15));
     if (F > 0.5) { c.strokeStyle = 'rgba(120,140,160,.6)'; c.lineWidth = 1; c.beginPath(); const [x, y] = P(pi, pj, z); c.moveTo(x - 8, y - 2); c.lineTo(x + 3, y + 2); c.lineTo(x + 10, y - 3); c.stroke(); }
-    else if (NIGHT > 0.4) { const [x, y] = P(pi, pj, z); c.fillStyle = 'rgba(255,214,120,.55)'; c.beginPath(); c.ellipse(x, y, 5, 2, 0, 0, Math.PI * 2); c.fill(); }
+    else if (NIGHT > 0.4) { const [x, y] = P(pi, pj, z); c.fillStyle = 'rgba(255,214,120,.55)'; c.beginPath(); c.ellipse(x, y, 5, 2, 0, 0, TAU); c.fill(); }
   }
   if (S >= 0.05) { // slush 0.8 u wide on the paths walked in the last 30 min
     c.fillStyle = col('#bdb6a8'); c.globalAlpha = Math.min(1, S * 1.2);
@@ -1709,7 +1719,7 @@ function drawFootprints(c) {
     let any = false; c.beginPath();
     for (let n = 0; n < FOOT_N; n++) {
       const k = n * 4, age = tn - FOOT[k + 2]; if (!FOOT[k + 2] || age > 40 || Math.min(3, Math.floor(age / 10)) !== b) continue;
-      const [x, y] = P(FOOT[k], FOOT[k + 1], 0.005); c.moveTo(x + 5, y); c.ellipse(x, y, 5, 2.4, 0, 0, Math.PI * 2); any = true;
+      const [x, y] = P(FOOT[k], FOOT[k + 1], 0.005); c.moveTo(x + 5, y); c.ellipse(x, y, 5, 2.4, 0, 0, TAU); any = true;
     }
     if (any) { c.fillStyle = WX.snow > 0.2 ? `rgba(120,130,150,${(0.4 * (1 - b / 4)).toFixed(2)})` : `rgba(40,40,45,${(0.28 * (1 - b / 4)).toFixed(2)})`; c.fill(); }
   }
@@ -1733,7 +1743,7 @@ function decorOps() {
   if (decorMemo.key === key) return decorMemo.ops;
   const ops = opsOf(() => {
     // D2 the duck pond: it mirrors the sky; frozen with cracks while t <= -2
-    const pond = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pond.push([(POND.i0 + POND.i1) / 2 + Math.cos(a) * 2.0, (POND.j0 + POND.j1) / 2 + Math.sin(a) * 1.2, GRASS_Z + 0.004]); }
+    const pond = []; for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; pond.push([(POND.i0 + POND.i1) / 2 + Math.cos(a) * 2.0, (POND.j0 + POND.j1) / 2 + Math.sin(a) * 1.2, GRASS_Z + 0.004]); }
     poly(P, pond.map(([i, j, z]) => [(i - 7) * 1.12 + 7, (j + 3.8) * 1.15 - 3.8, z]), '#8d877a');
     poly(P, pond, frozen ? '#dfe8ee' : 'POND');
     if (frozen) for (const [a, b, c_, d_] of [[6, -4.2, 7.3, -3.6], [7.3, -3.6, 8.2, -4.0], [6.6, -3.2, 7.3, -3.6]]) poly(P, [[a, b, GRASS_Z + 0.006], [c_, d_, GRASS_Z + 0.006], [c_ + 0.04, d_ + 0.04, GRASS_Z + 0.006], [a + 0.04, b + 0.04, GRASS_Z + 0.006]], '#9fb3c4');
@@ -1763,7 +1773,7 @@ function decorOps() {
     // D3 the windsock on a 2.5 u mast: lift from the wind speed, pointing down the fixed drift (screen left to right)
     const [si, sj] = SOCK, top = 2.5;
     boxW(P, si - 0.04, si + 0.04, sj - 0.04, sj + 0.04, GRASS_Z, top, '#2b3245');
-    const [tx, ty] = P(si, sj, top), ang = (0.42 + 0.58 * windStep / 6) * Math.PI / 2; // 0.42 of a right angle up at calm air
+    const [tx, ty] = P(si, sj, top), ang = (0.42 + 0.58 * windStep / 6) * PI / 2; // 0.42 of a right angle up at calm air
     const dx = Math.sin(ang), dy = Math.cos(ang), Ls = 0.95 * U; // from hanging down toward pointing right (the fixed drift)
     for (let k = 0; k < 4; k++) { // four stripes, red and white, narrowing; a cone in screen space
       const a0 = k / 4 * Ls, a1 = (k + 1) / 4 * Ls, r0 = 0.17 * U * (1 - k * 0.14), r1 = 0.17 * U * (1 - (k + 1) * 0.14);
@@ -1819,7 +1829,7 @@ function buildCache(v) {
   }
   if (NIGHT > 0) { // tile rims glow softly at night
     sg.save(); sg.globalAlpha = 0.15 * NIGHT; sg.strokeStyle = '#fff3c4'; sg.lineWidth = 0.06 * U;
-    for (const sl of Object.values(SLOTS)) { sg.beginPath(); [[-0.7, -0.7], [0.7, -0.7], [0.7, 0.7], [-0.7, 0.7]].forEach(([a, b], k) => { const [x, y] = P(sl.ti + a, sl.tj + b, 0.03); k ? sg.lineTo(x, y) : sg.moveTo(x, y); }); sg.closePath(); sg.stroke(); }
+    for (const sl of SL) { sg.beginPath(); [[-0.7, -0.7], [0.7, -0.7], [0.7, 0.7], [-0.7, 0.7]].forEach(([a, b], k) => { const [x, y] = P(sl.ti + a, sl.tj + b, 0.03); k ? sg.lineTo(x, y) : sg.moveTo(x, y); }); sg.closePath(); sg.stroke(); }
     sg.restore();
   }
   drawSurfaces(sg);
@@ -1842,10 +1852,16 @@ const LIPS = opsOf(() => {
 const BOLLARDS = [];
 const BOARD_OPS = opsOf(() => { const b = BOARDS[2], ZP = 0.4; boxW(P, b.f - 0.1, b.f, b.c0, b.c1, ZP, b.z0, '#2b3245'); boxW(P, b.f - 0.08, b.f, b.c0, b.c1, b.z0, b.z1, NAVY); });
 // a waiting parcel: a closed carton on its tile, with navy tape when sealed
-for (const sl of Object.values(SLOTS)) sl.ops = opsOf(() => { const i = sl.ti, j = sl.tj, h = 0.27, z = 0.42, tp = sl.sealed ? NAVY : '#e9dcc0';
+for (const sl of SL) sl.ops = opsOf(() => { const i = sl.ti, j = sl.tj, h = 0.27, z = 0.42, tp = sl.sealed ? NAVY : '#e9dcc0';
   boxW(P, i - h, i + h, j - h, j + h, 0.03, z, '#c99a62');
   poly(P, [[i - 0.05, j - h, z], [i + 0.05, j - h, z], [i + 0.05, j + h, z], [i - 0.05, j + h, z]], tp);
   poly(P, [[i - 0.05, j + h, 0.03], [i + 0.05, j + h, 0.03], [i + 0.05, j + h, z], [i - 0.05, j + h, z]], tp); });
+// a delivered parcel (owner, 2026-12-19: "a difference between old and new data"): a flat, opened grey carton, its four
+// flaps open; the reader has this data. Back from the tile centre, so the line letter shows.
+for (const sl of SL) sl.dops = opsOf(() => { const i = sl.ti - 0.12, j = sl.tj - 0.12, h = 0.2, f = 0.16, e = 0.34, z = 0.1,
+  q = (a, b, c, d, k) => poly(P, [[i + a, j + c, z], [i + b, j + c, z], [i + b, j + d, z], [i + a, j + d, z]], k);
+  boxW(P, i - h, i + h, j - h, j + h, 0.03, z, '#bcc1c8'); q(-f, f, -f, f, '#7a808a');
+  for (const [a, b, c, d] of [[-e, -h, -f, f], [h, e, -f, f], [-f, f, -e, -h], [-f, f, h, e]]) q(a, b, c, d, '#e1e4e8'); });
 const PLAZA_OPS = opsOf(() => {
   const { i0, i1, j0, j1 } = PLAZA;
   const ZP = 0.4; // a raised slab: the shuttle roof (z 0.37) stays under it
@@ -1871,7 +1887,7 @@ function drawLedPanel(c, b, lines) { // a live board on a +i or +j face: rows of
   c.save(); c.transform(...(b.plane === 'i' ? PLANE.i : PLANE.j), x, y);
   lines.forEach(([code, text], k) => {
     const ry = pad + k * rh, rr = rh * 0.36;
-    if (code) { c.fillStyle = YELLOW; c.beginPath(); c.arc(pad + rr, ry + rh / 2 - pad / 2, rr, 0, Math.PI * 2); c.fill();
+    if (code) { c.fillStyle = YELLOW; c.beginPath(); c.arc(pad + rr, ry + rh / 2 - pad / 2, rr, 0, TAU); c.fill();
       c.fillStyle = NAVY; c.font = `700 ${rr * 1.3}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(code, pad + rr, ry + rh / 2 - pad / 2 + rr * 0.08); }
     const lx = code ? pad * 2 + rr * 2 : pad;
     c.fillStyle = '#05070d'; c.fillRect(lx, ry + rh * 0.12, w - lx - pad, rh * 0.62);
@@ -1961,7 +1977,7 @@ function placeTags() {
     if (it.t.tag._tr !== tr) { it.t.tag.style.transform = tr; it.t.tag._tr = tr; }
   }
 }
-function lampAt(c, i, j, z, colr) { const [x, y] = P(i, j, z); c.fillStyle = colr; c.beginPath(); c.arc(x, y, U * 0.07, 0, Math.PI * 2); c.fill(); }
+function lampAt(c, i, j, z, colr) { const [x, y] = P(i, j, z); c.fillStyle = colr; c.beginPath(); c.arc(x, y, U * 0.07, 0, TAU); c.fill(); }
 let lastFrame = 0;
 const anyMoving = () => ducks.some(d => d.walk) || steamActive() || VISITORS.some(v => v.on && v.state !== 'wait') || crowsActive() || gesturesActive() || particlesActive() || DECK.moving || trains.some(t => (t.v || 0) > 0 || ['in', 'out', 'toDeck', 'back', 'fetch'].includes(t.state));
 function render(now) {
@@ -1999,7 +2015,7 @@ function render(now) {
   lampAt(g, CM + 0.79, HB + 0.26, 1.95, CEN.queue.length ? '#ff3b30' : '#3a1010'); lampAt(g, CM + 0.79, HB + 0.26, 1.75, CEN.queue.length ? '#0f2a16' : '#25c45a');
   // ---- floor decals: new-data tiles get lit yellow front edges (design 3.5) ----
   g.fillStyle = YELLOW;
-  for (const sl of Object.values(SLOTS)) {
+  for (const sl of SL) {
     if (!waitsOn(sl)) continue;
     const { ti, tj } = sl, h = 0.7, e = 0.12;
     for (const pts of [[[ti + h - e, tj - h], [ti + h, tj - h], [ti + h, tj + h], [ti + h - e, tj + h]], [[ti - h, tj + h - e], [ti + h, tj + h - e], [ti + h, tj + h], [ti - h, tj + h]]]) {
@@ -2014,7 +2030,7 @@ function render(now) {
   for (const gr of GRILLES) items.push(gr);
   const dw = 1.9 * U;
   for (const d of ducks) if (d.x > v.vx - dw && d.x < v.vx + v.vw + dw && d.y > v.vy - dw && d.y < v.vy + v.vh + dw * 1.2) items.push({ key: d.key, duck: d });
-  for (const sl of Object.values(SLOTS)) if (sl.box) items.push({ key: (sl.ti + sl.tj) * 1000 + sl.ti, ops: sl.ops });
+  for (const sl of SL) if (sl.box || sl.taken) items.push({ key: (sl.ti + sl.tj) * 1000 + sl.ti, ops: sl.box ? sl.ops : sl.dops });
   items.push({ key: (JANITOR.i + JANITOR.j) * 1000 + JANITOR.i, jan: true });
   items.sort((a, b) => a.key - b.key);
   drawFootprints(g);
@@ -2023,15 +2039,15 @@ function render(now) {
     if (it.jan) { const [x, y] = P(JANITOR.i, JANITOR.j, 0); drawKit(g, 'janitor', x, y, 0.85, JANITOR.flip, 1, JANITOR.mode === 'sweep' && !REDUCED_M ? c_ => c_.rotate(Math.sin(now / 160) * 4 * RAD) : null); continue; }
     if (!it.duck) { drawOps(g, it.ops); if (WX.snow > 0.05 && it.top) { g.strokeStyle = rgba(col('#f4f7fa'), Math.min(1, WX.snow)); g.lineWidth = 0.05 * U; g.stroke(it.top); } continue; }
     const d = it.duck, ras = duckRaster && duckRaster[d.state]; if (!ras) continue;
-    g.fillStyle = 'rgba(0,32,91,.3)'; g.beginPath(); g.ellipse(d.x, d.y + U * 0.02, U * 0.42, U * 0.21, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(0,32,91,.3)'; g.beginPath(); g.ellipse(d.x, d.y + U * 0.02, U * 0.42, U * 0.21, 0, 0, TAU); g.fill();
     if (SUN) {
       const sl = Math.min(1.2, 1.4 / Math.max(0.01, Math.hypot(SUN.di, SUN.dj))), [sx, sy] = PR(SUN.di * sl, SUN.dj * sl, 0), ang = Math.atan2(sy, sx), ln = Math.hypot(sx, sy);
       g.save(); g.translate(d.x + sx / 2, d.y + sy / 2); g.rotate(ang); g.fillStyle = `rgba(28,30,58,${SUN.alpha.toFixed(3)})`;
-      g.beginPath(); g.ellipse(0, 0, ln / 2 + U * 0.25, U * 0.26, 0, 0, Math.PI * 2); g.fill(); g.restore();
+      g.beginPath(); g.ellipse(0, 0, ln / 2 + U * 0.25, U * 0.26, 0, 0, TAU); g.fill(); g.restore();
     }
     const im = ras[d.flip ? 1 : 0], w = dw, h = dw * im.height / im.width;
     g.save(); g.translate(d.x, d.y);
-    if (d.walk && !d.blockT) { g.rotate([-6, 0, 6, 0][step] * Math.PI / 180); if (step % 2) g.translate(0, -2 / Z); }
+    if (d.walk && !d.blockT) { g.rotate([-6, 0, 6, 0][step] * PI / 180); if (step % 2) g.translate(0, -2 / Z); }
     else gestureTransform(g, d, now);
     g.drawImage(im, -w / 2, -h * 0.89, w, h); g.restore();
   }
@@ -2058,7 +2074,7 @@ function render(now) {
   if (NIGHT > 0) {
     for (const [i, j] of FLOOR_LIGHTS) glowAt(i, j, 0, 0.55, 0.8 * NIGHT);
     for (const [i, j] of BOLLARDS) glowAt(i, j, 0.7, 0.7, 0.8 * NIGHT);
-    for (const sl of Object.values(SLOTS)) if (waitsOn(sl)) glowAt(sl.ti + 0.4, sl.tj + 0.4, 0, 0.9, 0.7 * NIGHT);
+    for (const sl of SL) if (waitsOn(sl)) glowAt(sl.ti + 0.4, sl.tj + 0.4, 0, 0.9, 0.7 * NIGHT);
     for (const [i, j] of [[HB, -3.55], [HB, -2.55], [-3.55, HB], [-2.55, HB]]) glowAt(i, j, 0.9, 1.0, 0.5 * NIGHT);
     g.globalAlpha = 1;
   }
@@ -2070,7 +2086,7 @@ function render(now) {
 // A second canvas above the scene at DPR 1, the size of the view: rain, sleet and snow as pattern fills, 24 splash
 // rings, eave drips, storm flashes and heat shimmer. The scene canvas does not redraw for weather. The textures are
 // made once; the ring pool is fixed. It runs only while it has something to show and the tab is visible.
-const wxc = document.getElementById('wx'), wg = wxc.getContext('2d');
+const wxc = byId('wx'), wg = wxc.getContext('2d');
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || q.has('reduced');
 const COARSE = matchMedia('(pointer: coarse)').matches;
 const WX_FPS = COARSE ? 12 : 20;
@@ -2079,7 +2095,7 @@ let seed2 = 3; const rnd2 = () => (seed2 = (seed2 * 16807) % 2147483647) / 21474
 const RAIN_TEX = [0, 1].map(layer => texture(x => { x.strokeStyle = '#fff'; x.lineCap = 'round';
   for (let k = 0; k < (layer ? 26 : 44); k++) { const px = rnd2() * 256, py = rnd2() * 256, l = layer ? 18 + rnd2() * 8 : 10 + rnd2() * 6; x.lineWidth = layer ? 1.4 : 0.9; x.beginPath(); x.moveTo(px, py); x.lineTo(px, py + l); x.stroke(); } }));
 const SNOW_TEX = [0, 1].map(layer => texture(x => { x.fillStyle = '#fff';
-  for (let k = 0; k < (layer ? 22 : 40); k++) { x.beginPath(); x.arc(rnd2() * 256, rnd2() * 256, layer ? 1.8 + rnd2() * 1.2 : 0.9 + rnd2() * 0.8, 0, Math.PI * 2); x.fill(); } }));
+  for (let k = 0; k < (layer ? 22 : 40); k++) { x.beginPath(); x.arc(rnd2() * 256, rnd2() * 256, layer ? 1.8 + rnd2() * 1.2 : 0.9 + rnd2() * 0.8, 0, TAU); x.fill(); } }));
 const RAIN_PAT = RAIN_TEX.map(t => wg.createPattern(t, 'repeat')), SNOW_PAT = SNOW_TEX.map(t => wg.createPattern(t, 'repeat'));
 const RINGS = Array.from({ length: 24 }, () => ({ i: 0, j: 0, z: 0, t0: -9 })); // a fixed pool, reused
 const DRIPS = [[HB + 0.12, -3.6], [HB + 0.12, -2.4], [HB + 0.12, -1.3], [-3.6, HB + 0.12], [-2.4, HB + 0.12], [-1.3, HB + 0.12]].map(([i, j]) => ({ i, j, t0: -9, next: 0 }));
@@ -2147,7 +2163,7 @@ function wxFrame(now, still) {
       if (age < 0) continue;
       const [x, y] = W2S(r.i, r.j, r.z); if (x < -10 || y < -10 || x > W_ + 10 || y > H_ + 10) continue;
       const rr = (2 + age * 14) * Math.max(0.6, Z);
-      wg.globalAlpha = 1 - age / 0.5; wg.beginPath(); wg.ellipse(x, y, rr, rr * 0.45, 0, 0, Math.PI * 2); wg.stroke();
+      wg.globalAlpha = 1 - age / 0.5; wg.beginPath(); wg.ellipse(x, y, rr, rr * 0.45, 0, 0, TAU); wg.stroke();
     }
     wg.globalAlpha = 1;
   }
@@ -2246,10 +2262,10 @@ function drawVisitor(c, v) { // a kit variant at 0.75 scale (a mini duck with a 
     if (drawKit(c, v.name, x, y - hop, 0.6, v.flip, clamp(v.a, 0, 1))) return; }
   const [x, y] = P(v.i, v.j, 0.4), s = U * 0.75, f = v.flip ? -1 : 1, hop = v.state === 'walk' || v.state === 'board' ? Math.abs(Math.sin(performance.now() / 110)) * 2 : 0;
   c.save(); c.globalAlpha = clamp(v.a, 0, 1); c.translate(x, y - hop); c.scale(f, 1);
-  c.fillStyle = 'rgba(0,32,91,.25)'; c.beginPath(); c.ellipse(0, hop, s * 0.32, s * 0.14, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(0,32,91,.25)'; c.beginPath(); c.ellipse(0, hop, s * 0.32, s * 0.14, 0, 0, TAU); c.fill();
   c.fillStyle = col('#ff8a1e'); c.fillRect(-s * 0.1, -s * 0.12, s * 0.06, s * 0.12); c.fillRect(s * 0.04, -s * 0.12, s * 0.06, s * 0.12);
-  c.fillStyle = col('#f7f3e8'); c.beginPath(); c.ellipse(0, -s * 0.32, s * 0.33, s * 0.24, 0, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.arc(s * 0.16, -s * 0.66, s * 0.17, 0, Math.PI * 2); c.fill();
+  c.fillStyle = col('#f7f3e8'); c.beginPath(); c.ellipse(0, -s * 0.32, s * 0.33, s * 0.24, 0, 0, TAU); c.fill();
+  c.beginPath(); c.arc(s * 0.16, -s * 0.66, s * 0.17, 0, TAU); c.fill();
   c.fillStyle = col(v.colour); c.fillRect(s * 0.02, -s * 0.52, s * 0.3, s * 0.08); // the scarf
   c.fillStyle = col('#ff8a1e'); c.beginPath(); c.moveTo(s * 0.3, -s * 0.68); c.lineTo(s * 0.46, -s * 0.63); c.lineTo(s * 0.3, -s * 0.59); c.fill();
   c.fillStyle = '#111'; c.fillRect(s * 0.19, -s * 0.72, s * 0.05, s * 0.05);
@@ -2286,8 +2302,8 @@ function drawCrows(c) {
   for (const cr of CROWS) {
     if (cr.k >= n) continue;
     const [x0, y0] = P(GANTRY_I, cr.j, GZ + 0.12), x = x0 + cr.ox, y = y0 + cr.oy, f = cr.flip ? -1 : 1, flying = cr.fly >= 0 && cr.delay <= 0 || cr.ret > 0;
-    c.beginPath(); c.ellipse(x, y - 4, 5, 3, 0, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.arc(x + 4 * f, y - 7, 2.2, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(x, y - 4, 5, 3, 0, 0, TAU); c.fill();
+    c.beginPath(); c.arc(x + 4 * f, y - 7, 2.2, 0, TAU); c.fill();
     c.beginPath(); c.moveTo(x - 4 * f, y - 4); c.lineTo(x - 9 * f, y - 2); c.lineTo(x - 4 * f, y - 2); c.fill();
     if (flying) { const w = Math.sin(tm * 14 + cr.k) * 6; c.beginPath(); c.moveTo(x - 2, y - 5); c.lineTo(x - 7, y - 5 - w); c.lineTo(x + 1, y - 4); c.moveTo(x + 2, y - 5); c.lineTo(x + 7, y - 5 - w); c.lineTo(x - 1, y - 4); c.fill(); }
   }
@@ -2313,7 +2329,7 @@ const gesturesActive = () => ducks.some(d => d.g === 'hop');
 function gestureTransform(c, d, now) {
   if (!d.g || d.walk) return;
   const p = (now - d.g0) / d.gLen;
-  if (d.g === 'hop') c.translate(0, -Math.abs(Math.sin(p * Math.PI * 2)) * 4 / Math.max(0.5, Z));
+  if (d.g === 'hop') c.translate(0, -Math.abs(Math.sin(p * TAU)) * 4 / Math.max(0.5, Z));
 }
 // ---- 4. locos: an exhaust puff when a train starts, headlights at night, brake sparks at stops in rain ----
 const PUFFS = Array.from({ length: 24 }, () => ({ t0: -9, x: 0, y: 0, band: 1 })), SPARKS = Array.from({ length: 40 }, () => ({ t0: -9, x: 0, y: 0, vx: 0, vy: 0, band: 1 }));
@@ -2345,7 +2361,7 @@ function drawParticles(c, band) {
   const tn = performance.now() / 1000;
   for (const p of PUFFS) { const a = tn - p.t0; if (p.band !== band || a < 0 || a > 1.8) continue;
     c.fillStyle = NIGHT > 0.5 ? `rgba(90,96,112,${(0.45 * (1 - a / 1.8)).toFixed(3)})` : `rgba(210,210,214,${(0.55 * (1 - a / 1.8)).toFixed(3)})`;
-    c.beginPath(); c.arc(p.x + a * 8, p.y - a * 22, 4 + a * 9, 0, Math.PI * 2); c.fill(); }
+    c.beginPath(); c.arc(p.x + a * 8, p.y - a * 22, 4 + a * 9, 0, TAU); c.fill(); }
   for (const s of SPARKS) { const a = tn - s.t0; if (s.band !== band || a < 0 || a > 0.4) continue;
     c.fillStyle = `rgba(255,${180 + ((a * 200) | 0)},80,${(1 - a / 0.4).toFixed(3)})`; c.fillRect(s.x + s.vx * a - 1, s.y + s.vy * a + 160 * a * a - 1, 3, 3); }
 }
@@ -2381,7 +2397,7 @@ function drawKit(c, name, x, y, scale, flip, alpha = 1, tf) { // a kit duck at w
   const r = variant(name); if (!r) return false;
   const w = 1.9 * U * scale, h = w * r.height / r.width;
   c.save(); c.globalAlpha = alpha; c.translate(x, y); if (tf) tf(c); if (flip) c.scale(-1, 1);
-  c.fillStyle = 'rgba(0,32,91,.25)'; c.beginPath(); c.ellipse(0, U * 0.02, U * 0.42 * scale, U * 0.2 * scale, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(0,32,91,.25)'; c.beginPath(); c.ellipse(0, U * 0.02, U * 0.42 * scale, U * 0.2 * scale, 0, 0, TAU); c.fill();
   c.drawImage(r, -w / 2, -h * 0.89, w, h); c.restore(); return true;
 }
 // visitors: neutral variants, plus some matched to the real weather (no national or local variants)
@@ -2423,7 +2439,7 @@ const TRUCK_FRONT = opsOf(() => { const { i0, i1, j1, z } = TRUCK;
   boxW(P, a0, a0 + 0.03, j1 + 0.47, j1 + 0.5, z + 0.95, z + 1.5, '#2b3245'); boxW(P, a1 - 0.03, a1, j1 + 0.47, j1 + 0.5, z + 0.95, z + 1.5, '#2b3245');
 });
 const BULBS = Array.from({ length: 6 }, (_, k) => { const f = (k + 0.5) / 6, a = [TRUCK.i1, TRUCK.j1, TRUCK.z + 2.0], b = [T_POST[0], T_POST[1], TRUCK.z + 1.7];
-  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f - 0.25 * Math.sin(f * Math.PI)]; });
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f - 0.25 * Math.sin(f * PI)]; });
 const STEAM = Array.from({ length: 6 }, () => ({ t0: -9, x: 0, y: 0 })); let steamHead = 0, steamNext = 0;
 function truckTick() {
   const tn = performance.now() / 1000;
@@ -2438,9 +2454,9 @@ function drawTruck(c) {
   drawOps(c, TRUCK_FRONT);
   const [px, py] = P(T_POST[0], T_POST[1], TRUCK.z + 1.7), [tx, ty] = P(TRUCK.i1, TRUCK.j1, TRUCK.z + 2.0);
   c.strokeStyle = '#2b3245'; c.lineWidth = 1; c.beginPath(); c.moveTo(tx, ty); BULBS.forEach(b => { const [x, y] = P(...b); c.lineTo(x, y); }); c.lineTo(px, py); c.stroke();
-  for (const b of BULBS) { const [x, y] = P(...b); c.fillStyle = NIGHT > 0.3 ? '#ffe08a' : '#f4f1e8'; c.beginPath(); c.arc(x, y + 2, 2.2, 0, Math.PI * 2); c.fill(); if (NIGHT > 0.3) { c.globalAlpha = 0.7 * NIGHT; c.drawImage(glow, x - 9, y - 5, 18, 14); c.globalAlpha = 1; } }
+  for (const b of BULBS) { const [x, y] = P(...b); c.fillStyle = NIGHT > 0.3 ? '#ffe08a' : '#f4f1e8'; c.beginPath(); c.arc(x, y + 2, 2.2, 0, TAU); c.fill(); if (NIGHT > 0.3) { c.globalAlpha = 0.7 * NIGHT; c.drawImage(glow, x - 9, y - 5, 18, 14); c.globalAlpha = 1; } }
   const tn = performance.now() / 1000;
-  for (const s_ of STEAM) { const a = tn - s_.t0; if (a < 0 || a > 2.2) continue; c.fillStyle = `rgba(245,245,245,${(0.45 * (1 - a / 2.2)).toFixed(3)})`; c.beginPath(); c.arc(s_.x + Math.sin(a * 2) * 4, s_.y - a * 18, 3 + a * 5, 0, Math.PI * 2); c.fill(); }
+  for (const s_ of STEAM) { const a = tn - s_.t0; if (a < 0 || a > 2.2) continue; c.fillStyle = `rgba(245,245,245,${(0.45 * (1 - a / 2.2)).toFixed(3)})`; c.beginPath(); c.arc(s_.x + Math.sin(a * 2) * 4, s_.y - a * 18, 3 + a * 5, 0, TAU); c.fill(); }
 }
 function hitTruck(wx, wy) { const [x0, y0] = P(TRUCK.i0, TRUCK.j1, TRUCK.z), [x1, y1] = P(TRUCK.i1 + 0.5, TRUCK.j0, TRUCK.z + 2.9); return wx > Math.min(x0, x1) - 6 && wx < Math.max(x0, x1) + 6 && wy > y1 - 10 && wy < y0 + 10; }
 const COFFEE_Q = k => [3.1 + k * 0.45, -1.95];
@@ -2454,7 +2470,7 @@ const PORTALS = opsOf(() => { const STONE = '#b3aa98', COURSE = '#968d7c', RIM =
     const bands = [[u0, u0 + 0.28, RIM]]; // the navy rim at the open end, then stone with darker courses
     for (let u = u0 + 0.28; u < u1; u += 0.32) { bands.push([u, Math.min(u1, u + 0.28), STONE]); if (u + 0.32 < u1) bands.push([u + 0.28, u + 0.32, COURSE]); }
     for (const [a0, a1, colr] of bands) for (let k = 0; k < N; k++) {
-      const t0 = k / N * Math.PI, t1 = (k + 1) / N * Math.PI, tm = (t0 + t1) / 2, n = axis === 'i' ? [0, Math.cos(tm), Math.sin(tm)] : [Math.cos(tm), 0, Math.sin(tm)];
+      const t0 = k / N * PI, t1 = (k + 1) / N * PI, tm = (t0 + t1) / 2, n = axis === 'i' ? [0, Math.cos(tm), Math.sin(tm)] : [Math.cos(tm), 0, Math.sin(tm)];
       if (n[0] + n[1] + n[2] <= 0) continue;
       poly(P, [W(a0, R * Math.cos(t0), zc + R * Math.sin(t0)), W(a1, R * Math.cos(t0), zc + R * Math.sin(t0)), W(a1, R * Math.cos(t1), zc + R * Math.sin(t1)), W(a0, R * Math.cos(t1), zc + R * Math.sin(t1))], shade(colr, litK(n)));
     }
@@ -2517,15 +2533,11 @@ function hitStaff(wx, wy) {
 
 // ---- departure board (owner, 2026-12-12): an HTML panel bottom-right, partner of the weather box. Minute
 // granularity, so a row changes (and flips for 150 ms) only when its value changes ----
-const depEl = document.getElementById('dep');
-const relIn = ms => (ms < 60000 ? 'in under 1 min' : `in ${mins(ms)}`), relAgo = ms => (ms < 60000 ? 'left just now' : `left ${mins(ms)} ago`);
+const depEl = byId('dep');
 function depRows() {
   const sh = pid => trains.find(t => t.pid === pid && t.state !== 'wait');
   const row = (pid, next) => { const t = sh(pid); if (t && t.state === 'dwell') return ['now boarding', 0]; if (t && t.state === 'in') return ['arriving', 0]; return next; };
-  const site = outSeen['now.json'];
-  const r1 = row('p1', site ? [relAgo(NOW - site), Infinity] : ['at the next site update', Infinity]);
-  const r2 = row('p2', [relIn(nextMinute - NOW), nextMinute - NOW]);
-  const n5 = Math.ceil(NOW / 300000) * 300000; const r3 = row('p3', [relIn(n5 - NOW), n5 - NOW]);
+  const [r1, r2, r3] = ['p1', 'p2', 'p3'].map(pid => row(pid, nextDue(pid)));
   let rA = ['no train due', Infinity], nameA = 'Next arrival';
   if (BOARD) {
     const ls = (BOARD.lines || []).map(l => ({ id: l.id, t: Date.parse(l.next_run) })).filter(l => l.t > NOW && NAME[l.id]).sort((a, b) => a.t - b.t);
@@ -2540,15 +2552,15 @@ function renderDep() {
   if (!depEl) return;
   const r = depRows();
   for (const k of ['dep1', 'dep2', 'dep3', 'depA']) {
-    const el = document.getElementById(k), txt = r[k][0];
+    const el = byId(k), txt = r[k][0];
     if (depPrev[k] !== txt) { el.textContent = txt; if (depPrev[k] != null) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); } depPrev[k] = txt; }
   }
   const soon = [['1', r.dep1], ['2A', r.dep2], ['2B', r.dep3]].sort((a, b) => a[1][1] - b[1][1])[0];
-  const pill = `Next: ${soon[0]} · ${soon[1][0].replace(/^in /, '').replace('under 1 min', '<1 min')}`;
-  const pe = document.getElementById('deppill'); if (pe.textContent !== pill) pe.textContent = pill;
+  const pill = soon[1][1] < Infinity ? `Next: ${soon[0]} · ${soon[1][0].replace(/^in /, '').replace('under 1 min', '<1 min')}` : 'No cargo waits';
+  const pe = byId('deppill'); if (pe.textContent !== pill) pe.textContent = pill;
 }
 if (depEl) {
-  const hd = document.getElementById('dephd'), fold = f => { depEl.classList.toggle('folded', f); hd.setAttribute('aria-expanded', String(!f)); document.getElementById('depfold').textContent = f ? 'open' : 'fold'; };
+  const hd = byId('dephd'), fold = f => { depEl.classList.toggle('folded', f); hd.setAttribute('aria-expanded', String(!f)); byId('depfold').textContent = f ? 'open' : 'fold'; };
   fold(matchMedia('(max-width:600px)').matches); // a pill on a phone, open on a desktop
   hd.addEventListener('click', e => { e.stopPropagation(); fold(!depEl.classList.contains('folded')); });
   depEl.addEventListener('click', e => e.stopPropagation());
@@ -2565,7 +2577,7 @@ window.PS = {
 // ---- the weather box (owner, 2026-12-12): place, temperature and condition, air; the aurora only when the data has it ----
 const COND_LABEL = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', rain: 'Rain', sleet: 'Sleet', snow: 'Snow', storm: 'Thunderstorm' };
 const BAND_LABEL = { good: 'Good', moderate: 'Moderate', sensitive: 'Unhealthy for sensitive groups', unhealthy: 'Unhealthy', very: 'Very unhealthy', hazardous: 'Hazardous' };
-const wxBox = document.getElementById('wxbox');
+const wxBox = byId('wxbox');
 function renderWxBox() {
   if (!wxBox || !shown) return;
   const known = WX.cond && WX.cond !== 'unknown';

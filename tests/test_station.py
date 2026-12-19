@@ -164,3 +164,18 @@ def test_parcels_crew_follow_sound_and_signs_are_wired():
     assert not re.search(r"\.(mp3|ogg|wav|m4a)\b", src + page)
     # destination signs: LED plates on the portal hoods, with cards (BOARDS entries)
     assert "{ id: 's1', plane: 'i', f: SITE_I" in src and "{ id: 's2', plane: 'j', f: GI_J" in src
+
+
+def test_shuttles_only_for_due_cargo_delivered_cartons_and_crew_spots():
+    src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
+    # one rule (due) for "a shuttle comes" and "the shuttle takes it" (tests/logic.test.mjs checks the rule itself)
+    assert "if (!SL.some(sl => sl.pid === pid && due(sl))) return;" in src
+    assert "if (sl.pid !== pid || !due(sl)) continue;" in src
+    assert src.count("NOW - (sl.checked || 0) >= sl.cache * 60000") == 1
+    # the departures panel, the plates and the tile card read one next-shuttle rule (no fixed 1 min / 5 min text)
+    assert "function nextDue(pid)" in src and "nextDeparture" not in src and "nextMinute - NOW)" not in src
+    # delivered cargo: a flat, opened grey carton, drawn only after the crew put it in (sl.taken)
+    assert "sl.dops = opsOf(" in src and "ops: sl.box ? sl.ops : sl.dops" in src
+    assert "t.pending--; sl.taken = NOW;" in src
+    # platform 2 crew: behind the last front tiles, each with its own way to the edge (the last gap, or past the last tile)
+    assert "at: k => [11.4 + k * 1.85, 12.25], via: k => [11.4 + k * 1.85, EDGE_J]" in src
