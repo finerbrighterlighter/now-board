@@ -139,20 +139,44 @@ window.NB = (() => {
     return "on-time";
   }
   /* due:end */
-  return { TILES, YARD, mins, relIn, times, cargoAt, takenAt, tileDue, shuttle, period, nextAt, nextLine, duck };
+  /* age:begin */
+  const OLD = 3 * M, GONE = 10 * M;
+  function ageOf(s, now) {
+    const ms = isNaN(s.gen) ? null : Math.max(0, now + s.skew - s.gen);
+    const state = s.off || (ms == null ? s.fail && now - s.fail > GONE : ms > GONE) ? "offline" : ms == null ? "wait" : ms >= OLD ? "old" : "live";
+    return { state, ms, mins: ms == null ? null : Math.floor(ms / M) };
+  }
+  /* age:end */
+  const S = { gen: NaN, skew: 0, off: false, fail: 0 };
+  async function load() {
+    let b = null;
+    S.off = false;
+    try {
+      const r = await fetch("board.json", { cache: "no-store" }), j = await r.json();
+      if (r.ok && j && j.version === 1 && Array.isArray(j.lines) && !isNaN(Date.parse(j.generated_at))) b = j;
+      S.off = r.status === 503 && !!(j && j.offline);
+      const d = Date.parse(r.headers.get("Date") || "");
+      if (b) { S.gen = Date.parse(b.generated_at); S.skew = isNaN(d) ? 0 : d - Date.now(); }
+    } catch (e) {  }
+    if (!b && !S.fail) S.fail = Date.now();
+    return b;
+  }
+  const stamp = b => { try { return new Date(Date.parse(b.generated_at)).toLocaleString("sv-SE", { timeZone: (b.central || {}).zone || "UTC" }); } catch (e) { return ""; } };
+  return { TILES, YARD, mins, relIn, times, cargoAt, takenAt, tileDue, shuttle, period, nextAt, nextLine, duck,
+    load, stamp, age: (now = Date.now()) => ageOf(S, now) };
 })();
 (() => {
   /* tab:begin */
-  const TAB_OLD = 3;
-  function tabState(name, mins, late, hall) {
+  function tabState(name, a, late, hall) {
     let t, badge = null;
-    if (mins != null && mins > TAB_OLD) { t = `Board ${mins} min old · ${name}`; badge = "old"; }
+    if (a.state === "offline") { t = `No signal · ${name}`; badge = "old"; }
+    else if (a.state === "old") { t = `Board ${a.mins} min old · ${name}`; badge = "old"; }
     else if (late > 0) { t = `${late} line${late > 1 ? "s" : ""} late · ${name}`; badge = "!"; }
     else t = `${name} · data railway`;
     return { title: (hall ? "Departure hall · " : "") + t, badge };
   }
   /* tab:end */
-  const hall = document.documentElement.dataset.page === "hall";
+  const root = document.documentElement, hall = root.dataset.page === "hall";
   let at = 0, cur = "", curB = null, duck = null;
   function icon(b) {
     const link = document.querySelector('link[rel="icon"]');
@@ -169,19 +193,29 @@ window.NB = (() => {
     if (b === "!") { x.fillStyle = "#fff"; x.font = "800 24px Verdana,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, 46, 47); }
     link.type = "image/png"; link.href = c.toDataURL("image/png");
   }
-  window.nowTab = (b, mins) => {
-    if (!b || !b.central) return;
-    const late = (b.lines || []).filter(l => l.state === "late").length;
-    const s = tabState(b.central.name || "Central", mins, late, hall), now = Date.now();
-    if ((s.title === cur && s.badge === curB) || (cur && now - at < 4000)) return;
-    at = now; cur = s.title; document.title = s.title;
-    if (s.badge !== curB) { curB = s.badge; icon(s.badge); }
+  window.nowTop = b => {
+    const a = NB.age(), c = (b && b.central) || {}, where = c.city ? c.city + " time · " : "";
+    const say = a.state === "wait" ? "Waiting for the board"
+      : a.state === "offline" ? (b ? `${where}no signal since ${NB.stamp(b).slice(11, 16)}` : "No signal from the station")
+      : where + (a.mins < 1 ? "board live" : `board ${a.mins} min old`);
+    const st = document.getElementById("status");
+    if (st.textContent !== say) st.textContent = say;
+    document.getElementById("top").classList.toggle("old", a.state === "old" || a.state === "offline");
+    if (root.dataset.age !== a.state) root.dataset.age = a.state;
+    if (b || a.state === "offline") {
+      const s = tabState(c.name || "Central", a, ((b && b.lines) || []).filter(l => l.state === "late").length, hall), now = Date.now();
+      if (!((s.title === cur && s.badge === curB) || (cur && now - at < 4000))) {
+        at = now; cur = s.title; document.title = s.title;
+        if (s.badge !== curB) { curB = s.badge; icon(s.badge); }
+      }
+    }
+    return { ...a, say };
   };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=f031c4cb">
+<link rel="stylesheet" href="app.css?v=f041e6bd">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
-<script src="app.js?v=60554a54" defer></script>
+<script src="app.js?v=2bb69a89" defer></script>
 <link rel="expect" href="#departures" blocking="render">
 </head>
 <body>

@@ -172,9 +172,11 @@ def test_live_tab_title_is_wired_on_both_pages():
     # One title rule in the shared header script (tests/logic.test.mjs checks tabState); each page gives it its numbers.
     page, hall, js = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text(), (WEB / "app.js").read_text()
     for html in (page, hall):
-        assert "window.nowTab = " in html and "/* tab:begin */" in html
+        assert "window.nowTop = " in html and "/* tab:begin */" in html and "/* age:begin */" in html
         assert re.search(r'<link rel="icon" href="duck\.svg\?v=[0-9a-f]{8}" type="image/svg\+xml">', html)  # calm: the plain duck
-    assert "nowTab(b, m)" in page and "nowTab(board, mins)" in js and "document.title" not in js  # one rule, no waiting count
+    assert "nowTop(b || null)" in page and "nowTop(board)" in js and "document.title" not in js  # one rule, no waiting count
+    # one age rule (NB.age): no page keeps its own "board old" limit or its own board fetch
+    assert "OLD_MIN" not in page + js and "fetch(\"board.json\"" not in js and "NB.load()" in js
     src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
     # quiet station: carry and clear holds the shuttle (busy hook) with a time limit; a hidden tab polls the board once a
     # minute and its scene stays paused (no work without frames)

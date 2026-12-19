@@ -895,14 +895,12 @@ async function poll() {
   // stands still (rAF stops there) and goes on when the tab shows.
   if (document.hidden && BOARD && Date.now() - lastPoll < 55000) return;
   lastPoll = Date.now();
-  try {
-    const r = await fetch('board.json', { cache: 'no-store' });
-    if (!r.ok) throw new Error(r.status);
-    const b = await r.json();
+  const b = await NB.load(); // the header script keeps the board age (NB.age); null: keep the last state
+  if (b) {
     const prev = BOARD; BOARD = b; onPassengers(b.passengers_today);
     if (!prev) { initFromBoard(b); wxUpdate(); } else if (b.generated_at !== prev.generated_at) applyBoard(b);
     if (prev && JSON.stringify(b.surface || null) !== JSON.stringify(prev.surface || null)) wxUpdate(); // wet, snow, frost from board.py
-  } catch (e) { /* keep the last state; the header shows the data age */ }
+  }
   reveal('board');
 }
 poll(); setInterval(poll, 30000);
@@ -915,6 +913,26 @@ const dueAt = sl => (BOARD && NB.tileDue(sl, BOARD, NOW)) || nextMinute;
 // [text, ms] of the next shuttle of a platform, from the data: the same answer as the platform tiles of the hall
 const nextDue = pid => NB.shuttle(pid, BOARD, NOW);
 
+// ================= Camera lost (docs/plans/cloudflare-edge.md "Offline rule") =================
+// NB.age() says offline: the scene stops (no work, no motion; a pan or a zoom draws the same still picture again). The CSS
+// ([data-age=offline]) turns it grey under #off: static noise, the camera text with the time of the last board, and the
+// NO SIGNAL plate. A live or old board brings the scene back where it stopped.
+let OFF = false, noise = false;
+function camera(off) {
+  if (off === OFF) return;
+  OFF = off; dirty = true;
+  if (!off) { wxOverlayKick(); return; }
+  const at = BOARD ? NB.stamp(BOARD) : '';
+  byId('offt').textContent = at || '---------- --:--:--';
+  byId('offs').textContent = at ? `Last picture ${at.slice(11, 16)} · the station is offline` : 'No picture from the station';
+  if (noise) return;
+  noise = true; // one noise picture, a third of the screen size; the CSS moves it (not with reduced motion)
+  const c = document.querySelector('#off canvas'), W = c.width = Math.ceil(innerWidth / 3), H = c.height = Math.ceil(innerHeight / 3);
+  const x = c.getContext('2d'), im = x.createImageData(W, H);
+  for (let k = 0; k < im.data.length; k += 4) { im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.random() * 255 | 0; im.data[k + 3] = Math.random() < 0.5 ? 70 : 0; }
+  x.putImageData(im, 0, 0);
+}
+
 // ================= main loop =================
 let last = performance.now();
 function work(dt) { // the cargo work: trains, the crossroads lock, the porters
@@ -926,6 +944,8 @@ function work(dt) { // the cargo work: trains, the crossroads lock, the porters
 }
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = Date.now();
+  camera(NB.age().state === 'offline');
+  if (OFF) { if (dirty) render(now); requestAnimationFrame(tick); return; } // Camera lost: the still picture
   work(dt); folTick(dt);
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
   for (const d of ducks) if (!d.path.length && !d.task && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } // idle ducks look around
@@ -2097,7 +2117,7 @@ function wxOverlayKick() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) wxOverlayKick(); });
 function wxLoop(now) {
-  if (document.hidden || !wxNeeded()) { wxRun = false; wg.clearRect(0, 0, wxc.width, wxc.height); return; }
+  if (document.hidden || OFF || !wxNeeded()) { wxRun = false; wg.clearRect(0, 0, wxc.width, wxc.height); return; }
   requestAnimationFrame(wxLoop);
   const fps = PRECIP.has(WX.cond) || NOW < rainEndAt ? WX_FPS : 10;
   if (now - wxLast < 1000 / fps - 1) return;
@@ -2517,6 +2537,7 @@ const depEl = byId('dep');
 function depRows() {
   // the platform rows and the next line train come from the rules of both pages (NB), so the hall shows the same answers;
   // the plates in the scene show the shuttle that stands there (Boarding now)
+  if (OFF) { const o = ['offline', Infinity]; return { dep1: o, dep2: o, dep3: o, depA: o }; } // Camera lost: no departures
   const [r1, r2, r3] = ['p1', 'p2', 'p3'].map(nextDue);
   let rA = ['no train due', Infinity], nameA = 'Next arrival';
   if (BOARD) {
@@ -2536,7 +2557,7 @@ function renderDep() {
     if (depPrev[k] !== txt) { el.textContent = txt; if (depPrev[k] != null) { el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip'); } depPrev[k] = txt; }
   }
   const soon = [['1', r.dep1], ['2A', r.dep2], ['2B', r.dep3]].sort((a, b) => a[1][1] - b[1][1])[0];
-  const pill = soon[1][1] < Infinity ? `Next: ${soon[0]} · ${soon[1][0].replace(/^in /, '').replace('under 1 min', '<1 min')}` : 'No cargo waits';
+  const pill = OFF ? 'offline' : soon[1][1] < Infinity ? `Next: ${soon[0]} · ${soon[1][0].replace(/^in /, '').replace('under 1 min', '<1 min')}` : 'No cargo waits';
   const pe = byId('deppill'); if (pe.textContent !== pill) pe.textContent = pill;
 }
 if (depEl) {

@@ -1,7 +1,7 @@
 /* now_board page: polls board.json and paints the hall (board, platforms, stats), the wall map and the line list. */
 (() => {
   "use strict";
-  const POLL_MS = 30000, OLD_MIN = 3;
+  const POLL_MS = 30000;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -36,9 +36,6 @@
   /* logic:end */
 
   let board = null;    // last good board
-  let base = 0;        // board age at fetch time, ms
-  let got = 0;         // performance.now() at fetch time
-  let failed = false;
   let fmt = {};        // Intl formatters for the Based in zone
   let oldest = {};     // line id -> age of its oldest station, s
   let newest = {};     // line id -> age of its newest station, s
@@ -62,7 +59,7 @@
     train[g.dataset.line] = g;
   });
 
-  const elapsed = () => base + performance.now() - got;
+  const elapsed = () => NB.age().ms;  // the board age (header script: the server clock, the one age rule)
   const serverNow = () => Date.parse(board.generated_at) + elapsed();
   const num = n => (typeof n === "number" ? n.toLocaleString("en-GB") : "–");
   const text = (sel, v) => $$(sel).forEach(el => { if (el.textContent !== v) el.textContent = v; });
@@ -356,23 +353,43 @@
     }));
   }
 
+  // Offline (NB.age; the station shows Camera lost): every train reads OFFLINE, every remark NO SIGNAL, the platform tiles
+  // have no shuttle. The CSS ([data-age=offline] in app.css) turns the lamps off and hides the wagons. The train names
+  // come back with the next live or old board.
+  const names = $$(".board .tr .flap, .board .pn").map(el => [el, el.textContent]);
+  let dark = false;
+  function offline() {
+    dark = true;
+    names.forEach(([el, t]) => { if (el.classList.contains("flap")) flap(el, "OFFLINE".padEnd(t.length)); else if (el.textContent !== "Offline") el.textContent = "Offline"; });
+    $$(".board .t .flap").forEach(el => flap(el, "--:--"));
+    $$(".board .rem").forEach(el => { if (el.dataset.s !== "NO SIGNAL") { el.dataset.s = "NO SIGNAL"; el.textContent = "NO SIGNAL"; } });
+    text(".board .pt, #next-dep .next-time, #next-dep .countdown", "--:--");
+    text("#next-dep .next-name", "OFFLINE");
+    $("#next-dep .chip").hidden = false;
+    text("#next-dep .chip", "NO SIGNAL");
+    text(".plat .due", "No signal from the station");
+    text(".plat .next-time", "");
+    $$(".plat .countdown").forEach(el => { el.hidden = true; });
+    text("#status-main", "No signal from the station");
+    text("#status-sub", board ? "Last board " + NB.stamp(board).slice(11, 16) : "");
+    text("#info", "The station sends no data. We wait for it.");
+    text("#info-n", "");
+    text("#countdown", "–:––");
+    text("#next-train", "");
+  }
+
   function tick() {
-    const mins = board ? Math.floor(elapsed() / 60000) : 0;
     if (fmt.hm) flap($("#clock"), fmt.hm.format(Date.now()));
-    const where = board && board.central && board.central.city ? board.central.city + " time · " : "";
-    const live = !board ? "Waiting for the board"
-      : where + (mins < 1 ? "board live" : `board ${mins} min old`);
-    text("#status", live);
-    text("#status-sub", board ? onTime + live : "");
-    $("#top").classList.toggle("old", board ? mins > OLD_MIN : failed);
+    const top = nowTop(board);  // the status line, the red bar, the tab title (header script): the same rule as the station
+    if (top.state === "offline") return offline();
+    if (dark) { dark = false; names.forEach(([el, t]) => { if (el.classList.contains("flap")) flap(el, t); else el.textContent = t; }); }
+    text("#status-sub", board ? onTime + top.say : "");
     if (!board) {  // no board yet: no status duck, one neutral headline (phone), one information line (desktop)
       $("#duck-status").dataset.state = "none";
       text("#status-main", "Waiting for the board");
       text("#info", "Waiting for the board");
-      if (failed) text("#countdown", "–:––");
       return;
     }
-    if (window.nowTab) nowTab(board, mins); // the tab title (header script): the same rule as the station
     try {
       const now = serverNow();
       board.lines.forEach(l => { marks[l.id] = track(marks[l.id], l.last_run, l.next_run, now); });
@@ -385,17 +402,7 @@
   }
 
   async function poll() {
-    try {
-      const r = await fetch("board.json", { cache: "no-cache" });
-      if (!r.ok) throw new Error(r.status);
-      const b = await r.json();
-      if (!b || b.version !== 1 || !Array.isArray(b.lines)) throw new Error("bad board");
-      const gen = Date.parse(b.generated_at), served = Date.parse(r.headers.get("Date") || "");
-      base = Math.max(0, (isNaN(served) ? Date.now() : served) - gen) || 0;
-      got = performance.now();
-      board = b;
-      failed = false;
-    } catch { failed = true; }  // keep the last good board
+    board = await NB.load() || board;  // the header script fetches and keeps the board age; keep the last good board
     if (board) { try { apply(); } catch (e) { console.error(e); } }
     tick();
   }

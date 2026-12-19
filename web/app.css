@@ -368,3 +368,13 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
    open or pressed, it moves into its shadow. Blocks, tiles and fold sections stay square and flat. */
 .full{border-radius:4px;box-shadow:-4px 4px 0 var(--navy);min-height:44px}
 .full:active,.full[aria-expanded=true]{transform:translate(-4px,4px);box-shadow:none}
+/* offline (NB.age in the header script sets data-age on <html>; app.js offline() writes the texts): the station shows
+   Camera lost, the hall shows no trains. Lamps off, wagons gone, NO SIGNAL in a red frame, the status line red. */
+[data-age=offline] .board .rem,[data-age=offline] #next-dep .chip{border:2px solid var(--red);background:rgba(186,12,47,.25);color:#fff;font-weight:700;letter-spacing:.14em}
+[data-age=offline] .board .rem{text-align:center}
+[data-age=offline] .lamps b.on{background:var(--off);color:#56678f}
+[data-age=offline] .wagons{display:none}
+[data-age=offline] .flap.y b,[data-age=offline] .board .pt,[data-age=offline] #next-dep .countdown,[data-age=offline] #next-dep .next-time{color:#5d6b8f}
+[data-age=offline] .plat .due{color:var(--red);font-weight:700}
+[data-age=offline] .status{background:var(--red);color:#fff}
+@media (max-width:760px){[data-age=offline] .board .rem{padding:4px 5px;letter-spacing:0}}

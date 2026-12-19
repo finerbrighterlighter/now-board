@@ -90,20 +90,55 @@ test("cargo text names the furthest loaded wagon", () => {
 const { tabState } = new Function(hdr.split("/* tab:begin */")[1].split("/* tab:end */")[0] + "; return { tabState };")();
 const N = "Krung Thep Aphiwat";
 
+const A = (state, mins = null) => ({ state, mins });
+
 test("tab title: calm shows the name and the railway, no badge", () => {
-  assert.deepEqual(tabState(N, 0, 0, false), { title: `${N} · data railway`, badge: null });
-  assert.deepEqual(tabState(N, 3, 0, false), { title: `${N} · data railway`, badge: null }); // 3 min is not old yet
+  assert.deepEqual(tabState(N, A("live", 0), 0, false), { title: `${N} · data railway`, badge: null });
+  assert.deepEqual(tabState(N, A("live", 2), 0, false), { title: `${N} · data railway`, badge: null });
 });
 
-test("tab title: a late line shows a red badge; the old board beats it", () => {
-  assert.deepEqual(tabState(N, 2, 1, false), { title: `1 line late · ${N}`, badge: "!" });
-  assert.equal(tabState(N, 2, 2, false).title, `2 lines late · ${N}`);
-  assert.deepEqual(tabState(N, 4, 2, false), { title: `Board 4 min old · ${N}`, badge: "old" }); // the header turns red at more than 3
+test("tab title: a late line shows a red badge; the old board and offline beat it", () => {
+  assert.deepEqual(tabState(N, A("live", 2), 1, false), { title: `1 line late · ${N}`, badge: "!" });
+  assert.equal(tabState(N, A("live", 2), 2, false).title, `2 lines late · ${N}`);
+  assert.deepEqual(tabState(N, A("old", 4), 2, false), { title: `Board 4 min old · ${N}`, badge: "old" });
+  assert.deepEqual(tabState(N, A("offline", 12), 2, false), { title: `No signal · ${N}`, badge: "old" });
 });
 
 test("tab title: the hall puts its name in front", () => {
-  assert.deepEqual(tabState(N, 0, 0, true), { title: `Departure hall · ${N} · data railway`, badge: null });
-  assert.equal(tabState(N, 12, 0, true).title, `Departure hall · Board 12 min old · ${N}`);
+  assert.deepEqual(tabState(N, A("live", 0), 0, true), { title: `Departure hall · ${N} · data railway`, badge: null });
+  assert.equal(tabState(N, A("old", 9), 0, true).title, `Departure hall · Board 9 min old · ${N}`);
+});
+
+// The offline rule (header NB.age, the block between the age markers): live under 3 min, old 3 to 10 min, offline after.
+const { ageOf } = new Function("const M = 60000;" + hdr.split("/* age:begin */")[1].split("/* age:end */")[0] + "; return { ageOf };")();
+const G = Date.parse("2026-12-19T09:00:00Z"), at = (m, s) => G + m * M + s * 1000;
+const rec = (o = {}) => ({ gen: G, skew: 0, off: false, fail: 0, ...o });
+
+test("board age: live, old and offline at the boundaries", () => {
+  assert.deepEqual(ageOf(rec(), at(2, 59)), { state: "live", ms: 179000, mins: 2 });
+  assert.equal(ageOf(rec(), at(3, 0)).state, "old");
+  assert.deepEqual(ageOf(rec(), at(3, 1)), { state: "old", ms: 181000, mins: 3 });
+  assert.equal(ageOf(rec(), at(9, 59)).state, "old");
+  assert.equal(ageOf(rec(), at(10, 0)).state, "old");
+  assert.equal(ageOf(rec(), at(10, 1)).state, "offline");
+  assert.equal(ageOf(rec(), G - 5000).ms, 0); // a board from a clock a little ahead is not negative
+});
+
+test("board age: the server clock counts, not the clock of the browser", () => {
+  assert.equal(ageOf(rec({ skew: 8 * M }), at(2, 30)).state, "offline"); // this clock is 8 min slow
+  assert.equal(ageOf(rec({ skew: -8 * M }), at(10, 30)).state, "live");
+});
+
+test("board age: the 503 from the edge is offline at once, also with a new board", () => {
+  assert.equal(ageOf(rec({ off: true }), at(0, 10)).state, "offline");
+  assert.deepEqual(ageOf(rec({ gen: NaN, off: true }), G), { state: "offline", ms: null, mins: null });
+});
+
+test("board age: no board waits, and is offline 10 min after the first failed fetch", () => {
+  const none = rec({ gen: NaN });
+  assert.equal(ageOf(none, G).state, "wait"); // no fetch has failed yet
+  assert.equal(ageOf({ ...none, fail: G }, at(9, 59)).state, "wait");
+  assert.equal(ageOf({ ...none, fail: G }, at(10, 1)).state, "offline");
 });
 
 // The shuttle rule of both pages (header NB): a shuttle comes only for a parcel that its reader takes. The station's

@@ -141,20 +141,44 @@ window.NB = (() => {
     return "on-time";
   }
   /* due:end */
-  return { TILES, YARD, mins, relIn, times, cargoAt, takenAt, tileDue, shuttle, period, nextAt, nextLine, duck };
+  /* age:begin */
+  const OLD = 3 * M, GONE = 10 * M;
+  function ageOf(s, now) {
+    const ms = isNaN(s.gen) ? null : Math.max(0, now + s.skew - s.gen);
+    const state = s.off || (ms == null ? s.fail && now - s.fail > GONE : ms > GONE) ? "offline" : ms == null ? "wait" : ms >= OLD ? "old" : "live";
+    return { state, ms, mins: ms == null ? null : Math.floor(ms / M) };
+  }
+  /* age:end */
+  const S = { gen: NaN, skew: 0, off: false, fail: 0 };
+  async function load() {
+    let b = null;
+    S.off = false;
+    try {
+      const r = await fetch("board.json", { cache: "no-store" }), j = await r.json();
+      if (r.ok && j && j.version === 1 && Array.isArray(j.lines) && !isNaN(Date.parse(j.generated_at))) b = j;
+      S.off = r.status === 503 && !!(j && j.offline);
+      const d = Date.parse(r.headers.get("Date") || "");
+      if (b) { S.gen = Date.parse(b.generated_at); S.skew = isNaN(d) ? 0 : d - Date.now(); }
+    } catch (e) {  }
+    if (!b && !S.fail) S.fail = Date.now();
+    return b;
+  }
+  const stamp = b => { try { return new Date(Date.parse(b.generated_at)).toLocaleString("sv-SE", { timeZone: (b.central || {}).zone || "UTC" }); } catch (e) { return ""; } };
+  return { TILES, YARD, mins, relIn, times, cargoAt, takenAt, tileDue, shuttle, period, nextAt, nextLine, duck,
+    load, stamp, age: (now = Date.now()) => ageOf(S, now) };
 })();
 (() => {
   /* tab:begin */
-  const TAB_OLD = 3;
-  function tabState(name, mins, late, hall) {
+  function tabState(name, a, late, hall) {
     let t, badge = null;
-    if (mins != null && mins > TAB_OLD) { t = `Board ${mins} min old · ${name}`; badge = "old"; }
+    if (a.state === "offline") { t = `No signal · ${name}`; badge = "old"; }
+    else if (a.state === "old") { t = `Board ${a.mins} min old · ${name}`; badge = "old"; }
     else if (late > 0) { t = `${late} line${late > 1 ? "s" : ""} late · ${name}`; badge = "!"; }
     else t = `${name} · data railway`;
     return { title: (hall ? "Departure hall · " : "") + t, badge };
   }
   /* tab:end */
-  const hall = document.documentElement.dataset.page === "hall";
+  const root = document.documentElement, hall = root.dataset.page === "hall";
   let at = 0, cur = "", curB = null, duck = null;
   function icon(b) {
     const link = document.querySelector('link[rel="icon"]');
@@ -171,13 +195,23 @@ window.NB = (() => {
     if (b === "!") { x.fillStyle = "#fff"; x.font = "800 24px Verdana,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, 46, 47); }
     link.type = "image/png"; link.href = c.toDataURL("image/png");
   }
-  window.nowTab = (b, mins) => {
-    if (!b || !b.central) return;
-    const late = (b.lines || []).filter(l => l.state === "late").length;
-    const s = tabState(b.central.name || "Central", mins, late, hall), now = Date.now();
-    if ((s.title === cur && s.badge === curB) || (cur && now - at < 4000)) return;
-    at = now; cur = s.title; document.title = s.title;
-    if (s.badge !== curB) { curB = s.badge; icon(s.badge); }
+  window.nowTop = b => {
+    const a = NB.age(), c = (b && b.central) || {}, where = c.city ? c.city + " time · " : "";
+    const say = a.state === "wait" ? "Waiting for the board"
+      : a.state === "offline" ? (b ? `${where}no signal since ${NB.stamp(b).slice(11, 16)}` : "No signal from the station")
+      : where + (a.mins < 1 ? "board live" : `board ${a.mins} min old`);
+    const st = document.getElementById("status");
+    if (st.textContent !== say) st.textContent = say;
+    document.getElementById("top").classList.toggle("old", a.state === "old" || a.state === "offline");
+    if (root.dataset.age !== a.state) root.dataset.age = a.state;
+    if (b || a.state === "offline") {
+      const s = tabState(c.name || "Central", a, ((b && b.lines) || []).filter(l => l.state === "late").length, hall), now = Date.now();
+      if (!((s.title === cur && s.badge === curB) || (cur && now - at < 4000))) {
+        at = now; cur = s.title; document.title = s.title;
+        if (s.badge !== curB) { curB = s.badge; icon(s.badge); }
+      }
+    }
+    return { ...a, say };
   };
 })();
 </script>
@@ -285,8 +319,27 @@ p,h1{margin:0}
      (no air line: the ticket card has it), never smaller type. The open panel lies over it. */
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
+/* Camera lost (offline: NB.age in the header script sets data-age on <html>; station.js stops the scene and fills #off):
+   the last picture in grey under scan lines and static noise, the camera text and the NO SIGNAL plate. The zoom column,
+   the weather box and the departures panel stay on top and stay usable. */
+#off{display:none;position:absolute;inset:var(--hh) 0 0;z-index:6;pointer-events:none;overflow:hidden}
+[data-age=offline] #off{display:block}
+[data-age=offline] #cv,[data-age=offline] #wx{filter:grayscale(1) contrast(1.15) brightness(.78)}
+[data-age=offline] #hud,[data-age=offline] #tip{display:none}
+#off::before,#off::after{content:"";position:absolute;inset:0}
+#off::before{background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+#off::after{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.55) 100%)}
+#off canvas{position:absolute;inset:-10%;width:120%;height:120%;image-rendering:pixelated;opacity:.55;mix-blend-mode:screen;animation:nz .6s steps(1) infinite}
+@keyframes nz{25%{transform:translate(4%,-3%)}50%{transform:translate(-3%,4%)}75%{transform:translate(3%,3%)}}
+#off .osd{position:absolute;z-index:1;left:calc(14px + var(--sal));top:14px;color:#fff;font:700 15px/1.35 var(--mono);text-shadow:0 0 2px #000,1px 1px 0 #000;letter-spacing:.04em}
+#off .osd i{display:inline-flex;align-items:center;gap:6px;margin-top:4px;color:#d8d8d8;font-style:normal}
+#off .osd i::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px #fff}
+#off .ns{position:absolute;z-index:1;width:max-content;left:50%;top:44%;transform:translate(-50%,-50%);max-width:calc(100% - 40px);padding:18px 26px 16px;border-top:6px solid var(--red);background:rgba(0,32,91,.94);color:#fff;text-align:center;box-shadow:6px 6px 0 rgba(0,0,0,.35)}
+#off .ns b{display:block;font:700 clamp(30px,6vw,52px)/1 var(--mono);letter-spacing:.12em}
+#off .ns span{display:block;margin-top:10px;font:400 16px/1.35 var(--sans)}
+@media (prefers-reduced-motion:reduce){#off canvas{animation:none}}
 </style>
-<script src="station.js?v=a8aee798" defer></script>
+<script src="station.js?v=ea051d32" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -313,6 +366,7 @@ p,h1{margin:0}
 </div>
 </header>
 <div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div>
+<div id="off" role="status"><canvas></canvas><p class="osd">CAM 01 · CENTRAL<br><span id="offt"></span><br><i>REC</i></p><p class="ns"><b>NO SIGNAL</b><span id="offs"></span></p></div>
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
 <ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2A</b><span>Glance</span><em id="dep2"></em></li><li><b>2B</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
@@ -335,10 +389,9 @@ p,h1{margin:0}
   const dep = $("#dep"), depw = () => { if (dep.classList.contains("folded")) document.documentElement.style.setProperty("--depw", dep.offsetWidth + "px"); };
   depw(); new ResizeObserver(depw).observe(dep);
 
-  // Flip clock in the Central zone, title from the board, the status duck and the status line: the same rules and words as
-  // the hall (app.js). The header turns red when the board is more than OLD_MIN minutes old.
+  // Flip clock in the Central zone, title from the board and the status duck: the same rules as the hall (app.js). The
+  // status line, the red bar and the tab title: nowTop (header script).
   let fmt = null, zone = "";
-  const OLD_MIN = 3;  // as app.js
   function flap(el, str) {
     [...str].forEach((ch, i) => { const b = el.children[i]; if (b && b.textContent !== ch) { b.textContent = ch; if (!still.matches) { b.classList.remove("f"); void b.offsetWidth; b.classList.add("f"); } } });
   }
@@ -352,11 +405,7 @@ p,h1{margin:0}
       if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
     }
     if (fmt) flap($("#clock"), fmt.format(Date.now()));
-    const m = b && b.generated_at ? Math.max(0, Math.floor((Date.now() - Date.parse(b.generated_at)) / 60000)) : null;
-    const live = m == null ? "Waiting for the board" : (b.central && b.central.city ? b.central.city + " time · " : "") + (m < 1 ? "board live" : `board ${m} min old`);
-    if ($("#status").textContent !== live) $("#status").textContent = live;
-    top.classList.toggle("old", m != null && m > OLD_MIN);
-    if (b && window.nowTab) nowTab(b, m); // the tab title (header script)
+    nowTop(b || null);
   }
   tick(); setInterval(tick, 1000);
 
@@ -372,7 +421,7 @@ p,h1{margin:0}
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
   // A plain fetch, not <link rel=prefetch>: Cloudflare (Speed Brain) answers a request with "Sec-Purpose: prefetch"
   // from its cache only and gives 503 for the rest, and hall.html (no-cache) is never in its cache.
-  const HALL_ASSETS = ["hall.html", "app.css?v=f031c4cb", "app.js?v=60554a54"];
+  const HALL_ASSETS = ["hall.html", "app.css?v=f041e6bd", "app.js?v=2bb69a89"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) fetch(u, { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {});

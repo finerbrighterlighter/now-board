@@ -64,7 +64,9 @@ await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 const URL0 = `http://127.0.0.1:${srv.address().port}/`;
 
 // ---- the virtual clock (as the canvas-hash harness): runs in the page before any script ----
-function clock(BASE) {
+// mode (offline scenarios): 'old15' serves the board 15 min old (Camera lost; __mut brings a live board back);
+// '503' answers board.json as the edge does with no last good copy (503 {"offline":true}): the page never has a board.
+function clock(BASE, mode) {
   let vt = 0; const RD = Date;
   let seed = 12345; const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   Math.random = rnd;
@@ -78,9 +80,12 @@ function clock(BASE) {
   const RF = window.fetch.bind(window), keep = {};
   window.fetch = (u, o) => { const k = String(u).split('?')[0];
     if (!/(board|now)\.json$/.test(k)) return RF(u, o);
-    const res = t => ({ ok: true, status: 200, headers: new Headers(), json: () => Promise.resolve(JSON.parse(t)) });
+    const res = (t, status = 200) => ({ ok: status < 300, status, headers: new Headers(), json: () => Promise.resolve(JSON.parse(t)) });
+    if (mode === '503' && /board\.json$/.test(k)) return Promise.resolve(res('{"offline":true}', 503));
     if (keep[k] != null) return Promise.resolve(res(keep[k]));
-    return RF(u, o).then(r => r.text().then(t => { keep[k] = t; return res(t); })); };
+    return RF(u, o).then(r => r.text().then(t => {
+      if (mode === 'old15' && /board\.json$/.test(k)) { const bb = JSON.parse(t); bb.generated_at = new Date(Date.parse(bb.generated_at) - 900000).toISOString(); t = JSON.stringify(bb); }
+      keep[k] = t; return res(t); })); };
   window.__mut = f => { const k = Object.keys(keep).find(x => /board\.json$/.test(x)); const bb = JSON.parse(keep[k]); const dt = (Date.now() - Date.parse(bb.generated_at)) / 1000;
     for (const x of [...bb.stations, ...bb.sealed, ...bb.outputs]) if (x.age_s != null) x.age_s += dt;
     f(bb); bb.generated_at = new Date().toISOString(); keep[k] = JSON.stringify(bb); };
@@ -133,6 +138,11 @@ const SCEN = {
   hall: { ...D, page: 'hall', secs: 70, stay: true, at: { 3: click('a[href="#platforms"]'), 5: click('a[href="#map"]'), 10: key('Tab'),
     11: async p => p.mouse.click(5, 300), 60: key('Escape'), 62: click('#tostation') } }, // the way back; stay blocks the load
   'hall-393': { ...D, ...PH, page: 'hall', secs: 70, at: { 3: click('#fullmap'), 5: click('#fullmap'), 7: click('#other summary'), 8: click('#arrivals summary'), 30: ev(LATE) } },
+  // offline (Camera lost, hall OFFLINE): a board 15 min old, a zoom on the still scene, then a live board (the poll at 60 s)
+  offline: { ...D, mode: 'old15', secs: 75, at: { 5: click('#zin'), 40: ev(`__mut(() => {})`) } },
+  'offline-503-393': { ...D, ...PH, mode: '503', secs: 20 },
+  'hall-offline': { ...D, page: 'hall', mode: 'old15', secs: 75, at: { 40: ev(`__mut(() => {})`) } },
+  'hall-offline-503': { ...D, ...PH, page: 'hall', mode: '503', secs: 10 },
 };
 
 // ---- run ----
@@ -146,7 +156,7 @@ async function run(name, s) {
   p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
   await p.setViewport({ width: s.w, height: s.h, deviceScaleFactor: s.dpr, isMobile: !!s.mobile, hasTouch: !!s.mobile });
-  await p.evaluateOnNewDocument(clock, BASE);
+  await p.evaluateOnNewDocument(clock, BASE, s.mode || '');
   await p.coverage.startJSCoverage({ resetOnNavigation: false, includeRawScriptCoverage: true, useBlockCoverage: false });
   if (s.stay) { // the page must not leave: Chrome drops the coverage of a page that navigated away
     await p.setRequestInterception(true); let first = true;
