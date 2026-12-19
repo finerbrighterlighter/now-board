@@ -122,22 +122,35 @@ One look for each kind of data (owner, 2026-12-19). The box on a tile is the box
 
 The kit makes each `cargo-*` duck from the porter spec with the `show` operation: the cargo only, at its place and size in the porter box. `station.js` draws the cargo at the porter size (`1.9 * U`), with the cargo ground centre (0.7, 0.857 of the kit box) 0.12 back from the tile centre, so the line letter shows. The cargo is not mirrored. At night it gets the same tint as the ducks.
 
-A shuttle comes only when it will take at least one parcel. One rule, `due(sl)`, serves `departure` (does a shuttle come?) and `loadShuttle` (which parcels go?):
+A shuttle comes only when it will take at least one parcel.
 
-| Shuttle | Comes when | A parcel is due when |
+#### One rule for both pages
+
+The station and the hall show the same facts. One pure rule in the header script (`window.NB` in `web/header.tmpl.html`, between the `due` markers) gives them from `board.json` and the clock. Both pages carry the header script, so the two answers cannot be different. `tests/logic.test.mjs` checks the rule.
+
+| Fact | Rule | Station | Hall |
+|---|---|---|---|
+| Next shuttle of a platform | `NB.shuttle` | Departures panel row, pill, plaza plate (when no shuttle stands there), tile card (`NB.tileDue`) | Platform tile: text, time and countdown |
+| Next line train | `NB.nextLine` | Row C "Next arrival", hall plate (scene) | Phone card "Next departure", map countdown |
+| Status duck | `NB.duck` | Header | Header |
+| Tab title | `tabState` | Tab | Tab |
+
+The cargo of a tile waits when its data came in after its reader last took it (`NB.takenAt`):
+
+| Shuttle | The reader takes the cargo | Panel row while a parcel waits |
 |---|---|---|
-| 1 htunteza.com | The site writes its file (`board.json` outputs) | It waits, and the site file is not older than the cargo |
-| 2A Glance | Each minute (wall clock) | It waits, and the widget cache expired (`sl.checked` + cache) |
-| 2B ink | Each 5 min (wall clock) | It waits |
+| 1 htunteza.com | When the site writes its file (`board.json` outputs: now.json; X1 and X2 their own file) | "when the site updates" (no time) |
+| 2A Glance | At the end of each widget cache period (whole periods of the cache) | "in 3 min" |
+| 2B ink | At each 5 min mark | "in 3 min" |
 
-The departures panel, the plaza plate and the tile card read one rule for the next shuttle (`nextDue`, `dueAt`):
+- No parcel waits: "no cargo waits". The pill shows the soonest row ("Next: 2A · 3 min"), or "No cargo waits".
+- The hall tile shows the time and a countdown only when the answer has a time.
+- The next line train is the first expected run that is not past: `next_run`, or for a run that is past with no new board, `next_run` plus whole periods (`NB.nextAt`). A train that left stays on the hall board for 1 min ("DEPARTED"), but not on the phone card.
+- The status duck: "delayed" when a line is late, then "maintenance" when a stop is under maintenance, then "departed" when a timed line ran in the last minute, else "on-time".
 
-| Case | Panel row | Pill |
-|---|---|---|
-| A shuttle comes in or stands | "arriving", "now boarding" | "Next: 2A · now boarding" |
-| A parcel waits (Glance, ink) | "in 3 min" (the first minute after the cache expires; ink: the next 5 min mark) | "Next: 2A · 3 min" (the soonest row) |
-| A parcel waits (site) | "when the site updates" | "Next: 1 · when the site updates" (only when no other row has a time) |
-| No parcel waits | "no cargo waits" | "No cargo waits" (all three rows) |
+The scene follows the same rule. `due(sl)` serves `departure` (does a shuttle come?) and `loadShuttle` (which parcels go?): a parcel is due when it is on its tile and `NB.takenAt` is not older than its data. Each minute (`wallMinute`) each platform asks for a shuttle. A porter can set a parcel down after its reader took it by the data. That parcel goes with the next shuttle, at the next minute at most. The departures panel shows the data answer and not the scene state: the plaza plates show the shuttle that stands there ("Boarding now", "Arriving", "Departed").
+
+#### The platform crew
 
 Two crew ducks per platform load the shuttles. No lane and no tile is where they stand. The platform 2 crew loads Glance (2A) and ink (2B).
 
@@ -295,7 +308,7 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 | Header | House-style mark, Station button, status duck, flip clock |
 | Departures board | One row per timer or cron line: time, line, train name, platform lamps, remark |
 | Other services | Lines with no fixed time (P, J, W, Y) |
-| Platforms 1, 2A, 2B | Site, Glance, ink. Each shows its next train |
+| Platforms 1, 2A, 2B | Site, Glance, ink. Each shows its next shuttle (the station's words) and the lines that call there |
 | Stat cards | Passengers, bots, on-time share, lines running |
 | Network map | Framed wall map with the train-spotter duck |
 
@@ -304,6 +317,7 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 - Four status ducks (`on-time`, `delayed`, `maintenance`, `departed`) show one at a time. The train-spotter duck stands on the map frame. Each duck file is 6000 bytes or less.
 - The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines the ducks: the status ducks as plain SVG in the header of both pages, the train-spotter duck as a data URI.
 - The page polls `board.json` every 30 s. The remark, the status duck and the information line follow the data and the clock.
+- The platform tiles, the phone card, the map countdown and the status duck use the rules of both pages (station section "One rule for both pages").
 
 ### Spacing and type
 
