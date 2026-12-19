@@ -967,16 +967,32 @@ wrap.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true
 // hover cards only for a real mouse: a phone tap sends a simulated mousemove before its click
 if (matchMedia('(hover: hover)').matches) wrap.addEventListener('mousemove', e => { if (lastPointer !== 'mouse') return; if (e.target.closest('.ttag')) return show(e); const [wx, wy] = toWorld(e.clientX, e.clientY); if (hitDuck(wx, wy) || hitTile(wx, wy) || tipFor) show(e); });
 const ZMIN = 0.25, ZMAX = 2.5, ZKEY = 'station2-zoom';
+// The free area of the view: the fixed header covers the top of #wrap, and on a phone the weather box and the departures
+// panel make a band at the bottom (on iOS above the tab bar). Fit, the first view and the zoom focus use the free area, and
+// the scene gets room to pan its top out from under the header and its bottom up above the band.
+// Measured at the start, on resize and when the fonts are in; never per frame (the panel text changes each second).
+const INSET = { t: 0, b: 0 };
+function measureInsets() {
+  const r = wrap.getBoundingClientRect(), top = document.getElementById('top'), dep = document.getElementById('dep'), wb = document.getElementById('wxbox');
+  INSET.t = top ? Math.max(0, top.getBoundingClientRect().bottom - r.top) + 8 : 0;
+  const pr = [dep, wb].filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect());
+  const band = matchMedia('(max-width:600px)').matches && pr.length; // a bottom bar on a phone; corner boxes on a desktop
+  INSET.b = band ? Math.max(0, r.bottom - Math.min(...pr.map(b => b.top))) + 8 : 0;
+}
+const freeH = () => Math.max(100, wrap.clientHeight - INSET.t - INSET.b);
 function applyPad() {
-  padX = Math.max(0, (wrap.clientWidth - WW * Z) / 2); padY = Math.max(0, (wrap.clientHeight - WH * Z) / 2);
-  sizer.style.width = WW * Z + 'px'; sizer.style.height = WH * Z + 'px';
+  const cw = wrap.clientWidth, ch = wrap.clientHeight, sw = WW * Z, sh = WH * Z, fh = freeH(), fits = sh <= fh;
+  padX = Math.max(0, (cw - sw) / 2);
+  padY = fits ? INSET.t + (fh - sh) / 2 : INSET.t; // fits: centred in the free area; else the top can pan clear of the header
+  const sizeH = fits ? ch - padY : sh + INSET.b;  // the bottom can pan up above the panel band
+  sizer.style.width = sw + 'px'; sizer.style.height = sizeH + 'px';
   sizer.style.marginLeft = padX + 'px'; sizer.style.marginTop = padY + 'px';
   // a swipe pans the scene only along an axis that can scroll; otherwise the browser would move the page (on iOS Safari 26
   // the scene is taller than the visible area) or pinch it. The scene's own pinch zoom is the touch handlers below.
-  const ax = (WW * Z > wrap.clientWidth + 1 ? 'pan-x ' : '') + (WH * Z > wrap.clientHeight + 1 ? 'pan-y' : '');
+  const ax = (sw > cw + 1 ? 'pan-x ' : '') + (padY + sizeH > ch + 1 ? 'pan-y' : '');
   wrap.style.touchAction = ax.trim() || 'none';
 }
-function setZoom(z, cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2, save = true) {
+function setZoom(z, cx = wrap.clientWidth / 2, cy = INSET.t + freeH() / 2, save = true) {
   z = clamp(z, ZMIN, ZMAX);
   const wx = (wrap.scrollLeft + cx - padX) / Z, wy = (wrap.scrollTop + cy - padY) / Z; // world point under the focus
   Z = z; applyPad();
@@ -986,8 +1002,8 @@ function setZoom(z, cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2, save 
   if (save) try { localStorage.setItem(ZKEY, String(Z)); } catch (e) { /* private mode */ }
   tip.hidden = true;
 }
-function centerOn(wx, wy) { wrap.scrollLeft = wx * Z + padX - wrap.clientWidth / 2; wrap.scrollTop = wy * Z + padY - wrap.clientHeight / 2; }
-const fitZ = () => Math.min(wrap.clientWidth / WW, wrap.clientHeight / WH);
+function centerOn(wx, wy) { wrap.scrollLeft = wx * Z + padX - wrap.clientWidth / 2; wrap.scrollTop = wy * Z + padY - (INSET.t + freeH() / 2); }
+const fitZ = () => Math.min(wrap.clientWidth / WW, freeH() / WH);
 document.getElementById('zin').onclick = () => setZoom(Z * 1.25);
 document.getElementById('zout').onclick = () => setZoom(Z / 1.25);
 document.getElementById('zfit').onclick = () => { setZoom(fitZ()); centerOn(WW / 2, WH / 2); };
@@ -1007,18 +1023,23 @@ wrap.addEventListener('touchmove', e => {
 }, { passive: false });
 wrap.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
 // first view (design 3.4): the stored zoom wins; else phone Z 0.55 on the cross; desktop: fit all, or floor plus pools
-{
+// the first view runs at the end of this file, when the panels have their phone form (folded, filled)
+let touched = false;
+['pointerdown', 'wheel', 'keydown'].forEach(ev => wrap.addEventListener(ev, () => { touched = true; }, { passive: true, once: true }));
+function firstView() {
+  measureInsets();
   const saved = parseFloat((() => { try { return localStorage.getItem(ZKEY); } catch (e) { return null; } })());
-  const [cx, cy] = P(3.9, 3.3, 0);
+  // the middle of the station from the lamp posts on the hall roof to the foot of the plaza building, on the cross line
+  const cx = P(3.9, 3.3, 0)[0], top = P(-5.3, -2.4, 5.6)[1], bot = P(PLAZA.i1, PLAZA.j1, -1.2)[1], cy = (top + bot) / 2;
   if (saved > 0) { setZoom(saved, undefined, undefined, false); centerOn(cx, cy); }
-  else if (wrap.clientWidth < 700) { setZoom(0.55, undefined, undefined, false); centerOn(cx, cy); }
+  else if (wrap.clientWidth < 700) { setZoom(clamp(freeH() / (bot - top + 40), 0.45, 0.55), undefined, undefined, false); centerOn(cx, cy); }
   else {
     const zf = fitZ();
     if (zf >= 0.53) { setZoom(zf, undefined, undefined, false); centerOn(WW / 2, WH / 2); }
     else { // frame the floor plus the pools
       const a = P(0, FJ, 0), b = P(FI, 0, 0), c = P(0, 0, 0), d = P(FI, FJ, 0);
       const fw = b[0] - a[0] + 80, fh = d[1] - c[1] + 160;
-      setZoom(Math.min(wrap.clientWidth / fw, wrap.clientHeight / fh), undefined, undefined, false); centerOn((a[0] + b[0]) / 2, (c[1] + d[1]) / 2 - 20);
+      setZoom(Math.min(wrap.clientWidth / fw, freeH() / fh), undefined, undefined, false); centerOn((a[0] + b[0]) / 2, (c[1] + d[1]) / 2 - 20);
     }
   }
 }
@@ -1238,7 +1259,7 @@ const sc = document.createElement('canvas'), sg = sc.getContext('2d'); // transp
 let DPR = 1, VW = 0, VH = 0, cache = null, cacheTimer = 0;
 function resize() {
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  VW = wrap.clientWidth; VH = wrap.clientHeight;
+  VW = wrap.clientWidth; VH = wrap.clientHeight; measureInsets();
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
   applyPad(); staticDirty = true; dirty = true; duckRaster = null;
   if (typeof wxOverlayKick === 'function') wxOverlayKick();
@@ -2324,6 +2345,8 @@ if (depEl) {
   document.addEventListener('click', () => { if (matchMedia('(max-width:600px)').matches && !depEl.classList.contains('folded')) fold(true); }); // a tap elsewhere folds it on a phone
   renderDep(); setInterval(renderDep, 1000);
 }
+firstView();
+if (document.fonts) document.fonts.ready.then(() => { if (!touched) firstView(); else { measureInsets(); applyPad(); } });
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
 window.PS = {
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
