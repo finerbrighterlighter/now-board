@@ -69,3 +69,31 @@ A, plus the last and next event buttons of C, plus the hall of B.
 3. The header stays true. The live clock and the age rule (`NB.age`) do not change; the CCTV caption holds the past time. That is the same language as Camera lost. B makes the header clock show a past time, and the status, the tab title and `data-age` would all need a replay case.
 4. Most minutes are quiet. The last and next event buttons of C jump to the next train, so a visitor sees something happen.
 5. The hall of B costs 1.1 KB and makes the two pages agree on the time.
+
+## Owner pick: C (Tape deck), 2026-12-20
+
+The owner picked C over the A pick above, with this feedback: "Be mindful of the button logic. Be consistent. Also in the mock up, I am not seeing the box that directs to departure board". `sheet-C2.jpg` shows the revised deck. It is rendered from the first build (`web/replay.js`), with real data of 2026-12-19.
+
+## Tape deck: final
+
+| Rule | Detail |
+|---|---|
+| Departure hall box | The departures panel and its yellow DEPARTURE HALL box stay in the same place with the same look in both modes. In replay the rows and the "Next: …" line show the tape time, and the box opens `hall.html?at=T` |
+| One button style | Every control is the Raised button of the zoom column (`.rb` in `web/header.tmpl.html`): 44 × 40 px (44 × 44 on touch), the same border, shadow, pressed, hover, focus and disabled styles, 22 px icons filled with the text colour |
+| Two kinds of button | An action button shows the action it does and changes its label (Replay or LIVE, Play or Pause). An option button stays and shows "on" as pressed into its shadow, with `aria-pressed` (Sound, the speed) |
+| One way in, one way out | The top button of the zoom column: Replay in live mode, LIVE in replay. The hall replay banner has the same LIVE button at its right end. Verbs: "Replay" to start, "Live" to stop |
+| Cannot act | A control that cannot act is disabled, never hidden |
+| Phone | The deck sits above the weather box and the folded departures panel (it does not cover the DEPARTURE HALL box). The CCTV caption and the zoom column stay clear. The deck hides its title line and its event line on a phone |
+
+| Control | Icon | Label | Key | Enabled when | Does |
+|---|---|---|---|---|---|
+| Replay (zoom column, live) | clock with a back arrow | Replay | none | always | Loads `replay.js` and `events.json`, opens the deck 1 h before the end of the tape, plays at 60x |
+| LIVE (zoom column, replay) | text LIVE | Live | L | always | Closes the deck; the scene is live again (Camera lost when the station is offline) |
+| Speed 1x · 60x · 600x | text | 1x, 60x, 600x (group "Speed") | none | always | Sets the tape speed; the pressed one is on. The same three values on every width |
+| Back 1 hour | two left triangles | Back 1 hour | Shift+Left | tape time after the start | Tape time − 1 h (not before the start) |
+| Last event | bar and left triangle | Last event | [ | an event before the tape time | 15 s before the last train or drop |
+| Play / Pause | triangle / two bars | Play or Pause | Space | Play: not at the end. Pause: always | Starts or stops the tape clock; at the end it stops |
+| Next event | right triangle and bar | Next event | ] | an event after the tape time | 15 s before the next train or drop |
+| Forward 1 hour | two right triangles | Forward 1 hour | Shift+Right | tape time before the end | Tape time + 1 h (not after the end) |
+| Track (24 h) | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
+| LIVE (hall banner) | text LIVE | Live | L | always | Opens the live hall |
