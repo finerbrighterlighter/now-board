@@ -23,7 +23,7 @@ The front page is an animated pixel station. Its departures panel opens the depa
 **See it live: [now.htunteza.com](https://now.htunteza.com/)**. The raw data is at [now.htunteza.com/board.json](https://now.htunteza.com/board.json).
 
 <p align="center">
-  <img src="media/station-desktop.jpg" width="72%" alt="The pixel station on a desktop at night: the station building, the platforms with duck porters, the Yard trains, the weather box and the departures panel">
+  <img src="media/station-desktop.jpg" width="72%" alt="The pixel station on a desktop in the morning: the station building, the platforms with duck porters, the Yard trains, the weather box and the departures panel">
   <img src="media/station-phone.jpg" width="22%" alt="The pixel station on a phone: the scene, the weather box and the departures pill with the way into the departure hall">
 </p>
 
