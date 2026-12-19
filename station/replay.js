@@ -1,9 +1,9 @@
 /* now_board replay (docs/pages.md "Replay"): the tape deck of the station and the replay of the departure hall.
    The pages load this module only when the visitor opens the replay (the Replay button, or a link with ?at=); it fetches
    events.json then. Never on the first paint. gen/gen_map.py minifies it into web/replay.js and fills in NET.
-   The pure part (load, boardAt, wxAt, prevEvent, lastEvent) has no DOM: tests/replay.test.mjs runs it. */
+   The pure part (load, boardAt, wxAt, lastEvent) has no DOM: tests/replay.test.mjs runs it. */
 const NET = __NET__; // from network.json: j (sealed collector stop id -> station name), l (station key -> line)
-const M = 60000, H = 60 * M, LEAD = 15000; // an event jump lands 15 s before the event: the train comes in on screen
+const M = 60000, H = 60 * M;
 export const SPEEDS = [1, 60, 600];
 const OWN = { 'openalex.json': 'X1', 'github.json': 'X2' }; // these lines write their own file; the others now.json
 
@@ -13,14 +13,12 @@ const sec = (T, t) => (t == null ? null : Math.round((T - t) / 1000));
 // the last row at or before T (rows sorted by time) that passes f
 function last(rows, T, f) { let o = null; for (const r of rows) { if (r[0] > T) break; if (!f || f(r)) o = r; } return o; }
 
-// events.json -> rows with times in ms, sorted. first: the first run of the log (no record before it). times: the events
-// that the deck can jump to (trains at C, drops at Y).
+// events.json -> rows with times in ms, sorted. first: the first run of the log (no record before it).
 export function load(ev) {
   const t0 = Date.parse(ev.from), by = k => (ev[k] || []).map(r => [t0 + r[0] * 1000, ...r.slice(1)]).sort((a, b) => a[0] - b[0]);
   const E = { from: t0, to: Date.parse(ev.to), a: by('a'), c: by('c'), s: by('s'), p: by('p'), w: by('w') };
   const runs = [...E.s, ...E.p, ...E.w].map(r => r[0]).filter(t => t >= t0);
   E.first = runs.length ? Math.min(...runs) : t0;
-  E.times = [...new Set([...E.a, ...E.c].map(r => r[0]))].sort((a, b) => a - b);
   return E;
 }
 
@@ -73,8 +71,6 @@ export function wxAt(E, T) {
   const w = last(E.w, T);
   return w && { cond: w[1], t: w[2], wind: w[3], band: w[4], aqi: null, wet: w[5], snow: w[6], frost: w[7], wAge: 0 };
 }
-// the jump target of "Last event": LEAD before the event; null when there is none
-export function prevEvent(E, T) { let o = null; for (const t of E.times) { if (t - LEAD >= T - 1000) break; o = t; } return o == null ? null : Math.max(E.from, o - LEAD); }
 // the newest train or drop at or before T: { t, line, text }
 export function lastEvent(E, T) {
   const a = last(E.a, T), c = last(E.c, T), r = a && (!c || a[0] >= c[0]) ? a : c;
@@ -101,22 +97,20 @@ function fmt(zone) {
 }
 const ago = ms => { const m = Math.max(0, Math.round(ms / M)); return m < 1 ? 'now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
 const atParam = T => iso(T);
-// Keys of both pages (docs/pages.md "Replay"): Space play or pause (station), Left and Right 1 min, Shift+Left 1 h back,
-// [ the last event, L live. There is no jump forward: a drag on the track and 600x do that. Space on a focused button is the button's own key.
+// Keys of both pages (docs/pages.md "Replay"): Space play or pause (station), Left and Right 1 min, L live. No skip
+// buttons or keys (owner, 2026-12-20): the track (a tap or a drag) and the speeds move the tape. Space on a focused button is the button's own key.
 function keys(act) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || !act.on()) return;
     const k = e.key, btn = /^(BUTTON|A)$/.test(e.target.tagName);
     if (k === ' ' && !btn && act.toggle) act.toggle();
-    else if (k === 'ArrowLeft' || k === 'ArrowRight') act.step(k === 'ArrowLeft' ? -(e.shiftKey ? H : M) : M);
-    else if (k === '[') act.prev();
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') act.step(k === 'ArrowLeft' ? -M : M);
     else if (k === 'l' || k === 'L') act.live();
     else return;
     e.preventDefault();
   });
 }
 const ICON = { // 24 px, fill currentColor: as the Sound icon of the zoom column
-  back: '<path d="M11 5v14L3 12zM21 5v14l-8-7z"/>', prev: '<path d="M4 5h3v14H4zM20 5v14L9 12z"/>',
   play: '<path d="M6 4l14 8-14 8z"/>', pause: '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>',
   // Live: the REC dot (red, ringed as in the Camera lost caption) with two waves; the strokes of the Replay clock (2.2)
   live: '<circle cx="12" cy="12" r="3.6" fill="#BA0C2F" stroke="currentColor" stroke-width="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2.2"/>',
@@ -141,11 +135,10 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck .dh{display:flex;justify-content:space-between;gap:8px;margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 #deck .dh span{font-weight:400;letter-spacing:0;text-transform:none}
 #deck #rpwh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#deck .g{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 10px;align-items:center;margin-top:10px}
-#deck .sp,#deck .tp{display:contents}
+#deck .g{display:grid;grid-template-columns:auto repeat(4,minmax(44px,1fr));gap:8px;align-items:center;margin-top:10px}
+#deck .sp{display:contents}
 #deck .g .rb{width:auto;padding:0 4px}
-#deck .tp .rb{grid-column:span 2}
-#deck .fl{grid-column:1/4;display:flex;gap:3px;min-width:0}
+#deck .fl{display:flex;gap:2px;min-width:0;margin-right:4px}
 #deck .fl b{position:relative;flex:0 1 26px;min-width:0;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
 #deck .fl b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
 #deck .tk{position:relative;height:42px;margin-top:12px;cursor:pointer;touch-action:none}
@@ -156,8 +149,9 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck .wx{display:none}
 @media (min-width:601px) and (max-width:999px){#deck{right:auto;left:calc(12px + var(--sal));width:min(440px,calc(100vw - 306px - var(--sal) - var(--sar)))}
   html.rp .wxbox{display:none}#deck .rw{display:none}#deck .wx{display:inline}}
+@media (min-width:601px) and (max-width:759px){#deck .g{gap:6px}#deck .fl b{min-width:20px;font-size:20px}} /* the narrow corner: the clock shrinks, the buttons keep 44 px */
 @media (max-width:600px){#deck{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;bottom:calc(16px + var(--bb) + var(--barh,64px));padding:8px 10px 9px}
-  #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0;gap:10px 8px}
+  #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0}
   #deck .tk{margin-top:8px}#rpcam p{font-size:12px;top:10px;left:calc(10px + var(--sal))}}
 @media (prefers-reduced-motion:reduce){#rpcam i{animation:none}}
 `;
@@ -182,12 +176,12 @@ function deck(api) {
   const tb = (id, k, label, key) => `<button class="rb" type="button" id="${id}" aria-label="${label}" title="${label} (${key})">${svg(k)}</button>`;
   const D = el(`<section id="deck" aria-label="Replay of the last 24 hours">
     <p class="dh"><span id="rpwh"><span class="rw">Replay · </span><span></span><span class="wx"></span></span><span id="rpago"></span></p>
-    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span><span class="sp" role="group" aria-label="Speed">${sp}</span>
-    <span class="tp" role="group" aria-label="Tape">${tb('rpb', 'back', 'Back 1 hour', 'Shift+Left')}${tb('rpp', 'prev', 'Last event', '[')}${tb('rpg', 'play', 'Play', 'Space')}</span></div>
+    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span>${tb('rpg', 'play', 'Play', 'Space')}<span class="sp" role="group" aria-label="Speed">${sp}</span>
+    </div>
     <div class="tk" id="rptk" role="slider" tabindex="0" aria-label="Tape time"><canvas></canvas></div>
     <p class="ev" id="rpev" aria-live="polite"></p></section>`);
   const tk = D.querySelector('.tk'), cv = tk.querySelector('canvas'), osd = cam.querySelectorAll('p span');
-  const B = { b: D.querySelector('#rpb'), p: D.querySelector('#rpp'), g: D.querySelector('#rpg') };
+  const B = { g: D.querySelector('#rpg') };
   const wh = D.querySelectorAll('#rpwh span');
   // ---- the clock: T runs at the speed while playing; reduced motion: a jump each second (nothing moves) ----
   function clock() {
@@ -241,9 +235,9 @@ function deck(api) {
   let shown = '';
   function ui() {
     if (!open) return;
-    const t = clock(), hm = F.hm(t), pv = prevEvent(E, t), e = lastEvent(E, t);
+    const t = clock(), hm = F.hm(t), e = lastEvent(E, t);
     const wt = (wxb.querySelector('.now') || {}).textContent || ''; // the weather of the tape time: in the caption where the weather box hides
-    const state = [hm, F.full(t), playing, speed, pv, e && e.t, t >= E.to, t <= E.from, wt].join('|');
+    const state = [hm, F.full(t), playing, speed, e && e.t, t >= E.to, t <= E.from, wt].join('|');
     draw();
     if (state === shown) return;
     shown = state;
@@ -253,7 +247,6 @@ function deck(api) {
     D.querySelector('#rpago').textContent = t < E.first ? 'no record yet' : ago(E.to - t);
     D.querySelector('#rpev').innerHTML = e ? `<b>${F.hm(e.t)}</b>` : 'No train or drop yet';
     if (e) D.querySelector('#rpev').append(e.text);
-    B.b.disabled = t <= E.from; B.p.disabled = pv == null;
     B.g.disabled = !playing && t >= E.to;
     B.g.innerHTML = svg(playing ? 'pause' : 'play'); B.g.setAttribute('aria-label', playing ? 'Pause' : 'Play'); B.g.title = (playing ? 'Pause' : 'Play') + ' (Space)';
     for (const b of D.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(+b.dataset.s === speed));
@@ -269,15 +262,13 @@ function deck(api) {
   const ro = new ResizeObserver(room);
   // ---- input ----
   D.querySelector('.sp').onclick = e => { const s = +(e.target.closest('[data-s]') || {}).dataset?.s; if (s) { clock(); speed = s; anchor(); ui(); } };
-  B.b.onclick = () => seek(T - H);
-  B.p.onclick = () => { const t = prevEvent(E, clock()); if (t != null) seek(t); };
   B.g.onclick = () => play(!playing);
   let drag = null;
   const at = e => { const r = tk.getBoundingClientRect(); return E.from + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (E.to - E.from); };
   tk.onpointerdown = e => { drag = { was: playing }; playing = false; tk.setPointerCapture(e.pointerId); seek(at(e)); };
   tk.onpointermove = e => { if (drag && !drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) { drag.raf = 0; seek(at(e)); } }); };
   tk.onpointerup = tk.onpointercancel = () => { if (drag) { const w = drag.was; drag = null; play(w); } };
-  keys({ on: () => open, toggle: () => play(!playing), step: d => seek(clock() + d), prev: () => B.p.onclick(), live: () => hide() });
+  keys({ on: () => open, toggle: () => play(!playing), step: d => seek(clock() + d), live: () => hide() });
   api.dep.addEventListener('click', () => { if (open) history.replaceState(null, '', '?at=' + atParam(clock())); }); // back from the hall: the same tape time
   let iv = 0;
   function show(e, t) {
@@ -331,7 +322,7 @@ export async function hall({ at, base, show }) {
     const back = $('tostation'); if (back) back.href = './?at=' + atParam(T);
     show(boardAt(E, T, base), T);
   }
-  keys({ on: () => true, step: d => go(T + d), prev: () => { const t = prevEvent(E, T); if (t != null) go(t); },
+  keys({ on: () => true, step: d => go(T + d),
     live: () => { location.href = 'hall.html'; } });
   go(T);
 }

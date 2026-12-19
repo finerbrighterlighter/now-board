@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { load, boardAt, wxAt, prevEvent, lastEvent, SPEEDS } from "../web/replay.js";
+import { load, boardAt, wxAt, lastEvent, SPEEDS } from "../web/replay.js";
 
 const ev = JSON.parse(readFileSync(new URL("fixtures/events.json", import.meta.url), "utf8"));
 const base = JSON.parse(readFileSync(new URL("fixtures/browser_board.json", import.meta.url), "utf8"));
@@ -18,7 +18,6 @@ test("load: times in ms, sorted; the record starts at the first run in the windo
   assert.equal(E.to, at("09:00:00"));
   assert.ok(E.a.every((r, i) => !i || E.a[i - 1][0] <= r[0]));
   assert.equal(E.first, E.from + ev.s[0][0] * 1000); // the first run of the log (its value lines); before it: no record
-  assert.equal(E.times[0], at("07:00:01"));
 });
 
 test("boardAt: the arrivals up to T, newest first, ten at most", () => {
@@ -78,13 +77,6 @@ test("wxAt: the weather row at T; none before the first; no air number", () => {
   assert.equal(wxAt(E, at("08:32:30")).cond, "clear");
   assert.equal(wxAt(load({ ...ev, w: ev.w.slice(1) }), at("07:00:00")), null);
   assert.deepEqual(boardAt(E, T, base).surface, { wet: 0, snow: 0, frost: 0 });
-});
-
-test("Last event: 15 s before the last event; none at the start", () => {
-  const p = prevEvent(E, T);
-  assert.equal(new Date(p).toISOString(), "2026-12-19T07:59:54.000Z");
-  assert.ok(prevEvent(E, p) < p); // again: the event before
-  assert.equal(prevEvent(E, E.from), null);
 });
 
 test("lastEvent: the newest train or drop at T, in words", () => {

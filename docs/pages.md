@@ -357,19 +357,17 @@ Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). An action button s
 | Replay (top of the zoom column, live) | clock with a back arrow | Replay | none | always | Opens the deck 1 h before the end of the tape and plays at 60x |
 | Live (the same place, replay) | red dot with two waves (the strokes of the Replay clock) | Live | L | always | Closes the deck; the scene is live again |
 | Speed | text | 1x, 60x, 600x | none | always | Sets the tape speed (the same three on every width) |
-| Back 1 hour | two left triangles | Back 1 hour | Shift+Left | after the tape start | Tape time − 1 h |
-| Last event | bar and left triangle | Last event | [ | an event before the tape time | 15 s before the last train or drop |
 | Play / Pause | triangle / two bars | Play or Pause | Space | Play: not at the end | Starts or stops the tape clock |
 | Track | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
 | Live (hall banner) | the same Live icon, no text | Live | L | always | Opens the live hall |
 
 Icon rule: one slot has one form. The toggle slot and the hall banner show icons only (the Replay clock and the Live dot), with `aria-label` and `title`. Text is only for the speeds and Fit.
 
-No forward jump (owner, 2026-12-20: "The >> and >| buttons, I don't know the need for them"): a drag on the track and 600x move the tape forward; Right steps 1 min.
+No skip buttons and no skip keys (owner, 2026-12-20: "The >> and >| buttons, I don't know the need for them", and the same for << and |<): a tap or a drag on the track and the speeds move the tape; Left and Right step 1 min.
 
-Keys: the same on both pages where they apply (the hall has no Space). Space, Left and Right (1 min), Shift+Left (1 h back), [ (last event), L. They work only during a replay. Left and Right move the tape, not the scene; Up and Down still pan. Space on a focused button is the key of that button. The old keys (+, −, Escape) do not change.
+Keys: the same on both pages where they apply (the hall has no Space). Space, Left and Right (1 min), L. They work only during a replay. Left and Right move the tape, not the scene; Up and Down still pan. Space on a focused button is the key of that button. The old keys (+, −, Escape) do not change.
 
-Grid of the deck: one grid of 6 equal columns on every width. Row 1: the flap clock (columns 1 to 3; its cells shrink when the columns are narrow) and the 3 speeds. Row 2: Back 1 hour, Last event, Play/Pause, 2 columns each.
+Deck rows, the same order on every width: the caption line (not on a phone), one control row, the 24 h track, the event line (not on a phone). The control row is the flap clock, then one grid of 4 equal columns: Play/Pause, 1x, 60x, 600x (each at least 44 px; from 601 to 759 px the clock cells shrink to 20 px).
 
 Place of the deck: 1000 px and wider, in the bottom band left of the departures panel; 601 to 999 px, in the bottom-left corner in place of the weather box (hidden in replay there; the caption line shows the tape weather, "Sun 20 Dec · 27° Partly cloudy", instead of "Replay"); 600 px or less, full width above the weather box and the folded departures panel. The scene centre stays clear. The DEPARTURE HALL box stays visible in each layout.
 
@@ -382,7 +380,7 @@ No element covers or shows through the deck: a train tag that would sit under th
 | Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 66,275 B (2026-12-20) | 70 KB (71,680 B) |
 | Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | 40,993 B (2026-12-19) | 60 KB (61,440 B) |
-| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,494 B (2026-12-20) | 8 KB (8,192 B) |
+| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,269 B (2026-12-20) | 8 KB (8,192 B) |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
 Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
