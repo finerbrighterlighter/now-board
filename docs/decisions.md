@@ -4,6 +4,9 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | The next shuttle, the next line train and the status duck come from one pure rule (`window.NB`, in the shared header script), used by the station, the hall and the scene. Hall platform tiles show the next shuttle ("in N min", "when the site updates", "no cargo waits"). | The owner: "check if our board still corresponds to the board". The hall tiles showed the next line train, even after it left. |
+| 2026-12-19 | The station panel shows the data answer only ("now boarding" and "arriving" are gone). The plaza plates still show the shuttle in the scene. | The hall cannot see the scene, so the panel must not depend on it. |
+| 2026-12-19 | Glance takes cargo at whole cache periods; each platform asks for a shuttle each minute (`sl.checked` is removed). | `sl.checked` drifted after each load, and a late parcel waited 5 min for ink. |
 | 2026-12-19 | Status ducks (on-time, maintenance, delayed, departed) have one copy, inline in the header; the scene draws them from there with the full 256 box. | ducks.json held about 3 KB of copies. |
 | 2026-12-19 | The 7 core ducks (porters and cargo boxes) are built into station.js. ducks.json holds the other 23 and loads after the first draw, with its own budget (12,800 B gzip). The first visit fell from 76,728 to 63,732 B gzip; the station budget stays 76,800. | The owner asked for a size pass and a budget raise only if needed. The first draw needs only porters and cargo; the Caddy allowlist serves only /ducks.json. |
 | 2026-12-19 | Porter pools: Central 2 (was 4), Yard 4 (was 10). | The owner asked if the pools need that many when two crew ducks load each platform. A Central train brings one parcel; a test drop of 11 Yard parcels cleared in under 70 s with 4 porters, no stuck duck. Fewer ducks crowd the phone view less. |
