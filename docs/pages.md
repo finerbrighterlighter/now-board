@@ -284,6 +284,22 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
 
+### Dead code guard
+
+`tools/coverage.mjs` finds the JavaScript functions that never run. It serves a copy of `web/` with the station source
+(not minified, so the report has names), a board fixture and a now.json, and runs 15 fixed-time scenarios in headless
+Chrome with a virtual clock and Chrome JS coverage.
+
+| Item | Rule |
+|---|---|
+| Scenarios | idle, yard drop and loads, 12 drops, platform 1, both platform-2 orders, line trains with visitors, follow mode, sound on, night, late line and closed shed; phone 393 px and desktop 1440 px; hall on both |
+| Count | Only the outermost never-run function counts. Its inner functions are inside its bytes. |
+| Allow list | `tests/coverage_allow.json`: rare paths (weather overlay, snow, aurora, pinch zoom, tap cards, view transition). Each entry has a reason. |
+| Gate | `tests/test_coverage.py` fails when never-run bytes outside the allow list are more than `tests/coverage_baseline.json` × 1.02 + 128 B, on a page error, or on an allow entry whose function is gone. About 75 s. |
+| New dead code | Remove it. Do not raise the baseline. A new rare path goes on the allow list with a reason. |
+
+Run `node tools/coverage.mjs --top 40` to see the list.
+
 ### Ducks and the stamp
 
 The station ducks come from the duck mascot kit (`~/Sandbox/duck_mascot/out/svg/`). The project follows the `stamp/1` format (`tools/STAMP.md`), so a resync is easy when the kit replaces a duck.

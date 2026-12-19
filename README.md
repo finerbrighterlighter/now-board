@@ -97,7 +97,7 @@ web/                  station.tmpl.html -> index.html, hall.tmpl.html -> hall.ht
                       ducks-core.json (built into station.js), app.js, app.css, duck.svg, ducks/ (status ducks), fonts/
 ops/                  deploy.sh, now-board.service.in, now-board.timer
 cf/                   the Cloudflare Worker for the edge (preview now-edge.htunteza.com; cf/README.md)
-tools/                weight.py (page budgets), subset_fonts.sh, make_duck.py, sync_ducks.py, stamp.py, STAMP.md
+tools/                weight.py (page budgets), coverage.mjs (never-run JS functions), subset_fonts.sh, make_duck.py, sync_ducks.py, stamp.py, STAMP.md
 tests/                pytest tests and node tests (logic.test.mjs, worker.test.mjs)
 docs/                 model.md, pages.md, operations.md, decisions.md, the design spec and evaluation
 mockups/              visual mockups (v2/A4 is the live design)
@@ -109,7 +109,7 @@ media/                README images
 1. Run `python -m pytest -q`. `tests/test_browser.py` also drives the station in headless Chromium; it skips where Node or Chromium is missing.
 2. Run `node --test tests/logic.test.mjs tests/worker.test.mjs` for the hall logic and the edge Worker.
 3. After a change to `network.json`, a template, `app.*` or `station/station.js`, run `python3 gen/gen_map.py` and commit the outputs.
-4. Run `python3 tools/weight.py web/` to check the budgets.
+4. Run `python3 tools/weight.py web/` to check the budgets. `tests/test_coverage.py` fails when never-run JavaScript grows (`node tools/coverage.mjs` lists it).
 5. Run `python3 tools/sync_ducks.py check` to see whether the duck kit moved.
 
 ## Credits

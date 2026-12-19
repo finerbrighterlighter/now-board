@@ -1,0 +1,162 @@
+[
+ {
+  "file": "station.js",
+  "fn": "wxFrame",
+  "reason": "Rain, sleet, snow, fog, storm and heat-shimmer overlay. The scenario weather is partly cloudy at 31 C."
+ },
+ {
+  "file": "station.js",
+  "fn": "wxLoop",
+  "reason": "Frame loop of the weather overlay: runs only for precipitation or heat shimmer."
+ },
+ {
+  "file": "station.js",
+  "fn": "W2S",
+  "reason": "Screen point helper of the weather overlay (drips, rings, bolts)."
+ },
+ {
+  "file": "station.js",
+  "fn": "sunTimes",
+  "reason": "Sun times from lat/lon: only when now.json weather has no sunrise/sunset."
+ },
+ {
+  "file": "station.js",
+  "fn": "staffHint",
+  "reason": "Card of a station staff duck: needs a tap on the moving staff duck."
+ },
+ {
+  "file": "station.js",
+  "fn": "visitorHint",
+  "reason": "Card of a visitor: needs a tap on a moving visitor."
+ },
+ {
+  "file": "station.js",
+  "fn": "crowHint",
+  "reason": "Card of the crows: needs a tap on the crows."
+ },
+ {
+  "file": "station.js",
+  "fn": "hint",
+  "reason": "Cards of the LED boards and plates (BOARDS[].hint): a tap on a board."
+ },
+ {
+  "file": "station.js",
+  "fn": "sub",
+  "reason": "Card text of a yard goods train or a shuttle: a tap on that train."
+ },
+ {
+  "file": "station.js",
+  "fn": "rows",
+  "reason": "Card rows of a yard goods train or a shuttle: a tap on that train."
+ },
+ {
+  "file": "station.js",
+  "fn": "drawSurfaces/([i0, i1, j0, j1, z], n) => ",
+  "reason": "Snow caps on the roofs: snow on the ground only."
+ },
+ {
+  "file": "station.js",
+  "fn": "quad",
+  "reason": "Wet sheen and snow fills: wet or snowy ground only."
+ },
+ {
+  "file": "station.js",
+  "fn": "footMark",
+  "reason": "Footprints: wet or snowy ground only."
+ },
+ {
+  "file": "station.js",
+  "fn": "tread/x => Math.round(x * 2) / 2).",
+  "reason": "Trodden snow paths: snow only."
+ },
+ {
+  "file": "station.js",
+  "fn": "drawTrainCap/([u, vv], k) => { const [x, ",
+  "reason": "Snow cap on a stabled train: snow only."
+ },
+ {
+  "file": "station.js",
+  "fn": "drawTrainCap/(u, vv) => PR(u, vv - 0.5, z",
+  "reason": "Snow cap on a stabled train: snow only."
+ },
+ {
+  "file": "station.js",
+  "fn": "W_",
+  "reason": "Snow cap on a stabled train: snow only."
+ },
+ {
+  "file": "station.js",
+  "fn": "auroraStrengthMax",
+  "reason": "Aurora: likely, dark and low cloud only."
+ },
+ {
+  "file": "station.js",
+  "fn": "drawAuroraFloor/([i, j], k) => { const [x, y",
+  "reason": "Aurora tint on a wet or snowy floor."
+ },
+ {
+  "file": "station.js",
+  "fn": "aqiBand",
+  "reason": "?aqi= preview parameter only (the owner's preview tool)."
+ },
+ {
+  "file": "station.js",
+  "fn": "wrap.addEventListener.passive",
+  "reason": "Ctrl-wheel and two-finger pinch zoom: the scenarios zoom with the buttons and keys."
+ },
+ {
+  "file": "station.js",
+  "fn": "mid",
+  "reason": "Two-finger pinch zoom."
+ },
+ {
+  "file": "station.js",
+  "fn": "dist",
+  "reason": "Two-finger pinch zoom."
+ },
+ {
+  "file": "station.js",
+  "fn": "(top)/e => { if (e.touches.length ",
+  "reason": "Two-finger pinch zoom."
+ },
+ {
+  "file": "station.js",
+  "fn": "doorTick/qs => (pk === 'C' ? [[PICK_C",
+  "reason": "A porter at the door finds nothing left to take: a rare race."
+ },
+ {
+  "file": "station.js",
+  "fn": "get padX",
+  "reason": "window.PS debug API for test harnesses."
+ },
+ {
+  "file": "station.js",
+  "fn": "get padY",
+  "reason": "window.PS debug API for test harnesses."
+ },
+ {
+  "file": "station.js",
+  "fn": "get Z",
+  "reason": "window.PS debug API for test harnesses."
+ },
+ {
+  "file": "header.tmpl.html (inline)",
+  "fn": "(top)/() => root.animate({ clipPat",
+  "reason": "Cross-document view transition: the scenarios do not change pages."
+ },
+ {
+  "file": "header.tmpl.html (inline)",
+  "fn": "(top)/e => { const r = !hall && e.",
+  "reason": "pageswap: the scenarios do not change pages."
+ },
+ {
+  "file": "header.tmpl.html (inline)",
+  "fn": "panel",
+  "reason": "pageswap and pagereveal rectangle: the scenarios do not change pages."
+ },
+ {
+  "file": "header.tmpl.html (inline)",
+  "fn": "(top)/() => root.classList.remove(",
+  "reason": "End of the view transition."
+ }
+]

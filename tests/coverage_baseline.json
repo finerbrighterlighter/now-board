@@ -1,0 +1,11 @@
+{
+ "_doc": "Never-run bytes outside tests/coverage_allow.json, per script (node tools/coverage.mjs). tests/test_coverage.py fails above baseline * 1.02 + 128 B. Lower a value when dead code goes; never raise one to hide new dead code: remove the code, or add a rare path to the allow list with a reason.",
+ "files": {
+  "app.js": 56,
+  "header.tmpl.html (inline)": 8,
+  "inline: a pill on a phone from the first paint; station.": 0,
+  "inline: old links to the hall (index.html#board, #map, #": 0,
+  "station.js": 629,
+  "station.tmpl.html header (inline)": 78
+ }
+}
