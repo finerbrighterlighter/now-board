@@ -4,6 +4,9 @@
 // header clock gets the data age, and the header lives in web/station.tmpl.html. gen/gen_map.py minifies this file to web/station.js.
 // Every innerHTML write goes through safe(): the cards mix in URL previews (?city=, ?holiday=) and data from board.json
 // and now.json (song titles, place names). safe() keeps only the few tags the cards use and only class and style.
+// The whole file is one function scope (not indented): esbuild then shortens every top-level name, about 2.4 KB gzip.
+// window.PS (near the end) is the only global.
+(() => {
 const SAFE_TAGS = new Set(['B', 'BR', 'SMALL', 'SPAN', 'DIV', 'I', 'EM', 'STRONG']);
 function safe(html) {
   const t = document.createElement('template'); t.innerHTML = html; // template content is inert: nothing loads or runs
@@ -2432,3 +2435,4 @@ if (wxBox) wxBox.addEventListener('click', e => {
   tip.style.left = Math.max(8, r.left) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
 });
 renderWxBox();
+})();

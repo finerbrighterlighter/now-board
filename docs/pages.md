@@ -61,6 +61,29 @@ Each moving train has a tag. When two tags overlap, the lower tag keeps its plac
 No train enters the hall (owner, 2026-12-19). A new Yard goods train waits out on the line until the empty one has left: there is one Yard track.
 Only one train at a time crosses the traverser pit. A line train waits out on the line until the berth and the deck are free and no train runs out.
 
+#### The train code
+
+One runner, `runTrain` in `station.js`, moves all trains. Each train has the config of its family: `LINE_CFG` (C), `GOODS_CFG` (Y) or `SHUTTLE_CFG[pid]` (1, 2A, 2B). The config holds the data; the hooks hold the family rules.
+
+| State | Where the train is | Next state when |
+|---|---|---|
+| `wait` | Out of view: on the line or in the tunnel | `go(t)` is true (Central: the berth queue lets it in) |
+| `in` | Moves to `stop`, unless `blocked(t)` | It stands at `stop`; `arrive(t)` runs |
+| `dwell` | At the stop | `busy(t)` is false, `dwell` seconds pass, and `free(t)` is true; `leave(t)` runs |
+| `out` | Moves to `end` | It passes `end`; `gone(t)` runs |
+
+| Config key | Meaning |
+|---|---|
+| `kind`, `band` | C, Y or S; band 1 behind the floor, band 3 in front of it |
+| `axis`, `c`, `z` | The track: the axis it runs along, its place across, its height |
+| `start`, `stop`, `end` | Positions of the hall end of the train (`u0`): where it comes in, where it stops, where it is gone |
+| `vin`, `ain`, `vout`, `aout` | Top speed and acceleration, in and out |
+| `dwell` | Seconds at the stop after the work is done |
+| `lo`, `hi`, `fade`, `seen` | The drawn part of the track (cut at the hall face or the plaza), the fade into the meadow, the visible end |
+| `front`, `puff`, `fwd` | The tag over the far end, the puff point, the states that move toward `end` |
+
+Central adds its traverser states (`ready`, `toDeck`, `onDeck`, `back`, `stabled`, `fetch`) in its `step` hook. The shuttle `busy` hook is `t.pending > 0`: a future "carry and clear" step can count the porter loads in `t.pending`, so the shuttle stays until the loads are in.
+
 ### The way into the departure hall
 
 The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".
@@ -108,7 +131,7 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
-Two steps keep the station small. esbuild minifies `station.js` from 58 KB to 44 KB gzip. `tools/sync_ducks.py` trims the 31 kit ducks into one bundle, from 28 KB to 17 KB.
+Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the 31 kit ducks into one bundle, from 28 KB to 17 KB.
 
 ### Ducks and the stamp
 
