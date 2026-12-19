@@ -11,8 +11,8 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 |---|---|
 | `board.json` arrivals | A train of the line arrives at Central, unloads, then stays on a siding for part of its line's interval |
 | `board.json` collector drops | The Yard goods train, one wagon per drop |
-| `board.json` output writes | The reader shuttles leave: 1 htunteza.com, 2 Glance, 3 ink |
-| A slot's newest cargo | A parcel (a closed carton) on the slot tile while the cargo waits for its shuttle. An empty tile: the cargo is delivered. Sealed cargo has navy tape and waits behind the grille |
+| `board.json` output writes | The htunteza.com shuttle (1) comes when the site writes its file. Glance (2A) and ink (2B) run on the wall clock. A shuttle comes only when it will take at least one parcel |
+| A slot's newest cargo | New: a closed brown carton on the slot tile while the cargo waits for its shuttle (navy tape when sealed; sealed cargo waits behind the grille). Delivered: a flat, opened grey carton (the reader has this data). No data yet: an empty tile |
 | `now.json` weather, air, place | Sky, sun, light, clouds, rain, snow, fog and haze, the city on the water tower, the weather box |
 | `board.json` surface | Wet, snowy and frosty ground. `board/surface.py` keeps 24 h of weather on the server |
 | `now.json` aurora, holidays | Aurora curtains (far north only), bunting on a holiday |
@@ -100,24 +100,55 @@ Central adds its traverser states (`ready`, `toDeck`, `onDeck`, `back`, `stabled
 
 #### Parcels on tiles and the platform crew
 
-Motion shows real work (calm technology). A porter brings the cargo from its train, sets the parcel down on its tile and walks back to its pool. A parcel on a tile is cargo that waits for its shuttle. An empty tile means: the cargo is delivered. New cargo replaces the parcel on its tile: a tile holds one parcel. No duck stands on a tile.
+Motion shows real work (calm technology). A porter brings the cargo from its train, sets the parcel down on its tile and walks back to its pool. New cargo replaces the parcel on its tile: a tile holds one parcel. No duck stands on a tile.
 
-`sl.box` holds the tile state: 0 no parcel, 1 the parcel waits, 2 the crew will load it.
+| Tile state | `sl.box` | `sl.taken` | On the tile | Card |
+|---|---|---|---|---|
+| No data yet | 0 | none | Empty tile | "No cargo yet." |
+| New | 1 | none | Closed brown carton, light tape (navy tape when sealed) | "New: the Glance shuttle takes it in 3 min." |
+| Loading | 2, then 0 while a crew duck carries it | none | The carton until the pick-up, then empty | "Loading: the crew comes for it." or "Loading: the crew carries it to the Glance shuttle." |
+| Delivered | 0 | the time | Flat, opened grey carton (`sl.dops`) | "Delivered 5 min ago: Glance has it." |
 
-Two crew ducks per platform load the shuttles. They stand at the platform edge, past the buffer end of the track, at the end of the cross aisle: platform 1 at i = 13.45, j = 2.2 and 2.8; platform 2 at j = 14.05, i = 2.2 and 2.8. No lane and no tile is there. The platform 2 crew loads Glance (2A) and ink (2B).
+The delivered carton shows only after the crew puts the parcel into the shuttle (`sl.taken`). At page load, a tile shows "delivered" when the reader is newer than the cargo.
+
+A shuttle comes only when it will take at least one parcel. One rule, `due(sl)`, serves `departure` (does a shuttle come?) and `loadShuttle` (which parcels go?):
+
+| Shuttle | Comes when | A parcel is due when |
+|---|---|---|
+| 1 htunteza.com | The site writes its file (`board.json` outputs) | It waits, and the site file is not older than the cargo |
+| 2A Glance | Each minute (wall clock) | It waits, and the widget cache expired (`sl.checked` + cache) |
+| 2B ink | Each 5 min (wall clock) | It waits |
+
+The departures panel, the plaza plate and the tile card read one rule for the next shuttle (`nextDue`, `dueAt`):
+
+| Case | Panel row | Pill |
+|---|---|---|
+| A shuttle comes in or stands | "arriving", "now boarding" | "Next: 2A · now boarding" |
+| A parcel waits (Glance, ink) | "in 3 min" (the first minute after the cache expires; ink: the next 5 min mark) | "Next: 2A · 3 min" (the soonest row) |
+| A parcel waits (site) | "when the site updates" | "Next: 1 · when the site updates" (only when no other row has a time) |
+| No parcel waits | "no cargo waits" | "No cargo waits" (all three rows) |
+
+Two crew ducks per platform load the shuttles. No lane and no tile is where they stand. The platform 2 crew loads Glance (2A) and ink (2B).
+
+| Crew | Spots (i, j) | Way to the edge |
+|---|---|---|
+| Platform 1 | (13.45, 2.2), (13.45, 2.8): at the edge, past the buffer end, at the end of the cross aisle | Along the edge |
+| Platform 2 | (11.4, 12.25), (13.25, 12.25): behind the last two 2A front tiles, near the P tile | Duck 1 through the gap between the last two front tiles (i = 11.4); duck 2 past the last front tile (i = 13.25). Each duck has its own way, so the two never meet there |
+
+The platform 2 spots are in view at the first phone zoom (393 px). The old spots (past the buffer end, i = 2.2 and 2.8) were off screen on a phone.
 
 | Step | What the crew does |
 |---|---|
 | The shuttle stops | `loadShuttle` (the `arrive` hook) puts one job per waiting parcel in the platform queue (`CREW[..].q`). `t.pending` counts the jobs. Glance takes only widgets whose cache expired |
-| To the tile | A free crew duck walks along the edge to the door, then the back walk to the tile |
+| To the tile | A free crew duck walks to the edge on its own way (`via`), along the edge to the door, then the back walk to the tile |
 | At the tile | It picks the parcel up (0.6 s). The tile is now empty |
 | Out | It carries the parcel to the shuttle door on the out walk |
-| At the door | It puts the parcel in (0.6 s); `t.pending` goes down by 1 |
-| Back | It walks back along the edge to its spot |
+| At the door | It puts the parcel in (0.6 s); `t.pending` goes down by 1. The tile now shows the delivered carton |
+| Back | It walks back along the edge and its own way to its spot |
 
 Two loads run at a time per platform. The shuttle stays until all loads are in (90 s at most). A job for a shuttle that has left puts its parcel back to "waits".
 
-Each walk is a one-way loop: out on one lane, back on another, so two ducks never meet head-on. The lane tags let a duck wait behind a duck that walks the same way (`Duck.ahead`).
+Each porter walk is a one-way loop: out on one lane, back on another, so two porters never meet head-on. The lane tags let a duck wait behind a duck that walks the same way (`Duck.ahead`). The crew walks along the platform edge in both directions; two crew ducks of one platform can pass each other there for a moment.
 
 | Platform | Out (tile to door) | Back (door to tile) |
 |---|---|---|
@@ -125,7 +156,7 @@ Each walk is a one-way loop: out on one lane, back on another, so two ducks neve
 | 2, front row | Straight to the edge at the tile; along the edge to the end of the shuttle when the tile is past it | The same way back |
 | 2, store | Out of the store on the aisle side, up the Yard carrier lane, along the front-row walkway (j = 11.9), through the out gap (ink 5.0, Glance 8.2) | Along the edge to the back gap (ink 6.6, Glance 9.8), the front-row return walkway (j = 12.45), the Yard return lane, the store row's carrier walkway |
 
-A tap on a tile opens its card, also when the tile is empty. The card shows the line and the label, the cargo and its refresh time. It also shows the state (waiting, loading or delivered) and the next shuttle. Idle crew ducks make a small gesture every 30 to 60 s (hop, turn, look at the departure board).
+A tap on a tile opens its card, also when the tile is empty. The card shows the line and the label, the cargo and its refresh time. It also shows the state: new (with the time of its shuttle), loading, or delivered (with the time). A tap on a delivered tile opens the card only; the follow mode follows waiting parcels only. Idle crew ducks make a small gesture every 30 to 60 s (hop, turn, look at the departure board).
 
 #### Follow mode
 
@@ -136,7 +167,7 @@ A tap follows one thing, as in Mini Tokyo 3D. The camera eases to it (no easing 
 | A train or its tag, with cargo | One parcel of the train: train, porter, tile (it waits), crew duck, shuttle, until the shuttle is out of view |
 | A train or its tag, without cargo (a shuttle, an empty train) | The train, until it is out of view |
 | A duck that carries cargo | That parcel, from the duck on |
-| A tile with a parcel | That parcel, from the tile on |
+| A tile with a new parcel (not a delivered one) | That parcel, from the tile on |
 
 The tap also opens the card of the followed thing under the chip. The card changes with the parcel (the train card, the duck card, the tile card). A tap on the card closes it; a tap on the chip text opens it again. Desktop hover cards stop while the follow mode is on.
 
@@ -167,7 +198,7 @@ Each portal hood has a navy LED plate (`BOARDS` entries `s1` and `s2`). They do 
 | Sign | Text | Card (tap) |
 |---|---|---|
 | Platform 1 hood | "htunteza.com" and the age of `now.json` ("3 min ago") | The site update age and the shuttle state |
-| Platform 2 hood | "Glance" and "ink" | The next 2A and 2B shuttles |
+| Platform 2 hood | "Glance" and "ink" | The next 2A and 2B shuttles ("No cargo waits" when no parcel waits) |
 
 At the first phone zoom the sign text is too small to read; the tap target and the card carry the data. At 110 % the platform 1 text is legible.
 
