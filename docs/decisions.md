@@ -4,6 +4,9 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | Tile boxes are the duck_mascot kit cargo props at porter size: new data is `cargo-new` (white parcel, blue tape; `cargo-new-sealed` with a lock), delivered data is `cargo-old` (brown crate; `cargo-old-sealed` with a red strap and lock), no data is an empty tile. The canvas carton code is removed. This replaces the brown and grey carton row above. | The owner: a box on the ground must be the same asset the porters carry. In the kit, brown means old data. |
+| 2026-12-19 | Delivered data has no porter sprite (the old-data porters stay out of the bundle). | Nobody carries delivered data. |
+| 2026-12-19 | `tools/make_duck.py` writes relative `m` pairs with no `z`. | All 33 ducks render pixel-identical; it saves 433 B gzip and pays for the four boxes inside the budget. |
 | 2026-12-19 | A shuttle comes only when it takes at least one parcel. One rule (`due`) serves `departure` and `loadShuttle`. The departures panel, the pill, the plate and the tile card show the next due time, "when the site updates" or "no cargo waits". "Left N min ago" is removed. | The owner: "I don't see anyone picking up to load to train?" A live probe found that most stops took 0 parcels. |
 | 2026-12-19 | Tile states: new is a closed brown carton (navy tape if sealed); loading means the crew carries it; delivered is a flat, opened grey carton; no data is an empty tile. The card says New, Loading or Delivered with the time. Follow does not start from a delivered tile. | The owner: "there should be a difference between old and new data". |
 | 2026-12-19 | The platform 2 crew stand at (11.4, 12.25) and (13.25, 12.25), behind the last 2A front tiles. Each duck has its own route to the edge. | The old spots past the buffer end were off screen on a phone. |
