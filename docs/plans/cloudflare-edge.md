@@ -155,3 +155,9 @@ Workers free plan: 100,000 requests a day. One open tab polls 2 files every 30 s
 1. Offline look: Camera lost.
 2. Offline after 10 min: yes (see the table).
 3. Caddy as a fallback for the pages: no.
+
+## Step 4 result (2026-12-19)
+
+The preview Worker serves the same bytes as now.htunteza.com for the pages and board.json. CORS answers only the three site origins; POST gives 405; templates give 404. The offline test Worker (origin `offline.invalid`): the hall got a 503 and showed OFFLINE at once; the station got the last good board (`x-origin: offline`) and switched to Camera lost when that copy passed 10 min. 0 page errors. The test Worker is deleted.
+
+Next: step 5 (route now.htunteza.com/* to the Worker) and the duck_station branch `now-status-json` wait for the owner.
