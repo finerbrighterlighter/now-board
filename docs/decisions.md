@@ -4,6 +4,8 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | Status ducks (on-time, maintenance, delayed, departed) have one copy, inline in the header; the scene draws them from there with the full 256 box. | ducks.json held about 3 KB of copies. |
+| 2026-12-19 | The 7 core ducks (porters and cargo boxes) are built into station.js. ducks.json holds the other 23 and loads after the first draw, with its own budget (12,800 B gzip). The first visit fell from 76,728 to 63,732 B gzip; the station budget stays 76,800. | The owner asked for a size pass and a budget raise only if needed. The first draw needs only porters and cargo; the Caddy allowlist serves only /ducks.json. |
 | 2026-12-19 | Porter pools: Central 2 (was 4), Yard 4 (was 10). | The owner asked if the pools need that many when two crew ducks load each platform. A Central train brings one parcel; a test drop of 11 Yard parcels cleared in under 70 s with 4 porters, no stuck duck. Fewer ducks crowd the phone view less. |
 | 2026-12-19 | Tile boxes are the duck_mascot kit cargo props at porter size: new data is `cargo-new` (white parcel, blue tape; `cargo-new-sealed` with a lock), delivered data is `cargo-old` (brown crate; `cargo-old-sealed` with a red strap and lock), no data is an empty tile. The canvas carton code is removed. This replaces the brown and grey carton row above. | The owner: a box on the ground must be the same asset the porters carry. In the kit, brown means old data. |
 | 2026-12-19 | Delivered data has no porter sprite (the old-data porters stay out of the bundle). | Nobody carries delivered data. |
