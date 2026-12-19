@@ -377,6 +377,17 @@ def test_phone_layout_rules():
         assert not re.search(r"(^|[,}\s])\." + cls + r"[\s,{.:>\[]", wide), cls
 
 
+def test_hall_spacing_rules():
+    # 2026-12-19 refinement: the platform code is one word ("2A", not "A 2" on the phone); a narrow board gets smaller
+    # flap cells, so no width from 761 px up scrolls sideways; a sign rule separates two links, with none after the last.
+    page, css = _web("hall.html"), _web("app.css")
+    for code in ("<b>1</b>", "<b>2<i>A</i></b>", "<b>2<i>B</i></b>"):
+        assert f'<div class="num"><small>Platform</small>{code}</div>' in page, code
+    assert "row-reverse" not in css
+    assert ".board{container:board/inline-size}" in css and "@container board (max-width:775px){" in css
+    assert ".sign .wrap>.it:last-of-type{border-right:0}" in css
+
+
 def test_no_chevron_trail(svg):
     ids = _ids(svg)
     assert not [i for i in ids if i.startswith("flow")]
