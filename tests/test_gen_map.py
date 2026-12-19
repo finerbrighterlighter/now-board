@@ -339,7 +339,7 @@ def test_ducks():
     assert [i.get("data-duck") for i in slot] == list(STATUS_DUCKS)  # inline SVG, as on the station (header.tmpl.html)
     spot = [i for i in imgs if "spot" in _cls(i)]
     assert len(spot) == 1 and spot[0].get("src").startswith("data:image/svg+xml;base64,")
-    assert len(imgs) == 1
+    assert len([i for i in imgs if not {'lk', 'dk'} & set(_cls(i))]) == 1  # besides the house-style marks in the header
     files = sorted(p.name for p in (ROOT / "web" / "ducks").iterdir())
     assert files == sorted(f"{n}.svg" for n in STATUS_DUCKS + ("train-spotter",))
     for name in files:

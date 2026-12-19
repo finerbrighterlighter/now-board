@@ -17,8 +17,11 @@
 .top{position:sticky;top:0;z-index:30;padding:var(--sat) var(--sar) 0 var(--sal);background:var(--navy);color:#fff;box-shadow:0 -100vh 0 100vh var(--navy);transition:background-color .3s;view-transition-name:top}
 .top.old{background:var(--red)}
 .top .bar{display:flex;align-items:center;gap:14px;padding:10px 18px}
-.top .logo{flex:none;width:44px;height:44px;background:var(--yellow);color:var(--navy);font:700 12px/1 var(--sans);display:flex;align-items:flex-end;padding:5px;position:relative}
-.top .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
+/* the house-style mark (house_style guide/03-logo.md): white files on the navy or red bar; the lockup on wide screens,
+   the logo duck alone on a phone, as on htunteza.com. Copies in web/house-style/ (a test compares them with house_style). */
+.top .logo{flex:none;display:flex;align-items:center;padding:6px 0}
+.top .logo img{display:block;height:28px;width:auto}
+.top .logo .dk{display:none}
 .top .title{min-width:0}
 .top .eyebrow{margin:0;color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
 .top h1.wait{visibility:hidden} /* until the board gives the station name (3 s at most): no "Central" flash */
@@ -33,7 +36,7 @@
 #clock b.f{animation:flipx .22s ease-out}
 @keyframes flipx{from{transform:rotateX(90deg)}}
 #status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
-@media (max-width:600px){.top .bar{gap:8px;padding:6px 10px}.top .logo{width:34px;height:34px;padding:4px;font-size:10px}.top .logo::after{top:4px;right:4px;width:6px;height:6px}
+@media (max-width:600px){.top .bar{gap:8px;padding:6px 10px}.top .logo .lk{display:none}.top .logo .dk{display:block;height:26px}
   .top .eyebrow,#status{display:none}.top h1{margin:0;font-size:17px;line-height:1.15}.top .clk{gap:12px}#duck-status svg{width:30px} /* 12 px: the dark sign plate of the duck must not run into the dark clock cell */
   #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
   [data-page=hall] #duck-status{display:none}
@@ -91,7 +94,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 </defs></svg>
 <header class="top" id="top">
 <div class="bar">
-<div class="logo" aria-hidden="true">now</div>
+<a class="logo" href="https://htunteza.com/" aria-label="htunteza.com"><img class="lk" src="house-style/lockup-single-white.svg" alt="" width="162" height="28"><img class="dk" src="house-style/duck-white.svg" alt="" width="33" height="26"></a>
 <div class="title">
 <p class="eyebrow">now.htunteza.com · departure hall</p>
 <h1 id="title" class="wait">Central</h1>
