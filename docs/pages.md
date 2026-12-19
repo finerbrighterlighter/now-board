@@ -27,14 +27,58 @@ The tab title and the tab icon show a problem at a glance, also while the tab is
 
 | State | Title | Icon badge |
 |---|---|---|
-| The board is more than 3 min old (the header is red) | Board 12 min old · name | Grey dot |
+| Offline (see "Offline: Camera lost") | No signal · name | Grey dot |
+| The board is 3 to 10 min old (the header is red) | Board 4 min old · name | Grey dot |
 | A line is late | 1 line late · name (2 lines late · name) | Red "!" |
 | Calm | name · data railway | None (the plain `duck.svg`) |
 
 The hall puts "Departure hall · " in front of the title. The name is the station name from `board.json`.
 The title does not count waiting cargo. Glance cargo waits up to 60 min by design, so the count is almost never 0, and a signal that is always on teaches the reader to ignore it. The scene shows waiting cargo as parcels on tiles.
 The badge icon is the duck on a 64 px canvas with the badge at the bottom right. The cap and the eye stay clear at 16 px. The title changes at most once in 4 s.
-The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old"), and the header turns red on both when the board is more than 3 min old.
+The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old", "no signal since 16:24"), and the header turns red on both when the board is old or offline.
+
+#### The board age: one rule (`NB.age`)
+
+`NB.age()` in the header script (`header.tmpl.html`) is the only age rule. The status line, the red header, the tab title, `data-age` on `<html>` and the offline screens of both pages read it (`nowTop` in the header script, each second from the page tick). The board poll of each page calls `NB.load()`: it fetches `board.json`, keeps the age record and returns the board. There is no second poll and no second timer.
+
+| State | When | Header | Station | Hall |
+|---|---|---|---|---|
+| wait | No board yet, and no failed fetch for 10 min | Navy, "Waiting for the board" | The scene waits (2.5 s at most) | "Waiting for the board" |
+| live | The board is less than 3 min old | Navy, "board live" or "board 2 min old" | The scene runs | The board runs |
+| old | The board is 3 to 10 min old | Red, "board N min old" | The scene runs | The board runs |
+| offline | The board is more than 10 min old; or the last fetch got HTTP 503 `{"offline":true}` (the edge Worker has no copy); or no board came in 10 min after the first failed fetch | Red, "Bangkok time · no signal since 16:24" ("No signal from the station" with no board) | Camera lost | Board OFFLINE |
+
+- The age is the server time (the `Date` header of the answer) minus `generated_at`. A browser clock that is wrong does not change the state.
+- 10 min lets an oslo restart (2 to 5 min) pass without the offline screen.
+- `X-Origin: offline` (the Worker serves its last good copy) does not set the state. The age of that copy does.
+- tests/logic.test.mjs checks the limits (2:59, 3:01, 9:59, 10:01, the 503, no board).
+
+#### Offline: Camera lost (station)
+
+The station shows a lost security camera (mockup `mockups/offline-2026-12-19/camera-lost-*`).
+
+| Part | Offline |
+|---|---|
+| Scene | Stops: no work, no motion, no weather overlay. A pan or a zoom draws the same still picture again |
+| Picture | Grey, with scan lines, a dark edge and static noise (`#off`, CSS on `[data-age=offline]`). The noise is one picture that the CSS moves; it does not move with reduced motion |
+| Camera text (top left) | "CAM 01 · CENTRAL", the time of the last board in the Central zone, a stopped REC dot |
+| Plate (centre) | "NO SIGNAL" and "Last picture 16:24 · the station is offline". With no board: "No picture from the station" on the empty scene |
+| Departures panel | Each row "offline"; the pill "offline" |
+| Header, zoom, Sound, weather box, the hall link | Stay and work. Train tags and cards do not show |
+
+A live or old board brings the scene back where it stopped, and the overlay goes.
+
+#### Offline: board OFFLINE (hall)
+
+| Part | Offline |
+|---|---|
+| Train flaps | OFFLINE (the names come back with the next board) |
+| Time flaps, times | --:-- |
+| Remarks, the next departure chip | NO SIGNAL in a red frame |
+| Lamps, wagons | Lamps off; wagons hidden |
+| Platform tiles | "No signal from the station" |
+| Status line (phone) | Red: "No signal from the station", "Last board 16:25" |
+| Information line | "The station sends no data. We wait for it." |
 The zoom buttons (+, −, Fit) and the Sound button stand in a small column at the top right of the scene. A tap on a duck, a tile, a train, a sign or the sky opens a ticket card. A tap on something that moves cargo also starts the follow mode (see below).
 Fit and the first view use the free area of the scene: below the header, and on a phone above the weather box and the departures panel. The station measures these parts at the start, on resize and when the fonts are in. The scene can pan its top clear of the header and its bottom above the panels.
 Every card and label goes through `safe()` in `station.js`. It keeps only a few text tags, and only `class` and `style`. So a preview parameter or a song title cannot inject markup.

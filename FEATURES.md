@@ -23,8 +23,8 @@ Rows marked `unverified (tap)` need a person to tap or click on the live page. A
 | ID | Feature (user words) | Where | Works when | Code |
 |---|---|---|---|---|
 | F01 | A living pixel station that shows the data pipeline as a railway | `/` | HTTP 200, tab title "Central · data railway"; the screenshot shows the station, tracks, trains and duck porters | `web/station.tmpl.html`, `station/station.js` → `web/index.html`, `web/station.js` |
-| F02 | A header with the logo, the status duck, the flip clock in Bangkok time and "board live" or "board N min old" (red after 3 min) | both pages | The screenshot shows the clock and "Bangkok time · board live" | `web/header.tmpl.html`, `station/station.js`, `web/app.js` |
-| F03 | The browser tab title and icon show a problem (old board, late line) also when the tab is not in view | browser tab | Calm: title "Central · data railway", plain duck icon | `web/header.tmpl.html` (`tabState`) |
+| F02 | A header with the logo, the status duck, the flip clock in Bangkok time and "board live" or "board N min old" (red from 3 min; "no signal since HH:MM" after 10 min) | both pages | The screenshot shows the clock and "Bangkok time · board live" | `web/header.tmpl.html`, `station/station.js`, `web/app.js` |
+| F03 | The browser tab title and icon show a problem (offline, old board, late line) also when the tab is not in view | browser tab | Calm: title "Central · data railway", plain duck icon | `web/header.tmpl.html` (`tabState`) |
 | F04 | Trains come in when data comes in: line trains, the Yard goods train (one wagon per drop) and the shuttles to htunteza.com, Glance and ink | scene | Trains and wagons move in the scene; their count follows `board.json` | `station/station.js` |
 | F05 | Parcels wait on the slot tiles: new (brown carton), delivered (flat grey carton), sealed (navy tape, behind the grille) | scene | The screenshot shows cartons on the tiles | `station/station.js` |
 | F06 | Sky, light, weather, wet, snowy or frosty ground, aurora and holiday bunting follow the real weather and place | scene, weather box (bottom left) | The weather box shows the city, temperature, condition and air quality | `station/station.js`, `board/surface.py` |
@@ -61,6 +61,7 @@ Rows marked `unverified (tap)` need a person to tap or click on the live page. A
 | F27 | Sealed stops show a name and an age, never a value | both pages, `board.json` | No value or note for sealed stations in `board.json`; rows show "sealed" | `board/build.py`, `board/model.py` |
 | F28 | Laptop jobs show "closed" when the laptop is off ("suspended for the night" from 19:00 to 07:00) and "maintenance" when a job fails | line W, fib box, information line | `board.json` `fib` has the state; the W row shows "sealed · pushed …" when open | `board/build.py`, `board/events.py` |
 | F29 | The status duck and the status line show the worst state: delayed, maintenance, departed or on time | header duck; phone status line | One duck shows; phone line says "All N lines running" when calm | `web/app.js`, `web/header.tmpl.html` |
+| F30 | Offline easter egg: when the board is more than 10 min old (or the edge says offline), the station shows "Camera lost" (a still grey picture, NO SIGNAL plate) and the hall board reads OFFLINE / NO SIGNAL | both pages | Board older than 10 min: the screenshot shows the NO SIGNAL plate and the OFFLINE flaps; a new board brings the scene back | `web/header.tmpl.html` (`NB.age`, `NB.load`, `nowTop`), `station/station.js` (`camera`), `web/app.js` (`offline`), `web/app.css` |
 
 ## Not in scope
 
