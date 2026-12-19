@@ -141,14 +141,12 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck{position:absolute;z-index:8;right:calc(28px + 270px + var(--sar));bottom:calc(12px + var(--bb));width:440px;padding:9px 14px 11px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);touch-action:none}
 #deck .dh{display:flex;justify-content:space-between;gap:8px;margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 #deck .dh span{font-weight:400;letter-spacing:0;text-transform:none}
-#deck .r1{display:flex;align-items:center;gap:12px;margin-top:10px}
-#deck .fl{display:inline-flex;gap:3px}
+#deck .g{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:center;margin-top:10px}
+#deck .sp,#deck .tp{display:contents}
+#deck .g .rb{width:auto;padding:0 4px}
+#deck .fl{grid-column:1/3;display:inline-flex;gap:3px}
 #deck .fl b{position:relative;width:26px;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
 #deck .fl b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
-#deck .wh{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#deck .wh b{display:block;font-weight:700}#deck .wh small{color:var(--dim);font-size:14px}
-#deck .sp,#deck .tp{display:flex;gap:10px}
-#deck .tp{margin-top:12px;gap:12px}
 #deck .tk{position:relative;height:42px;margin-top:12px;cursor:pointer;touch-action:none}
 #deck .tk canvas{position:absolute;inset:0;width:100%;height:100%}
 #deck .tk:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
@@ -156,8 +154,8 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck .ev b{margin-right:8px;font:700 14px var(--mono);color:var(--dim)}
 @media (max-width:999px){#deck{right:calc(12px + var(--sar));bottom:calc(24px + var(--bb) + var(--deph,200px));width:min(440px,calc(100vw - 24px))}}
 @media (max-width:600px){#deck{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;bottom:calc(16px + var(--bb) + var(--barh,64px));padding:8px 10px 9px}
-  #deck .dh,#deck .ev{display:none}#deck .r1{margin-top:0;gap:8px}#deck .fl{gap:2px}#deck .fl b{width:18px;height:28px;font:700 18px/28px var(--mono)}
-  #deck .sp{gap:8px}#deck .tp{justify-content:space-between;margin-top:10px}#deck .tk{margin-top:8px}#rpcam p{font-size:12px;top:10px;left:calc(10px + var(--sal))}}
+  #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0;gap:10px 8px}#deck .fl{gap:2px}#deck .fl b{width:18px;height:28px;font:700 18px/28px var(--mono)}
+  #deck .tk{margin-top:8px}#rpcam p{font-size:12px;top:10px;left:calc(10px + var(--sal))}}
 @media (prefers-reduced-motion:reduce){#rpcam i{animation:none}}
 `;
 
@@ -180,9 +178,9 @@ function deck(api) {
   const sp = SPEEDS.map(s => `<button class="rb tx" type="button" data-s="${s}" aria-pressed="false">${s}x</button>`).join('');
   const tb = (id, k, label, key) => `<button class="rb" type="button" id="${id}" aria-label="${label}" title="${label} (${key})">${svg(k)}</button>`;
   const D = el(`<section id="deck" aria-label="Replay of the last 24 hours">
-    <p class="dh">Replay · last 24 h<span id="rpago"></span></p>
-    <div class="r1"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span><span class="wh" id="rpwh"></span><span class="sp" role="group" aria-label="Speed">${sp}</span></div>
-    <div class="tp" role="group" aria-label="Tape">${tb('rpb', 'back', 'Back 1 hour', 'Shift+Left')}${tb('rpp', 'prev', 'Last event', '[')}${tb('rpg', 'play', 'Play', 'Space')}${tb('rpn', 'next', 'Next event', ']')}${tb('rpf', 'fwd', 'Forward 1 hour', 'Shift+Right')}</div>
+    <p class="dh"><span id="rpwh"></span><span id="rpago"></span></p>
+    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span><span class="sp" role="group" aria-label="Speed">${sp}</span>
+    <span class="tp" role="group" aria-label="Tape">${tb('rpb', 'back', 'Back 1 hour', 'Shift+Left')}${tb('rpp', 'prev', 'Last event', '[')}${tb('rpg', 'play', 'Play', 'Space')}${tb('rpn', 'next', 'Next event', ']')}${tb('rpf', 'fwd', 'Forward 1 hour', 'Shift+Right')}</span></div>
     <div class="tk" id="rptk" role="slider" tabindex="0" aria-label="Tape time"><canvas></canvas></div>
     <p class="ev" id="rpev" aria-live="polite"></p></section>`);
   const tk = D.querySelector('.tk'), cv = tk.querySelector('canvas'), osd = cam.querySelectorAll('p span');
@@ -246,7 +244,7 @@ function deck(api) {
     shown = state;
     const fl = D.querySelector('#rpfl'); [...hm].forEach((ch, i) => { if (fl.children[i].textContent !== ch) fl.children[i].textContent = ch; });
     fl.setAttribute('aria-label', 'Tape time ' + hm);
-    D.querySelector('#rpwh').innerHTML = `<b>${F.day(t)}</b><small>${(base.central || {}).city || 'Central'} time</small>`;
+    D.querySelector('#rpwh').textContent = `Replay · ${F.day(t)}`;
     D.querySelector('#rpago').textContent = t < E.first ? 'no record yet' : ago(E.to - t);
     D.querySelector('#rpev').innerHTML = e ? `<b>${F.hm(e.t)}</b>` : 'No train or drop yet';
     if (e) D.querySelector('#rpev').append(e.text);
@@ -302,7 +300,7 @@ function deck(api) {
 
 // ---- the hall: hall.html?at=T shows the board at T. app.js gives show(board, T): its own rules paint the hall ----
 const HALL_CSS = `
-.rpb{position:sticky;z-index:25;top:var(--rpt,80px);display:flex;align-items:center;gap:14px;max-width:1180px;margin:12px auto 0;padding:8px 12px 8px 14px;border-left:4px solid var(--yellow);background:var(--navy);color:#fff;font:400 15px/1.35 var(--sans);box-shadow:4px 4px 0 rgba(0,0,0,.18)}
+.rpb{position:relative;display:flex;align-items:center;gap:14px;max-width:1180px;margin:12px auto 0;padding:8px 12px 8px 14px;border-left:4px solid var(--yellow);background:var(--navy);color:#fff;font:400 15px/1.35 var(--sans);box-shadow:4px 4px 0 rgba(0,0,0,.18)}
 .rpb p{flex:1;margin:0}.rpb b{font-weight:700}
 .rpb .rb{flex:none;width:auto;padding:0 12px}
 #arr-rows li.at{outline:3px solid #fff;outline-offset:-3px;background:#1D4DA3}
@@ -318,7 +316,6 @@ export async function hall({ at, base, show }) {
   bar.className = 'rpb'; bar.setAttribute('role', 'status');
   bar.innerHTML = '<p></p><a class="rb tx" href="hall.html" aria-label="Live" title="Live: the hall now (L)">LIVE</a>';
   top.after(bar);
-  new ResizeObserver(() => bar.style.setProperty('--rpt', top.offsetHeight + 'px')).observe(top);
   const arrv = $('arrivals'); if (arrv) arrv.open = true; // the row at the tape time shows on a phone too
   function go(t) {
     T = Math.max(E.from, Math.min(E.to, t));
