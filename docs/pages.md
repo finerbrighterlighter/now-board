@@ -19,7 +19,7 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 | `board.json` passengers_today, bots_week | Visitors on the plaza and at the coffee truck; crows on the Yard gantry |
 | `board.json` line states, `fib` | The station master: on time, delayed or maintenance |
 
-Both pages have the same header: station name, status duck and flip clock. Its one source is `web/header.tmpl.html`; `gen/gen_map.py` puts it into both pages.
+Both pages have the same header: the owner's house-style mark (it links to htunteza.com), the status duck and the flip clock. The station name is hidden text for screen readers and is in the tab title. Its one source is `web/header.tmpl.html`; `gen/gen_map.py` puts it into both pages.
 The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old"), and the header turns red on both when the board is more than 3 min old.
 The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
 Fit and the first view use the free area of the scene: below the header, and on a phone above the weather box and the departures panel. The station measures these parts at the start, on resize and when the fonts are in. The scene can pan its top clear of the header and its bottom above the panels.
@@ -65,7 +65,7 @@ Only one train at a time crosses the traverser pit. A line train waits out on th
 
 The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".
 The link opens `hall.html`, a separate page with its own scroll. On a phone, Safari shows the hall under its bars and scrolls the end of the hall above the tab bar.
-In the hall, the header says "departure hall" and shows a "Station" button. On a phone the hall header shows the logo, the Station button and the clock on one line; it does not show the station name.
+In the hall, the header also shows a "Station" button. On a phone the hall header shows the logo duck alone, the Station button and the clock on one line. The yellow sign under the header starts with "Departure hall" (1280 px and wider).
 
 | Action | Result |
 |---|---|
@@ -133,7 +133,7 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 
 | Part | Content |
 |---|---|
-| Header | Station name, status duck, flip clock |
+| Header | House-style mark, Station button, status duck, flip clock |
 | Departures board | One row per timer or cron line: time, line, train name, platform lamps, remark |
 | Other services | Lines with no fixed time (P, J, W, Y) |
 | Platforms 1, 2A, 2B | Site, Glance, ink. Each shows its next train |
