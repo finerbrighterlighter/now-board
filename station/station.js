@@ -958,7 +958,7 @@ requestAnimationFrame(tick);
 
 // ================= hints, taps, zoom =================
 const tip = byId('tip');
-// The page scrolls as a document (SC): #wrap carries the scroll range, #view (fixed) is the visible area with the canvases.
+// The page scrolls as a document (SC): #wrap carries the scroll range, #view (sticky) holds the canvases.
 const wrap = byId('wrap'), sizer = byId('sizer'), zl = byId('zl'), VIEWE = byId('view'), SC = document.scrollingElement;
 history.scrollRestoration = 'manual'; // the first view sets the scroll position
 let tipFor = null, Z = 1, padX = 0, padY = 0;
@@ -1076,7 +1076,7 @@ function follow(F) {
   const z0 = FOL ? FOL.z0 : Z;
   FOL = F; F.z0 = z0; fol.hidden = false; fols.textContent = 'Stop';
   setZoom(Math.max(Z, 1.1), undefined, undefined, false);
-  F.cx = (SC.scrollLeft + VIEWE.clientWidth / 2 - padX) / Z; F.cy = (SC.scrollTop + INSET.t + freeH() / 2 - padY) / Z;
+  F.cx = (SC.scrollLeft + VW / 2 - padX) / Z; F.cy = (SC.scrollTop + INSET.t + freeH() / 2 - padY) / Z;
   F.z = Z; F.sx = SC.scrollLeft; F.sy = SC.scrollTop;
   folTick(0); folCard(1);
 }
@@ -1151,11 +1151,11 @@ function measureInsets() {
   INSET.t = top ? Math.max(0, top.getBoundingClientRect().bottom - r.top) + 8 : 0;
   const pr = [dep, wb].filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect());
   const band = matchMedia('(max-width:600px)').matches && pr.length; // a bottom bar on a phone; corner boxes on a desktop
-  INSET.b = band ? Math.max(0, r.bottom - Math.min(...pr.map(b => b.top))) + 8 : 0;
+  INSET.b = band ? Math.max(0, r.top + VH - Math.min(...pr.map(b => b.top))) + 8 : 0;
 }
-const freeH = () => Math.max(100, VIEWE.clientHeight - INSET.t - INSET.b);
+const freeH = () => Math.max(100, VH - INSET.t - INSET.b);
 function applyPad() {
-  const cw = VIEWE.clientWidth, ch = VIEWE.clientHeight, sw = WW * Z, sh = WH * Z, fh = freeH(), fits = sh <= fh;
+  const cw = VW, ch = VH, sw = WW * Z, sh = WH * Z, fh = freeH(), fits = sh <= fh;
   padX = Math.max(0, (cw - sw) / 2);
   padY = fits ? INSET.t + (fh - sh) / 2 : INSET.t; // fits: centred in the free area; else the top can pan clear of the header
   const sizeH = fits ? ch - padY : sh + INSET.b;  // the bottom can pan up above the panel band
@@ -1166,7 +1166,7 @@ function applyPad() {
   const ax = (sw > cw + 1 ? 'pan-x ' : '') + (padY + sizeH > ch + 1 ? 'pan-y' : '');
   wrap.style.touchAction = ax.trim() || 'none';
 }
-function setZoom(z, cx = VIEWE.clientWidth / 2, cy = INSET.t + freeH() / 2, save = true) {
+function setZoom(z, cx = VW / 2, cy = INSET.t + freeH() / 2, save = true) {
   z = clamp(z, ZMIN, ZMAX);
   const wx = (SC.scrollLeft + cx - padX) / Z, wy = (SC.scrollTop + cy - padY) / Z; // world point under the focus
   Z = z; applyPad();
@@ -1176,8 +1176,8 @@ function setZoom(z, cx = VIEWE.clientWidth / 2, cy = INSET.t + freeH() / 2, save
   if (save) try { localStorage.setItem(ZKEY, String(Z)); } catch (e) { /* private mode */ }
   tip.hidden = true;
 }
-function centerOn(wx, wy) { SC.scrollLeft = wx * Z + padX - VIEWE.clientWidth / 2; SC.scrollTop = wy * Z + padY - (INSET.t + freeH() / 2); }
-const fitZ = () => Math.min(VIEWE.clientWidth / WW, freeH() / WH);
+function centerOn(wx, wy) { SC.scrollLeft = wx * Z + padX - VW / 2; SC.scrollTop = wy * Z + padY - (INSET.t + freeH() / 2); }
+const fitZ = () => Math.min(VW / WW, freeH() / WH);
 byId('zin').onclick = () => setZoom(Z * 1.25);
 byId('zout').onclick = () => setZoom(Z / 1.25);
 byId('zfit').onclick = () => { setZoom(fitZ()); centerOn(WW / 2, WH / 2); };
@@ -1222,14 +1222,14 @@ function firstView() {
   // the middle of the station from the lamp posts on the hall roof to the foot of the plaza building, on the cross line
   const cx = P(3.9, 3.3, 0)[0], top = P(-5.3, -2.4, 5.6)[1], bot = P(PLAZA.i1, PLAZA.j1, -1.2)[1], cy = (top + bot) / 2;
   if (saved > 0) { setZoom(saved, undefined, undefined, false); centerOn(cx, cy); }
-  else if (VIEWE.clientWidth < 700) { setZoom(clamp(freeH() / (bot - top + 40), 0.45, 0.55), undefined, undefined, false); centerOn(cx, cy); }
+  else if (VW < 700) { setZoom(clamp(freeH() / (bot - top + 40), 0.45, 0.55), undefined, undefined, false); centerOn(cx, cy); }
   else {
     const zf = fitZ();
     if (zf >= 0.53) { setZoom(zf, undefined, undefined, false); centerOn(WW / 2, WH / 2); }
     else { // frame the floor plus the pools
       const a = P(0, FJ, 0), b = P(FI, 0, 0), c = P(0, 0, 0), d = P(FI, FJ, 0);
       const fw = b[0] - a[0] + 80, fh = d[1] - c[1] + 160;
-      setZoom(Math.min(VIEWE.clientWidth / fw, freeH() / fh), undefined, undefined, false); centerOn((a[0] + b[0]) / 2, (c[1] + d[1]) / 2 - 20);
+      setZoom(Math.min(VW / fw, freeH() / fh), undefined, undefined, false); centerOn((a[0] + b[0]) / 2, (c[1] + d[1]) / 2 - 20);
     }
   }
 }
@@ -1451,11 +1451,17 @@ sky(); setInterval(sky, 2000);
 const cv = byId('cv'), g = cv.getContext('2d', { alpha: false });
 const sc = document.createElement('canvas'), sg = sc.getContext('2d'); // transparent: the landscape shows through outside the base
 let DPR = 1, VW = 0, VH = 0, cache = null, cacheTimer = 0;
+// The canvas keeps the largest height seen at this width: when the browser bar grows or gets smaller, only the height
+// changes, and the canvas and the static picture are not built again (no jump of the scene). A new width (a rotation, a
+// window resize) builds them again and keeps the scene point at the centre of the free area at the centre.
 function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  VW = VIEWE.clientWidth; VH = VIEWE.clientHeight; measureInsets();
+  const w = VIEWE.clientWidth, h = VIEWE.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (w === VW && h <= VH && dpr === DPR) return;
+  const keep = VW && w !== VW ? [(SC.scrollLeft + VW / 2 - padX) / Z, (SC.scrollTop + INSET.t + freeH() / 2 - padY) / Z] : null;
+  VH = w === VW ? Math.max(VH, h) : h; VW = w; DPR = dpr; measureInsets();
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
-  applyPad(); staticDirty = true; dirty = true; duckRaster = null;
+  applyPad(); if (keep) centerOn(keep[0], keep[1]);
+  staticDirty = true; dirty = true; duckRaster = null;
   for (const t of trains) t.tag._w = null; // the tag form changes at the phone width
   if (typeof wxOverlayKick === 'function') wxOverlayKick();
 }
@@ -1790,7 +1796,10 @@ function convexHull(pts) {
   for (const q_ of p_.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q_) <= 0) up.pop(); up.push(q_); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
-const view = () => ({ vx: (SC.scrollLeft - padX) / Z, vy: (SC.scrollTop - padY) / Z, vw: VW / Z, vh: VH / Z });
+// The picture's origin in the document: #view is sticky, so it is at the scroll position, except in the rubber band of a
+// scroll edge or when the large viewport is taller than the visible area; then it moves with the page, and so do the tags.
+let OX0 = 0, OY0 = 0;
+const view = () => { const r = VIEWE.getBoundingClientRect(); OX0 = scrollX + r.left; OY0 = scrollY + r.top; return { vx: (OX0 - padX) / Z, vy: (OY0 - padY) / Z, vw: VW / Z, vh: VH / Z }; };
 function cacheRect(v) { // the view plus a quarter view of margin, cut to the scene box
   const mx = v.vw * 0.25, my = v.vh * 0.25;
   const x0 = Math.max(0, v.vx - mx), y0 = Math.max(0, v.vy - my), x1 = Math.min(WW, v.vx + v.vw + mx), y1 = Math.min(WH, v.vy + v.vh + my);
@@ -1962,11 +1971,11 @@ function placeTags() {
   }
   // a tag that would show in part comes fully inside the view (a chip at the left edge was cut in half); a tag fully
   // outside stays there
-  const vx0 = SC.scrollLeft - padX, vx1 = vx0 + VIEWE.clientWidth;
+  const vx0 = SC.scrollLeft - padX, vx1 = vx0 + VW;
   for (const it of on) if (it.x + it.w / 2 > vx0 && it.x - it.w / 2 < vx1) it.x = clamp(it.x, vx0 + it.w / 2 + 6, Math.max(vx0 + it.w / 2 + 6, vx1 - it.w / 2 - 6));
   on.sort((a, b) => b.y - a.y || trains.indexOf(a.t) - trains.indexOf(b.t)); // y is the tag's bottom edge
   const done = [], dk = byId('deck'); // the replay deck: a tag under it moves up above it, as above a lower tag
-  if (dk) { const r = dk.getBoundingClientRect(), w = VIEWE.getBoundingClientRect(); done.push({ x: vx0 + (r.left + r.right) / 2 - w.left, y: SC.scrollTop - padY + r.bottom - w.top, w: r.width, h: r.height }); }
+  if (dk) { const r = dk.getBoundingClientRect(); done.push({ x: vx0 + (r.left + r.right) / 2, y: SC.scrollTop - padY + r.bottom, w: r.width, h: r.height }); }
   for (const it of on) {
     for (let k = 0; k < 8; k++) {
       const o = done.find(o => Math.abs(o.x - it.x) < (o.w + it.w) / 2 + TAG_GAP && it.y - it.h < o.y + TAG_GAP && it.y + TAG_GAP > o.y - o.h);
@@ -2104,7 +2113,7 @@ const RAIN_PAT = RAIN_TEX.map(t => wg.createPattern(t, 'repeat')), SNOW_PAT = SN
 const RINGS = Array.from({ length: 24 }, () => ({ i: 0, j: 0, z: 0, t0: -9 })); // a fixed pool, reused
 const DRIPS = [[HB + 0.12, -3.6], [HB + 0.12, -2.4], [HB + 0.12, -1.3], [-3.6, HB + 0.12], [-2.4, HB + 0.12], [-1.3, HB + 0.12]].map(([i, j]) => ({ i, j, t0: -9, next: 0 }));
 let wxRun = false, wxLast = 0, rainEndAt = 0, flashAt = 0, flashT0 = -9, bolt = null;
-const W2S = (i, j, z) => { const [x, y] = P(i, j, z); return [x * Z + padX - SC.scrollLeft, y * Z + padY - SC.scrollTop]; };
+const W2S = (i, j, z) => { const [x, y] = P(i, j, z); return [x * Z + padX - OX0, y * Z + padY - OY0]; };
 function wxSize() { if (wxc.width !== VW || wxc.height !== VH) { wxc.width = VW; wxc.height = VH; wxc.style.width = VW + 'px'; wxc.style.height = VH + 'px'; } }
 function shimmerOn() { return !REDUCED && WX.t != null && WX.t >= 32 && (WX.cond === 'clear' || WX.cond === 'partly') && !!SUN && (WX.L == null || WX.L > 600); }
 function wxNeeded() {
@@ -2193,7 +2202,7 @@ function wxFrame(now, still) {
     }
   }
   if (shimmerOn() && !still) { // heat shimmer: a faint 20 px strip at the horizon, rows shifted by a sine
-    const [, hy] = W2S(0, 0, 0), yh = (Y_H * Z + padY - SC.scrollTop);
+    const [, hy] = W2S(0, 0, 0), yh = (Y_H * Z + padY - OY0);
     if (yh > 10 && yh < H_ - 10) {
       wg.globalAlpha = 0.5;
       for (let r = 0; r < 20; r += 2) { const y = Math.round(yh - 14 + r), dx = Math.sin(t * 6 + r * 0.9) * 1.2; wg.drawImage(cv, 0, y * DPR, cv.width, 2 * DPR, dx, y, W_, 2); }
