@@ -85,23 +85,34 @@ Every card and label goes through `safe()` in `station.js`. It keeps only a few 
 
 ### On phones
 
-iOS Safari 26 draws its status bar and a floating glass tab bar over the page.
-Safari paints a solid band under the tab bar when a fixed element touches the bottom edge ([WebKit bug 297779](https://bugs.webkit.org/show_bug.cgi?id=297779), [WebKit bug 301756](https://bugs.webkit.org/show_bug.cgi?id=301756)).
-Content in the normal page flow shows through the glass. So nothing at the bottom of the station is fixed.
+Since 2026-12-20 the station is a normal scrolling page (owner: "I rather go native compliant since this will continue to bug me").
+A pan is the browser's own scroll of the document, in both directions. So iOS Safari 26 does its own work: momentum, the rubber band, the tab bar that gets smaller during a scroll, and the place of fixed elements above the tab bar.
 
-> **Not confirmed on an iPhone.** The 2026-12-19 layout (this table, and the hall scroll below) passed in desktop Chromium at 390 x 844 only. Headless Chromium has no glass tab bar. Only a screenshot from an iPhone with iOS Safari 26 can confirm: (1) the scene shows under the tab bar, and the strip below it has the colour of the ground above it (since the second fix on 2026-12-19); (2) the status bar is navy; (3) the weather box and the departures pill sit above the tab bar; (4) the end of the hall scrolls above the tab bar.
+> **Not confirmed on an iPhone.** The 2026-12-20 layout passed in headless Chromium only (430 x 932, 393 x 852, 656 x 1000, 1440 x 900). Headless Chromium has no glass tab bar. Only a screenshot from an iPhone with iOS Safari 26 can confirm: (1) the weather box and the departures panel sit just above the tab bar; (2) the strip under the tab bar has the ground colour; (3) the status bar is navy; (4) a scroll and a pinch feel native.
 
 | Part | How the page handles it |
 |---|---|
+| Scroll range | `#wrap` is in the page flow. Its `#sizer` has the size of the scene at the current zoom, plus the room to pan the scene top out from under the header and its bottom up above the panels. The document scrolls; nothing pans in script |
+| Picture | `#view` is fixed (`inset:0`, the visible area) and holds the canvases. Each frame draws the part of the scene at the scroll position (`scrollX`, `scrollY`). The train tags are in `#hud` inside `#sizer`, so they scroll with the document |
+| Panels | The weather box, the departures panel and the replay deck are fixed: `bottom: 12px + env(safe-area-inset-bottom)` (8 px on a phone). There is no measured padding. Safari puts `bottom:0` above its tab bar (see Research below) |
+| Strip under the tab bar | Safari does not draw fixed content below the tab bar. There the page background shows: `rootGround` in `station.js` sets the `html` and `body` background to the ground colour at the bottom of the view. It calculates the colour from the scene state; it does not read pixels |
 | Status bar | The header is fixed at the top edge and pads for the status bar, so Safari tints the status bar navy |
-| Scene | `#view` is a normal block, one large viewport tall (`100lvh`). It runs under the upper part of the tab bar, and the tab bar shows the scene |
-| Strip under the tab bar | Safari does not draw the page below `100lvh` (the lower part of the tab bar and the home indicator). It fills that strip from the page background. `rootGround` in `station.js` sets the `html` and `body` background to the ground colour at the bottom of the view (the field or the grass, the night and weather grading, the golden and blue hour tint). It calculates the colour from the scene state; it does not read pixels. A taller scene is not possible: content below the viewport makes the page scroll, and Safari cuts off fixed content at the tab bar ([Apple forum thread 800798](https://developer.apple.com/forums/thread/800798)) |
-| Panels | The weather box and the departures panel are inside `#view` (`position:absolute`). Their bottom gap is the largest of: the safe area, `--tabgap`, and 80 px on an iPhone |
-| `--tabgap` | The part of the scene under the browser's bottom bar: the `#view` bottom minus the visible bottom (`innerHeight`, `visualViewport`). The page measures it on each resize. It is 0 on a desktop |
-| No page scroll | Only the scene pans. The header, the zoom, the panels and the ticket have `touch-action:none`. `#wrap` allows a pan only along an axis that can scroll. If the page scrolls, a script sets it back to 0 |
+| Zoom | The `+`, `−` and Fit buttons, a pinch on the scene, `+` and `−` keys, and Ctrl or ⌘ with the wheel (or a trackpad pinch) zoom the scene. `#wrap` has `touch-action: pan-x pan-y` (only along an axis that can scroll), so Safari does not zoom the page; the pinch keeps the point under the fingers by a change of the scroll position. The viewport has `minimum-scale=1`, so the browser does not zoom the page out to the scene width. The header and the panels never zoom |
+| Wheel and keys | The wheel and the arrow keys scroll the page. During a replay, Left and Right move the tape only when the track has the focus |
+| Overscroll | `overscroll-behavior: contain` on `html` and `body`: no pull-to-refresh in Chrome on Android; the rubber band stays |
+| First view | `history.scrollRestoration = 'manual'`: the first view sets the zoom and the scroll position |
 
 `html` and `body` never get `overflow:hidden`, which stops Safari's colour sampler.
-Before 2026-12-19 the scene was fixed. The page then copied the scene's bottom colour into the page background every 2 s, so the band under the tab bar had the ground colour.
+
+Risks that only an iPhone can show:
+
+| Risk | What to look for | Change |
+|---|---|---|
+| Safari tints the tab bar from a fixed element near the bottom edge (WebKit bug 301756) | A navy band under the tab bar | Give the panels a larger bottom gap |
+| The fixed area grows when the tab bar gets smaller | A short stop in the scroll: the canvas size changes once | `#view` height `100lvh` instead of `inset:0` |
+| The tags in `#hud` and the canvas picture can be one frame apart during a fast scroll | The tags shake a little against the scene | None needed if it is small |
+
+Before 2026-12-20 the page did not scroll. `#wrap` was an inner scroll box over a scene one large viewport tall (`100lvh`), and the panels had a measured bottom gap (`--tabgap`, an 80 px iPhone floor). On the owner's iPhone the panels sat about 70 px over the tab bar (see Research).
 
 #### Research: iOS Safari 26 and the bottom bar (2026-12-20)
 
@@ -120,7 +131,7 @@ The station did not scroll, so the page had to copy this behaviour with measured
 | Safe area | `env(safe-area-inset-bottom)` is the distance from the bottom edge where content is safe. MDN pads a sticky footer with it | [MDN: env()](https://developer.mozilla.org/en-US/docs/Web/CSS/env) |
 | Safari 26 release notes | The WebKit post for Safari 26.0 has no item about the tab bar, the safe area or colour tinting. `obscuredContentInsets` is for apps with a WKWebView, not for web pages | [WebKit Features in Safari 26.0](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/) |
 
-Apple and WebKit give no written guide for a full-screen page that does not scroll. The sources above are bug threads and tests.
+Apple and WebKit give no written guide for a full-screen page that does not scroll. The sources above are bug threads and tests. So the station now scrolls as a normal page (above).
 
 Why the panels were about 70 px too high (owner screenshot, 2026-12-20, about 430 x 932 CSS px):
 
@@ -396,7 +407,7 @@ Icon rule: one slot has one form. The toggle slot and the hall banner show icons
 
 No skip buttons and no skip keys (owner, 2026-12-20: "The >> and >| buttons, I don't know the need for them", and the same for << and |<): a tap or a drag on the track and the speeds move the tape; Left and Right step 1 min.
 
-Keys: the same on both pages where they apply (the hall has no Space). Space, Left and Right (1 min), L. They work only during a replay. Left and Right move the tape, not the scene; Up and Down still pan. Space on a focused button is the key of that button. The old keys (+, −, Escape) do not change.
+Keys: the same on both pages where they apply (the hall has no Space). Space, Left and Right (1 min), L. They work only during a replay. On the station, Left and Right move the tape only when the track has the focus; else the arrow keys scroll the page. On the hall, Left and Right always move the tape. Space on a focused button is the key of that button. The old keys (+, −, Escape) do not change.
 
 Deck rows, the same order on every width: the caption line (not on a phone), one control row, the 24 h track, the event line (not on a phone). The control row is the flap clock, then one grid of 4 equal columns: Play/Pause, 1x, 60x, 600x (each at least 44 px; from 601 to 759 px the clock cells shrink to 20 px).
 
