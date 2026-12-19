@@ -145,3 +145,15 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 - Four status ducks (`on-time`, `delayed`, `maintenance`, `departed`) show one at a time. The train-spotter duck stands on the map frame. Each duck file is 6000 bytes or less.
 - The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines the ducks: the status ducks as plain SVG in the header of both pages, the train-spotter duck as a data URI.
 - The page polls `board.json` every 30 s. The remark, the status duck and the information line follow the data and the clock.
+
+### Spacing and type
+
+| Item | Rule |
+|---|---|
+| Spacing | Steps of 4 px only: 4, 8, 12, 16, 24, 32, 48, 64 |
+| Line height | 1 for cells, chips and one-line labels. 1.2 for headings and data rows. 1.45 for text |
+| Gaps | 24 px between blocks on a desktop. 8 px between cards on a phone |
+| Left edge on a phone | 16 px. The text of a band and the outer edge of a card use the same edge |
+| Board | When the content of the board is less than 776 px wide, the flap cells are 16 x 30 px (not 20 x 36 px). This occurs from 761 to 871 px and from 1181 to 1295 px wide. No width scrolls sideways |
+| Platform tiles | The number is at the top, level with the name. Below 1024 px the number is in a yellow band above the tile, as on a phone. The code is one word: 2A, not A 2 |
+| Lines and stops (phone) | The count and the age are below the line name, so a long name stays on one line |
