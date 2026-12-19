@@ -89,9 +89,10 @@ const SLOT_DEF = [
   ['p1', 'H', 'Watching and reading', 'Koito · shows, films and books', 0, 12.4, 4.2, 'A'], ['p1', 'X1', 'Papers and citations', 'OpenAlex · papers', 0, 12.4, 5.8, 'A'],
   ['p1', 'X2', 'Code', 'GitHub · public activity', 0, 12.4, 7.4, 'A'], ['p1', 'D', 'Public holidays', 'Nager.Date · holidays', 0, 12.4, 9.0, 'A'],
   ['p1', 'P', 'Where I am', 'Based-in city', 0, 12.4, 10.6, 'A'],
-  ['p2', 'F', 'Cloudflare', 'Cloudflare · edge traffic', 5, 4.2, 13.4, 'front'], ['p2', 'A', 'Aurora', 'NOAA SWPC · aurora forecast', 15, 5.8, 13.4, 'front'],
-  ['p2', 'X1', 'OpenAlex', 'OpenAlex · citations', 30, 7.4, 13.4, 'front'], ['p2', 'F', 'F1', 'Jolpica F1 · next race', 60, 9.0, 13.4, 'front'],
-  ['p3', 'F', 'Feeds', 'Weather, air, MLB, NOK, F1', 0, 11.0, 13.4, 'front'], ['p3', 'X1', 'OpenAlex', 'OpenAlex · citations', 0, 12.6, 13.4, 'front'],
+  // platform 2 front row: sector 2B (ink) at the buffer end, sector 2A (Glance) at the portal end, so both shuttles stand clear of the hood
+  ['p3', 'F', 'Feeds', 'Weather, air, MLB, NOK, F1', 0, 4.2, 13.4, 'front'], ['p3', 'X1', 'OpenAlex', 'OpenAlex · citations', 0, 5.8, 13.4, 'front'],
+  ['p2', 'F', 'Cloudflare', 'Cloudflare · edge traffic', 5, 7.4, 13.4, 'front'], ['p2', 'A', 'Aurora', 'NOAA SWPC · aurora forecast', 15, 9.0, 13.4, 'front'],
+  ['p2', 'X1', 'OpenAlex', 'OpenAlex · citations', 30, 10.6, 13.4, 'front'], ['p2', 'F', 'F1', 'Jolpica F1 · next race', 60, 12.2, 13.4, 'front'],
   ['p2', 'J', 'Cron jobs', 'cron_watch', 1, 4.2, 6.6, 'store'], ['p2', 'J', 'Tailscale', 'Tailscale', 3, 5.8, 6.6, 'store'],
   ['p2', 'J', 'Usage', 'Usage dashboard', 5, 7.4, 6.6, 'store'], ['p2', 'J', 'Visitors', 'GoatCounter', 5, 4.2, 8.6, 'store'],
   ['p2', 'J', 'HostHatch', 'HostHatch', 5, 5.8, 8.6, 'store'], ['p2', 'J', 'Pocket ID', 'Pocket ID', 5, 7.4, 8.6, 'store'],
@@ -710,12 +711,21 @@ function goodsTick(dt) {
 }
 
 // ---- departures: push-pull shuttles in the cuttings; Glance and ink share one track ----
-const SH = { site: null, gi: null, giQueue: [] };
+// Track 2 is a stub with two sectors: 2B (ink) at the buffer end, 2A (Glance) in front of it at the portal.
+// Glance may come in while ink stands; ink comes in only to an empty platform and leaves only when 2A is clear.
+// A held shuttle waits in the tunnel (hidden): on a stub track it cannot stand in front of a train that must still leave.
+const SH = { site: null, two: [] };
+const onTwo = t => t.state !== 'wait'; // past the portal: moving in, standing or leaving
+function twoFree(t) { // may t move now? (in: enter; out: leave)
+  const others = SH.two.filter(x => x !== t && onTwo(x));
+  if (t.state === 'wait') return t.pid === 'p2' ? !others.some(x => x.state === 'in' || x.state === 'out') : !others.length;
+  return t.pid === 'p2' || !others.length; // ink leaves through 2A
+}
 function shuttle(pid) {
   const n = +pid.slice(1), axis = pid === 'p1' ? 'j' : 'i', lv = LIVERY[n];
   const t = { kind: 'S', pid, n, axis, c: pid === 'p1' ? SITE_I : GI_J, z: CUT_Z, state: 'in', v: 0, at: NOW, took: [],
     veh: [{ len: 2.2, vd: cabCar(axis, n, false) }, { len: 2.2, vd: cabCar(axis, n, true) }],
-    stop: pid === 'p1' ? 2.1 : pid === 'p2' ? 3.0 : 10.0, hide: 17.6 };
+    stop: pid === 'p1' ? 2.1 : pid === 'p2' ? 7.4 : 2.9, hide: 17.6 }; // 2B ink 2.9..7.3, 2A Glance 7.4..11.8 (hood rim)
   layout(t); t.u0 = t.hide;
   t.meta = { code: PLAT_CODE[pid], colour: lv.body, ink: n === 3 ? '#111' : '#fff', title: `To ${PLAT_NAME[pid]}`,
     sub: tt => !tt.loaded ? (pid === 'p2' ? 'Glance shuttle · takes widgets whose cache expired' : 'takes every new cargo on its platform')
@@ -725,9 +735,8 @@ function shuttle(pid) {
 }
 function departure(pid) {
   if (pid === 'p1') { if (SH.site) return; SH.site = addTrain(shuttle('p1')); return; }
-  if ((SH.gi && SH.gi.pid === pid && SH.gi.state === 'in') || SH.giQueue.some(t => t.pid === pid)) return; // one is already coming
-  const t = addTrain(shuttle(pid));
-  if (SH.gi) { t.state = 'wait'; SH.giQueue.push(t); } else SH.gi = t;
+  if (SH.two.some(t => t.pid === pid && (t.state === 'wait' || t.state === 'in'))) return; // one is already coming
+  const t = addTrain(shuttle(pid)); t.state = 'wait'; SH.two.push(t);
 }
 function loadShuttle(t) {
   const pid = t.pid;
@@ -743,17 +752,15 @@ function loadShuttle(t) {
 function shuttleTick(dt) {
   for (const t of trains.slice()) {
     if (t.kind !== 'S') continue;
-    if (t.state === 'wait') { // under the plaza edge with the nose out, unless the ink shuttle stands there
-      const nose = SH.gi && SH.gi.pid === 'p3' && SH.gi.state !== 'out' ? t.hide : 10.9; // nose out of the domed portal
-      approachV(t, 'u0', nose, 3, 2, dt);
+    if (t.state === 'wait') { // in the tunnel; the first held shuttle goes when its sector and the way to it are free
+      if (SH.two.find(x => x.state === 'wait') === t && twoFree(t)) { t.state = 'in'; t.v = 0; }
     } else if (t.state === 'in') { if (approachV(t, 'u0', t.stop, 5, 2.2, dt)) { t.state = 'dwell'; t.dwell = 0; loadShuttle(t); } }
-    else if (t.state === 'dwell') { t.dwell += dt; if (t.dwell > 3) { t.state = 'out'; t.v = 0; } }
+    else if (t.state === 'dwell') { t.dwell += dt; if (t.dwell > 3 && (t.pid === 'p1' || twoFree(t))) { t.state = 'out'; t.v = 0; } }
     else if (t.state === 'out') {
       t.v = Math.min(6, t.v + 2 * dt); t.u0 += t.v * dt;
       if (t.u0 >= t.hide) {
         dropTrain(t);
-        if (t.pid === 'p1') SH.site = null;
-        else { SH.gi = SH.giQueue.shift() || null; if (SH.gi) { SH.gi.state = 'in'; SH.gi.v = 0; } }
+        if (t.pid === 'p1') SH.site = null; else SH.two.splice(SH.two.indexOf(t), 1);
       }
     }
   }
@@ -2318,9 +2325,10 @@ function masterState() { // from the real board: late lines, maintenance or a cl
 }
 function staffTick() {
   STAFF.master.name = masterState().name;
-  const gi = SH.gi; // the dispatcher: stop while a reader shuttle boards, go for a few seconds as it leaves
-  if (gi && gi.state === 'out' && gi._wasDwell) { goUntil = NOW + 4000; gi._wasDwell = false; }
-  if (gi && gi.state === 'dwell') gi._wasDwell = true;
+  for (const gi of SH.two) { // the dispatcher: stop while a reader shuttle boards, go for a few seconds as one leaves
+    if (gi.state === 'out' && gi._wasDwell) { goUntil = NOW + 4000; gi._wasDwell = false; }
+    if (gi.state === 'dwell') gi._wasDwell = true;
+  }
   STAFF.dispatcher.name = NOW < goUntil ? 'signal-go' : 'signal-stop';
 }
 const staffHint = k => k === 'master' ? `<b>Station master</b><br>${masterState().why}<br><small>From the line states in board.json.</small>`

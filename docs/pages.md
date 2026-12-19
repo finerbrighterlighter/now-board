@@ -54,6 +54,7 @@ Cargo comes into the station. The trains come in from the line at the edge of th
 | Yard goods (Y) | Comes in from the line, loco first, and stops once with the loco 0.3 tiles clear of the hall. The porters walk along the platform edge to each wagon and carry the cargo to the Yard door. When it is empty, it backs out to the line, empty, with a white lamp on the last wagon (red on the way in). It never enters the hall. At most 9 wagons; more drops take the next train |
 | Line train (C) | Comes in from the line, loco first, over the traverser deck. It stops at the berth with the loco 0.3 tiles clear of the hall; the porters walk up to the van door. Then it backs onto the deck, and the deck takes it to a siding. When its stay ends, it goes back to the line, empty, van first |
 | Shuttles (1, 2A, 2B) | Take the cargo out of the station to the readers |
+| Shuttles 2A and 2B | Share one track in two sectors: 2B (ink) stops at the buffer end, 2A (Glance) in front of it at the portal. Glance may come in while ink stands; ink comes in only to an empty platform and leaves only when 2A is clear. A held shuttle waits in the tunnel |
 
 Each moving train has a tag. When two tags overlap, the lower tag keeps its place and the upper tag moves up above it. On a phone a tag shows only the code chip (Y, 1, 2A, F, ...); a tap on it opens the ticket. A tag that would show only in part at the edge of the view moves fully inside it.
 
