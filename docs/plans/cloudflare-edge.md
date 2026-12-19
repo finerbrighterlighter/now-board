@@ -167,3 +167,16 @@ Next: step 5 (route now.htunteza.com/* to the Worker) and the duck_station branc
 Done. The route now.htunteza.com/* runs the Worker. `/index.html` gives 200 (only the Worker serves it). Pages are the same bytes as the build; board.json, now.json, openalex.json and github.json give 200; CORS answers only the three site origins. htunteza.com, the station and the hall load with 0 errors. `ops/deploy.sh` deploys the Worker after the oslo rsync.
 
 Not done yet: the transform rules "now: CORS allow" and "now: CORS strip" stay. With them the headers are correct today. They are created by duck_station `ops/oslo-now/expose_now.py`, so the removal goes with step 6 on a duck_station branch (the owner merges). `/status.json` gives 404 until the owner merges branch `now-status-json`.
+
+## Step 6 result (2026-12-20)
+
+Done on the owner's word ("Go with the rest").
+
+| Part | Result |
+|---|---|
+| Edge CORS rules | "now: CORS allow" and "now: CORS strip" are removed from the zone. Backup: `~/Sandbox/cloudflare/backup/manual/headers-before-now-cors-removal-2026-12-20.json`. The headers are the same after the removal: the 3 site origins get their origin back, other origins get none, `Vary: Origin`. |
+| oslo www | Only `board.json` stays. Backup: oslo `~/Sandbox/logs/now_board-www-before-edge-2026-12-20.tar.gz` (580 KB of pages, fonts, ducks and the unused `house-style/`). |
+| `ops/deploy.sh` | No page rsync. It ships board.py and the timer, then deploys the Worker. |
+| Caddyfile | duck_station branch `now-status-json`, commit `3e7147f`: no page handlers, no CORS lines; `expose_now.py` removes the CORS rules if they come back. Waits for the owner's merge. Until then the old handlers on oslo answer nothing that the Worker does not already serve. |
+
+Rollback: `cf/README.md`, "Rollback (after step 6)".

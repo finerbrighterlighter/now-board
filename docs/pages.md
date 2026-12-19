@@ -358,7 +358,7 @@ The station ducks come from the duck mascot kit (`~/Sandbox/duck_mascot/out/svg/
 | `tools/stamp.py`, `tools/STAMP.md` | The stamp/1 tool. Keep the copies identical to the other repos |
 | `tools/sync_ducks.py` | `check` and `sync` for the listed ducks only |
 
-Each duck comes once. The scene draws `on-time`, `maintenance` and `delayed` from the inline header SVG: `station.js` gives it the full kit box again (`0 0 256 256`), so the scene render is the same as the render of a bundle duck. The Caddy allowlist serves `/ducks.json` only, so the core ducks go inside `station.js`, not in a second served file.
+Each duck comes once. The scene draws `on-time`, `maintenance` and `delayed` from the inline header SVG: `station.js` gives it the full kit box again (`0 0 256 256`), so the scene render is the same as the render of a bundle duck. The site serves `/ducks.json` as one file (the Worker assets since 2026-12-20; before, the Caddy allowlist), so the core ducks go inside `station.js`, not in a second served file.
 
 1. Check: `python3 tools/sync_ducks.py check`. It says "behind" only when a listed duck changed in the kit, or a written file differs from the trimmed kit file.
 2. Resync: `python3 tools/sync_ducks.py sync`. It writes the two bundles, the header ducks and the lock.
@@ -381,7 +381,7 @@ The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves t
 - Each line has the label fields `display` (plain name), `caption` (short text) and `board` (board name, 16 characters or fewer). A public stop can have a `subtitle`.
 - `Network.readers(line_id)` returns the platforms (1 site, 2 Glance, 3 ink) that read a line. The pages show them as 1, 2A and 2B (`PLATFORM_CODE`) and light the lamps from them.
 - Four status ducks (`on-time`, `delayed`, `maintenance`, `departed`) show one at a time. The train-spotter duck stands on the map frame. Each duck file is 6000 bytes or less.
-- The Caddy allowlist has no `/ducks/*` path. `gen/gen_map.py` therefore inlines the ducks: the status ducks as plain SVG in the header of both pages, the train-spotter duck as a data URI.
+- The site has no `/ducks/*` path (`cf/build.mjs` copies only the public files). `gen/gen_map.py` therefore inlines the ducks: the status ducks as plain SVG in the header of both pages, the train-spotter duck as a data URI.
 - The page polls `board.json` every 30 s. The remark, the status duck and the information line follow the data and the clock.
 - The platform tiles, the phone card, the map countdown and the status duck use the rules of both pages (station section "One rule for both pages").
 

@@ -10,11 +10,10 @@ D="${NOW_BOARD_DIR:?set NOW_BOARD_DIR in .env}"
 ssh "$R" "mkdir -p $D/www $D/state .config/systemd/user"
 rsync -a --delete --exclude __pycache__ board.py network.json board "$R:$D/"
 rsync -a --chmod=F600 .env "$R:$D/.env"
-rsync -a --exclude '*.tmpl.html' --exclude board.json --exclude __pycache__ web/ "$R:$D/www/"
 sed "s|@DIR@|$D|g" ops/now-board.service.in | ssh "$R" "cat > .config/systemd/user/now-board.service"
 rsync -a ops/now-board.timer "$R:.config/systemd/user/"
 ssh "$R" 'systemctl --user daemon-reload && systemctl --user enable --now now-board.timer && systemctl --user start now-board.service'
 ssh "$R" "stat -c 'board.json %s bytes' $D/www/board.json"
-# Since 2026-12-19 (plan step 5) the Worker serves the pages of now.htunteza.com; oslo serves only the data files.
-# The rsync of web/ above stays until step 6 (the rollback path, and board.json lives in www/).
+# The Worker now-edge serves the pages of now.htunteza.com (plan steps 5 and 6, 2026-12-20). oslo keeps only
+# www/board.json (written by board.py); the Caddy there serves the data files to the Worker.
 (cd cf && npm run --silent deploy)

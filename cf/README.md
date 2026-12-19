@@ -1,7 +1,7 @@
 # cf: now.htunteza.com on the Cloudflare edge
 
 This folder holds the Cloudflare Worker for now.htunteza.com (plan `docs/plans/cloudflare-edge.md`, step 2).
-Today the Worker serves only the preview host `now-edge.htunteza.com`. now.htunteza.com still goes to the oslo Caddy.
+Since 2026-12-20 the Worker serves now.htunteza.com (route `now.htunteza.com/*`) and the preview host `now-edge.htunteza.com`. The oslo Caddy serves only the 5 data files, to the Worker. `ops/deploy.sh` deploys the Worker.
 
 ```
 browser ──► Worker now-edge
@@ -71,4 +71,12 @@ Source: [Routes](https://developers.cloudflare.com/workers/configuration/routing
 4. Check that `board.json` is live and has the CORS header for `Origin: https://htunteza.com`.
 5. Remove the transform rules "now: CORS allow" and "now: CORS strip" (duck_station `ops/oslo-now/expose_now.py`). The Worker sets the CORS header now.
 
-Rollback: remove the `triggers` line and run `npm run deploy`. The requests go to the Caddy again.
+Done 2026-12-20.
+
+## Rollback (after step 6)
+
+The oslo Caddy no longer has the pages, the page handlers or CORS. To go back to the Caddy:
+
+1. On oslo, restore the pages: `tar xzf ~/Sandbox/logs/now_board-www-before-edge-2026-12-20.tar.gz -C ~/Sandbox/now_board` (or put the `web/` rsync line back in `ops/deploy.sh` and deploy).
+2. In duck_station, revert commit "now.htunteza.com: the origin serves only the data files" and run `ops/oslo-now/deploy.sh` and `ops/oslo-now/expose_now.py` with the old CORS rules (backup: `~/Sandbox/cloudflare/backup/manual/headers-before-now-cors-removal-2026-12-20.json`).
+3. Remove the `triggers` line in `cloudflare.config.ts` and run `npm run deploy`.
