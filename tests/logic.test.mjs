@@ -12,23 +12,13 @@ const hdr = readFileSync(new URL("../web/header.tmpl.html", import.meta.url), "u
 const NB = new Function(hdr.split("/* due:begin */")[1].split("/* due:end */")[0] +
   "; return { TILES, cargoAt, takenAt, tileDue, shuttle, nextAt, nextLine, duck, relIn };")();
 const { nextAt } = NB;
-const { track, overdue, departedNow, cargoText, DEPART_MS } =
-  new Function(block + "; return { track, overdue, departedNow, cargoText, DEPART_MS };")();
+const { track, departedNow, cargoText, DEPART_MS } =
+  new Function(block + "; return { track, departedNow, cargoText, DEPART_MS };")();
 
 const T = s => Date.parse("2026-12-08T10:" + s + "Z");  // "00:00" -> 10:00:00
 const LAST = "2026-12-08T09:55:00Z", NEXT = "2026-12-08T10:00:00Z", NEXT2 = "2026-12-08T10:05:00Z", LAST2 = NEXT;
 
 test("window is one minute", () => assert.equal(DEPART_MS, 60000));
-
-test("a train before next_run is not overdue; at next_run it is not yet; after it is", () => {
-  assert.equal(overdue(LAST, NEXT, T("59:59") - 3600000), false);
-  assert.equal(overdue(LAST, NEXT, T("00:00")), false);
-  assert.equal(overdue(LAST, NEXT, T("00:01")), true);
-});
-
-test("a new board (last_run moved to next_run) is no longer overdue", () => {
-  assert.equal(overdue(LAST2, NEXT2, T("00:40")), false);
-});
 
 test("overdue with no new board marks next_run, shows DEPARTED for 59 s, not at 60 s", () => {
   let m = track(undefined, LAST, NEXT, T("00:00") - 3600000);
@@ -85,8 +75,6 @@ test("next expected time: the board next_run while ahead, then whole periods", (
 });
 
 test("missing times never count as departed", () => {
-  assert.equal(overdue("", "", T("00:00")), false);
-  assert.equal(overdue(undefined, undefined, T("00:00")), false);
   assert.equal(track(undefined, undefined, undefined, T("00:00")).mark, 0);
 });
 

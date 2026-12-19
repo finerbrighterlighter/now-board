@@ -25,8 +25,6 @@
     if (t < now && prev.mark < t) return { last, mark: t };
     return prev;
   }
-  // A train is overdue when next_run has passed and no new board has moved last_run beyond it.
-  const overdue = (last, next, now) => Date.parse(next || "") < now && !(Date.parse(last || "") >= Date.parse(next));
   const departedNow = (mark, now) => !!mark && now - mark >= 0 && now - mark < DEPART_MS;
   // Cargo text of a yard train. names: the wagon stop names, hub-nearest first; loaded: the names with new cargo.
   // The furthest loaded wagon names the stop where the train starts.

@@ -372,7 +372,7 @@ p,h1{margin:0}
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
   // A plain fetch, not <link rel=prefetch>: Cloudflare (Speed Brain) answers a request with "Sec-Purpose: prefetch"
   // from its cache only and gives 503 for the rest, and hall.html (no-cache) is never in its cache.
-  const HALL_ASSETS = ["hall.html", "app.css?v=f031c4cb", "app.js?v=63fbe78b"];
+  const HALL_ASSETS = ["hall.html", "app.css?v=f031c4cb", "app.js?v=60554a54"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) fetch(u, { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {});
