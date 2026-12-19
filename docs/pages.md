@@ -263,7 +263,7 @@ The Sound button (a speaker, `aria-pressed`) is off by default. The page keeps t
 | A Yard or line train stops | A soft chime (1.8 s); a pitch per line on a pentatonic scale from C4 (Yard, then the lines in the `COL` order) |
 | A shuttle leaves | Two short notes (E5, C5) |
 
-The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the tap on the Sound button, or the first tap on the page when the sound was on at the last visit. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it shows the sound waves.
+The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the tap on the Sound button, or the first tap on the page when the sound was on at the last visit. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it has a white fill and shows the sound waves.
 
 #### Destination signs
 
@@ -347,10 +347,10 @@ The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; m
 | Look | The CCTV caption "CAM 01 · CENTRAL", the tape date and time, "PLAYBACK · 60x" or "PAUSED"; scan lines, less colour, a tracking band (still with reduced motion). Camera lost never shows during a replay |
 | Offline | The tape plays on from the loaded data. LIVE then shows Camera lost as before |
 | Reduced motion | Play moves the tape 1 min (or the speed) each second, as a jump: nothing moves in the scene. The deck opens paused |
-| Hall | `hall.html?at=T`: a replay banner with LIVE under the header, the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
+| Hall | `hall.html?at=T`: a replay banner with LIVE under the header (in the page flow: it scrolls away and hides no content), the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
 | Link | `?at=` (UTC ISO time) on both pages opens the replay at that time, paused. The station writes it into its address when the visitor opens the hall from the replay |
 
-Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). An action button shows the action that it does; an option button shows "on" as pressed (`aria-pressed`). A control that cannot act is disabled, not hidden.
+Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). An action button shows the action that it does; an option button shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a white fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
 
 | Control | Icon | Label | Key | Enabled when | Does |
 |---|---|---|---|---|---|
@@ -367,6 +367,8 @@ Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). An action button s
 
 Keys: the same on both pages where they apply (the hall has no Space). They work only during a replay. Left and Right move the tape, not the scene; Up and Down still pan. Space on a focused button is the key of that button. The old keys (+, −, Escape) do not change.
 
+Grid of the deck: one grid of 5 equal columns with equal gaps. Row 1: the flap clock (2 columns) and the 3 speeds. Row 2: the 5 tape buttons, in the same columns.
+
 Place of the deck: 1000 px and wider, in the bottom band left of the departures panel; 601 to 999 px, above the departures panel; 600 px or less, full width above the weather box and the folded departures panel. The DEPARTURE HALL box stays visible in each layout.
 
 ### Weight
@@ -376,7 +378,7 @@ Place of the deck: 1000 px and wider, in the bottom band left of the departures 
 | Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 63,844 B (2026-12-19) | 70 KB (71,680 B) |
 | Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | 40,993 B (2026-12-19) | 60 KB (61,440 B) |
-| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,553 B (2026-12-20) | 8 KB (8,192 B) |
+| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,475 B (2026-12-20) | 8 KB (8,192 B) |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
 Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
