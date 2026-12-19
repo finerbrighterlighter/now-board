@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Page weight check: tools/weight.py web/
 
-The page has two views. Each view total is the gzip size of the files that view downloads:
-  station  index.html, station.js, ducks.json, duck.svg   (the front page, on the first visit)
+The page has two views and one late bundle. Each total is the gzip size of the files it downloads:
+  station  index.html, station.js, duck.svg              (the front page, on the first visit; station.js holds the core ducks)
+  ducks    ducks.json                                    (the other station ducks, fetched after the first draw)
   hall     hall.html, app.js, app.css, map-wide.svg       (the departure hall, fetched when the browser is idle)
 The font total is the plain size of every woff2 file (both views share the two fonts). Templates do not count.
 Exit code 1 when a total is over its budget, or a view file is missing. Stdlib only.
@@ -12,7 +13,8 @@ import pathlib
 import sys
 
 VIEWS = {
-    "station": (["index.html", "station.js", "ducks.json", "duck.svg"], 76800),
+    "station": (["index.html", "station.js", "duck.svg"], 76800),
+    "ducks": (["ducks.json"], 12800),
     "hall": (["hall.html", "app.js", "app.css", "map-wide.svg"], 61440),
 }
 FONT_BUDGET = 35000

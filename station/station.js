@@ -848,7 +848,7 @@ for (const pk of ['C', 'Y']) for (let k = 0; k < POOLS[pk].n; k++) { const [i, j
 for (const c of Object.values(CREW)) for (const k of [0, 1]) { const d = new Duck('free', ...c.at(k), 'K'); d.crew = c; d.spot = c.at(k); d.via = c.via(k); }
 
 // ================= first load: the scene shows when its data is in =================
-// The canvas stays hidden (the page shows its plain ground colour) until board.json, now.json and the duck bundle are in,
+// The canvas stays hidden (the page shows its plain ground colour) until board.json, now.json and the core ducks are in (decoded),
 // or for 2.5 s at most. Before, the first frames showed a dark sky with empty tiles, then jumped to the real scene.
 const GATE = { board: false, wx: false, ducks: false };
 let shown = false;
@@ -971,6 +971,7 @@ function tick(now) {
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
   for (const d of ducks) if (!d.path.length && !d.task && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } // idle ducks look around
   render(now);
+  if (!duckMore && STATS.frames) moreDucks(); // after the first draw
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
@@ -1894,19 +1895,25 @@ const glow = document.createElement('canvas'); glow.width = glow.height = 64;
 const glowAt = (i, j, z, r, a) => { const [x, y] = P(i, j, z); g.globalAlpha = a; g.drawImage(glow, x - r * U, y - r * U * 0.6, 2 * r * U, 1.2 * r * U); };
 // duck images, rasterised once per zoom with a mirrored copy; at night they get half the scene tint
 const duckImg = {};
-// The ducks come in one bundle (name -> SVG text); each one becomes a blob URL once. The status ducks (on-time,
-// maintenance, delayed) are not in the bundle: the page header has them inline (the tight box), so they come once;
-// here they get the full kit box back (256 at k = 2), the same box as a bundle duck.
-let duckSrc = null; const duckWait = [];
+// The ducks come in three parts (name -> SVG text); each one becomes a blob URL once. The core ducks (porters and tile
+// cargo) are inline here (gen/gen_map.py fills __DUCKS_CORE__ from web/ducks-core.json), so the first draw needs no
+// fetch. The status ducks (on-time, maintenance, delayed) come from the page header, where they are inline (the tight
+// box): here they get the full kit box back (256 at k = 2), the same box as a bundle duck. The rest (staff, signals,
+// visitors, weather) is web/ducks.json, fetched after the first draw (moreDucks); a duck from it is not drawn until
+// it is in (a visitor shows the mini duck).
+const duckSrc = {}, duckWait = []; let duckMore = 0; // 0 not asked, 1 on the way, 2 in
 const duckBlob = svg => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-fetch('ducks.json?v=__DUCKS_V__').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(m => {
-  duckSrc = {}; for (const [n, svg] of Object.entries(m)) duckSrc[n] = duckBlob(svg);
-  for (const el of document.querySelectorAll('#duck-status svg')) duckSrc[el.dataset.duck] = duckBlob('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">' + el.innerHTML + '</svg>');
-  duckWait.splice(0).forEach(f => f());
-  Promise.all(Object.values(duckImg).map(im => (im.decode ? im.decode().catch(() => {}) : 0))).then(() => reveal('ducks'));
-}).catch(() => reveal('ducks')); // no ducks: the scene runs without them
-function duckSet(im, name) { const go = () => { const u = duckSrc[name] || duckSrc.porter; if (u) im.src = u; }; if (duckSrc) go(); else duckWait.push(go); } // a missing duck: the plain porter
+const duckAdd = m => { for (const [n, svg] of Object.entries(m)) duckSrc[n] = duckBlob(svg); };
+duckAdd(__DUCKS_CORE__);
+for (const el of document.querySelectorAll('#duck-status svg')) duckSrc[el.dataset.duck] = duckBlob('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">' + el.innerHTML + '</svg>');
+function moreDucks() {
+  duckMore = 1;
+  fetch('ducks.json?v=__DUCKS_V__', { priority: 'low' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(m => { duckAdd(m); duckMore = 2; duckWait.splice(0).forEach(f => f()); }).catch(() => {}); // no bundle: those ducks stay away
+}
+function duckSet(im, name) { const go = () => { const u = duckSrc[name] || duckSrc.porter; if (u) im.src = u; }; if (duckSrc[name] || duckMore === 2) go(); else duckWait.push(go); } // a missing duck: the plain porter
 for (const [k, name] of Object.entries(DUCK)) { const im = new Image(); im.onload = () => { duckRaster = null; dirty = true; }; duckSet(im, name); duckImg[k] = im; }
+Promise.all(Object.values(duckImg).map(im => (im.decode ? im.decode().catch(() => {}) : 0))).then(() => reveal('ducks'));
 function rasterDucks() {
   const px = Math.max(8, Math.round(1.9 * U * Z * DPR)); duckRaster = {};
   for (const [k, im] of Object.entries(duckImg)) {

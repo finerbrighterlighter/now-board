@@ -3,7 +3,8 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STATION_BUDGET = 76800  # gzip: index.html, station.js, ducks.json, duck.svg (the first visit)
+STATION_BUDGET = 76800  # gzip: index.html, station.js (with the core ducks), duck.svg (the first visit)
+DUCKS_BUDGET = 12800    # gzip: ducks.json (the other station ducks, fetched after the first draw; 12,449 B on 2026-12-19)
 HALL_BUDGET = 61440     # gzip: hall.html, app.js, app.css, map-wide.svg (fetched when idle)
 FONT_BUDGET = 35000     # woff2 total, shared
 
@@ -16,5 +17,6 @@ def test_page_weight():
     from tools.weight import measure
     views, fonts = measure(ROOT / "web")
     assert 0 < views["station"] <= STATION_BUDGET
+    assert 0 < views["ducks"] <= DUCKS_BUDGET
     assert 0 < views["hall"] <= HALL_BUDGET
     assert 0 < fonts <= FONT_BUDGET

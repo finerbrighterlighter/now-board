@@ -94,7 +94,7 @@ gen/gen_map.py        writes web/map-wide.svg, web/strip.html, web/hall.html, we
 station/              station.js (the source; web/station.js is its minified build), ducks.json (the ducks it uses)
 stamps/               duck-mascot.json: the stamp/1 lock of the duck kit
 web/                  station.tmpl.html -> index.html, hall.tmpl.html -> hall.html, station.js, ducks.json,
-                      app.js, app.css, duck.svg, ducks/ (status ducks), fonts/
+                      ducks-core.json (built into station.js), app.js, app.css, duck.svg, ducks/ (status ducks), fonts/
 ops/                  deploy.sh, now-board.service.in, now-board.timer
 tools/                weight.py (page budgets), subset_fonts.sh, make_duck.py, sync_ducks.py, stamp.py, STAMP.md
 tests/                pytest tests and node tests (logic.test.mjs)

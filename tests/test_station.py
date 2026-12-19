@@ -26,7 +26,8 @@ def test_committed_station_page_is_current():
 def test_station_js_is_built_from_the_current_source_and_bundle():
     js = (WEB / "station.js").read_text(encoding="utf-8")
     assert js.startswith(station_banner(ROOT / "station" / "station.js", WEB / "ducks.json"))
-    assert f"ducks.json?v={_h(WEB / 'ducks.json')}" in js and "__DUCKS_V__" not in js
+    assert f"ducks.json?v={_h(WEB / 'ducks.json')}" in js and "__DUCKS_V__" not in js and "__DUCKS_CORE__" not in js
+    assert (WEB / "ducks-core.json").read_text(encoding="utf-8").strip() in js  # the core ducks: no fetch before the first draw
     assert "ducks/" not in js.replace("ducks.json", "")  # every duck comes from the bundle
     assert "//" not in js.splitlines()[1][:2]  # minified: no comment lines
 
@@ -102,13 +103,18 @@ def test_one_header_on_both_pages():
 def test_duck_bundle_matches_the_manifest_and_the_lock():
     conf = json.loads((ROOT / "station" / "ducks.json").read_text())
     bundle = json.loads((WEB / "ducks.json").read_text())
+    core = json.loads((WEB / "ducks-core.json").read_text())
+    assert list(core) == conf["core"] and not set(core) & set(bundle)
+    assert set(conf["core"]) == {"porter", "porter-new-data", "porter-sealed-new", "cargo-new", "cargo-new-sealed",
+                                 "cargo-old", "cargo-old-sealed"}  # what the scene needs at the first draw (DUCK in station.js)
+    src_js = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"'([\w-]+)'", re.search(r"^const DUCK = \{(.*)\};$", src_js, re.M).group(1))) == set(conf["core"])
     lock = json.loads((ROOT / "stamps" / "duck-mascot.json").read_text())
     assert sorted(bundle) == sorted(conf["used"])
-    assert {"cargo-new", "cargo-new-sealed", "cargo-old", "cargo-old-sealed"} <= set(bundle)  # the tile cargo
     assert lock["format"] == "stamp/1" and lock["source"] == "duck-mascot"
-    assert all(n in lock["items"] for n in conf["used"] + conf["header"])
+    assert all(n in lock["items"] for n in conf["core"] + conf["used"] + conf["header"])
     k = conf["k"]
-    for name, svg in bundle.items():  # trimmed: no shadow, the kit's full square box at 1/k size
+    for name, svg in {**core, **bundle}.items():  # trimmed: no shadow, the kit's full square box at 1/k size
         assert svg.startswith(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {512 // k} {512 // k}">'), name
         assert "shadow" not in svg and "<polygon" not in svg and "z" not in svg.split(">", 1)[1], name  # m pairs, no z
     # the status ducks come once: inline in the header (the tight box), and station.js draws the scene copy from there

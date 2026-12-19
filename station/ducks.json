@@ -2,14 +2,16 @@
   "source": "duck-mascot",
   "stamp": "~/Sandbox/duck_mascot/out/stamp.json",
   "svg_dir": "~/Sandbox/duck_mascot/out/svg",
-  "used": [
+  "core": [
     "porter",
     "porter-new-data",
-    "cargo-new",
     "porter-sealed-new",
+    "cargo-new",
     "cargo-new-sealed",
     "cargo-old",
-    "cargo-old-sealed",
+    "cargo-old-sealed"
+  ],
+  "used": [
     "suitcase",
     "headphones",
     "laptop",
@@ -41,5 +43,5 @@
     "delayed"
   ],
   "k": 2,
-  "_doc": "Station ducks: tools/sync_ducks.py copies these kit variants and trims them (tools/make_duck.py, k=2, no shadow). used: the bundle web/ducks.json (the full 256 box). header: web/ducks/<name>.svg (the tight box); gen/gen_map.py puts them inline in the page header, and station.js draws the header ducks from there (the full box again), so they come once."
+  "_doc": "Station ducks: tools/sync_ducks.py copies these kit variants and trims them (tools/make_duck.py, k=2, no shadow). core: web/ducks-core.json (the full 256 box); gen/gen_map.py puts it inside web/station.js, so the first draw needs no fetch. used: the bundle web/ducks.json (the full box); station.js fetches it after the first draw. header: web/ducks/<name>.svg (the tight box); gen/gen_map.py puts them inline in the page header, and station.js draws the header ducks from there (the full box again), so they come once."
 }

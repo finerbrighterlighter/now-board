@@ -628,18 +628,22 @@ NODE_BIN = pathlib.Path.home() / ".config/nvm/versions/node/v25.9.0/bin"
 
 
 def station_banner(src: pathlib.Path, ducks: pathlib.Path) -> str:
-    """First line of web/station.js: the hashes of its source and of the duck bundle, so a test can see a stale build."""
-    return f"/* now_board station.js: minified from station/station.js sha {_v(src)}; ducks.json {_v(ducks)} */\n"
+    """First line of web/station.js: the hashes of its source and of the duck bundles, so a test can see a stale build."""
+    core = ducks.with_name("ducks-core.json")
+    return f"/* now_board station.js: minified from station/station.js sha {_v(src)}; ducks.json {_v(ducks)}; ducks-core.json {_v(core)} */\n"
 
 
 def build_station(src: pathlib.Path, ducks: pathlib.Path) -> str:
-    """Minify the station script with esbuild (a build tool on fib only; the page has no build step at run time)."""
+    """Minify the station script with esbuild (a build tool on fib only; the page has no build step at run time).
+    The core duck bundle (web/ducks-core.json, porters and tile cargo) goes in as a literal: the first draw needs no fetch."""
     import os
     import subprocess
     env = dict(os.environ, PATH=f"{NODE_BIN}{os.pathsep}{os.environ.get('PATH', '')}")
     out = subprocess.run([*ESBUILD, str(src), "--minify", "--target=es2020", "--legal-comments=none", "--log-level=warning"],
                          check=True, capture_output=True, text=True, env=env).stdout
-    return station_banner(src, ducks) + out.replace("__DUCKS_V__", _v(ducks))
+    core = ducks.with_name("ducks-core.json").read_text(encoding="utf-8").strip()
+    assert out.count("__DUCKS_CORE__") == 1
+    return station_banner(src, ducks) + out.replace("__DUCKS_V__", _v(ducks)).replace("__DUCKS_CORE__", core)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -236,7 +236,7 @@ The motion is a cross-document view transition (`@view-transition`, in `header.t
 
 The hall was a frame on the station page before 2026-12-18. iOS Safari cannot use the scroll of a fixed frame as the page scroll, so the end of the hall stayed under the tab bar.
 
-On the first load the page shows the field colour until `board.json`, `now.json` and the duck bundle are in (2.5 s at most). Then the scene fades in.
+On the first load the page shows the field colour until `board.json`, `now.json` and the core ducks are in (2.5 s at most). Then the scene fades in. After the first draw, `station.js` fetches the other ducks (`ducks.json`). A duck from that bundle does not show until it is in; a visitor shows the mini duck until then.
 A hidden tab draws nothing, but the tab title must stay true. So a hidden tab polls `board.json` once a minute (not `now.json`), and "Board N min old" stays true.
 The scene stands still in a hidden tab (the browser gives it no frames). It goes on when the tab shows again.
 
@@ -258,11 +258,12 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | 76,731 B (2026-12-19: 69 B left) | 75 KB (76,800 B) |
+| Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 63,732 B (2026-12-19) | 75 KB (76,800 B) |
+| Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
-Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the 33 kit ducks into one bundle, from 26 KB to 16 KB gzip. Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
+Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
 
 ### Ducks and the stamp
 
@@ -270,16 +271,20 @@ The station ducks come from the duck mascot kit (`~/Sandbox/duck_mascot/out/svg/
 
 | File | Purpose |
 |---|---|
-| `station/ducks.json` | The kit variants the station uses, the trim size `k`, and where the kit stamp and SVGs are |
-| `web/ducks.json` | The bundle: name to trimmed SVG text |
+| `station/ducks.json` | The kit variants the station uses in three lists (`core`, `used`, `header`), the trim size `k`, and where the kit stamp and SVGs are |
+| `web/ducks-core.json` | The core bundle: the porters and the tile cargo (7 ducks). Not served: `gen/gen_map.py` puts it inside `web/station.js`, so the first draw needs no fetch |
+| `web/ducks.json` | The other bundle: staff, signals, visitors and weather ducks (23). `station.js` fetches it after the first draw |
+| `web/ducks/<name>.svg` | The header ducks (`on-time`, `departed`, `maintenance`, `delayed`), with the tight box. The page header has them inline |
 | `stamps/duck-mascot.json` | The lock: the kit stamp at the last sync, plus `synced: {from, at}` |
 | `tools/stamp.py`, `tools/STAMP.md` | The stamp/1 tool. Keep the copies identical to the other repos |
-| `tools/sync_ducks.py` | `check` and `sync` for the used ducks only |
+| `tools/sync_ducks.py` | `check` and `sync` for the listed ducks only |
 
-1. Check: `python3 tools/sync_ducks.py check`. It says "behind" only when a used duck changed in the kit, or the bundle differs from the trimmed kit file.
-2. Resync: `python3 tools/sync_ducks.py sync`. It writes the bundle and the lock.
-3. Run `python3 gen/gen_map.py`. `web/station.js` holds the hash of the bundle, so the browser fetches the new ducks.
-4. To use another kit variant, add its name to `station/ducks.json`, then run steps 2 and 3.
+Each duck comes once. The scene draws `on-time`, `maintenance` and `delayed` from the inline header SVG: `station.js` gives it the full kit box again (`0 0 256 256`), so the scene render is the same as the render of a bundle duck. The Caddy allowlist serves `/ducks.json` only, so the core ducks go inside `station.js`, not in a second served file.
+
+1. Check: `python3 tools/sync_ducks.py check`. It says "behind" only when a listed duck changed in the kit, or a written file differs from the trimmed kit file.
+2. Resync: `python3 tools/sync_ducks.py sync`. It writes the two bundles, the header ducks and the lock.
+3. Run `python3 gen/gen_map.py`. `web/station.js` holds the core bundle and the hash of `web/ducks.json`, so the browser fetches the new ducks.
+4. To use another kit variant, add its name to `station/ducks.json` (`used`, or `core` only when the first draw needs it), then run steps 2 and 3.
 
 ## The departure hall (hall.html)
 
