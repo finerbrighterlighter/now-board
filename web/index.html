@@ -177,7 +177,7 @@ p,h1{margin:0}
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=b5e2944b" defer></script>
+<script src="station.js?v=cd788b2b" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -268,7 +268,7 @@ p,h1{margin:0}
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
   // A plain fetch, not <link rel=prefetch>: Cloudflare (Speed Brain) answers a request with "Sec-Purpose: prefetch"
   // from its cache only and gives 503 for the rest, and hall.html (no-cache) is never in its cache.
-  const HALL_ASSETS = ["hall.html", "app.css?v=1ef8dfdc", "app.js?v=8f1608ee"];
+  const HALL_ASSETS = ["hall.html", "app.css?v=5337fbd3", "app.js?v=8f1608ee"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) fetch(u, { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {});

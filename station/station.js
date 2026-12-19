@@ -485,13 +485,13 @@ function joinQueue(d, pk, pathFn) {
   d.go(pathFn(P_.spot(k)), () => { d.task = null; d.home = true; reflow(pk); dispatch(pk); });
 }
 function remaining(pk) {
-  if (pk === 'C') { const t = CEN.berth; return t && (t.state === 'in' || t.state === 'unload') ? t.parcels.length : 0; }
+  if (pk === 'C') { const t = CEN.berth; return t && (t.state === 'in' || t.state === 'dwell') ? t.parcels.length : 0; }
   const t = YRD.cur; return t && t.state !== 'out' ? t.wagons.reduce((s, w) => s + w.parcels.length, 0) : 0;
 }
 // Yard porters walk along the platform edge to the wagon they unload: out on lane j = Y_OUT, stand at j = Y_STAND,
 // back to door dY on lane j = Y_BACK (the safety line), then up the Yard aisle.
 const Y_OUT = 0.55, Y_STAND = 0.3, Y_BACK = 0.15;
-const wagonI = k => Y_BERTH + GOODS_LOCO + (k + 0.5) * WAGON; // the middle of wagon k at the stop
+const wagonI = k => BERTH + GOODS_LOCO + (k + 0.5) * WAGON; // the middle of wagon k at the stop
 function dispatch(pk) {
   const P_ = POOLS[pk];
   const mine = ducks.filter(d => d.pool === pk && (d.task === 'toDoor' || d.task === 'atDoor'));
@@ -512,12 +512,12 @@ function dispatch(pk) {
 }
 function doorSource(pk, d) { // what a porter at the train can take now
   if (pk === 'C') {
-    const t = CEN.berth; if (!t || !(t.state === 'in' || t.state === 'unload') || !t.parcels.length) return null;
-    return { can: t.state === 'unload', take: () => { const p = t.parcels.shift(); renderTag(t); return p; } };
+    const t = CEN.berth; if (!t || !(t.state === 'in' || t.state === 'dwell') || !t.parcels.length) return null;
+    return { can: t.state === 'dwell', take: () => { const p = t.parcels.shift(); renderTag(t); return p; } };
   }
   const t = YRD.cur; if (!t || t.state === 'out') return null;
   const w = t.wagons[d.wk]; if (!w || !w.parcels.length) return null;
-  return { can: t.state === 'unload', take: () => { const p = w.parcels.pop(); renderTag(t); return p; } };
+  return { can: t.state === 'dwell', take: () => { const p = w.parcels.pop(); renderTag(t); return p; } };
 }
 function doorTick(pk, dt) {
   for (const d of ducks) {
@@ -546,6 +546,22 @@ function deliver(d, sl) {
 }
 
 // ================= trains =================
+// One runner moves every train (runTrain). Each train has the config of its family (LINE_CFG, GOODS_CFG, SHUTTLE_CFG[pid]):
+// the track, the stop, the speeds, the dwell and the rules. Only the hooks hold family code.
+// Positions are u0, the hall end of the train along its axis. A train comes in from `start`, stops with u0 at `stop`, and
+// is gone when u0 passes `end` on the way out.
+// States: wait (out of view: out on the line, or in the tunnel) -> in -> dwell (at the stop) -> out.
+// Central adds its traverser states in its `step` hook: ready, toDeck, onDeck, back, stabled, fetch.
+// Config:  kind, band (1 behind the floor, 3 in front of it), axis, c (the track across the axis), z,
+//          start, stop, end, vin/ain and vout/aout (top speed u/s, acceleration u/s²), dwell (s at the stop after the work),
+//          lo, hi (the part of the track drawn: cut at the hall face or the plaza; hi defaults to end), fade (the meadow fade),
+//          seen (visible while u0 is below it; defaults to end), front (the tag over the far end), puff (from u0; else over
+//          the leading cab), fwd (the states that move toward `end`; default 'out').
+// Hooks (each optional): go(t) wait -> in; blocked(t) stays in 'in'; arrive(t) at the stop; busy(t) work left at the stop,
+//          the dwell counts only when there is none; free(t) may leave now; leave(t) after the dwell; gone(t) past the end;
+//          step(t, dt) the other states.
+// Carry and clear (planned): a shuttle's arrive hook gives each porter load to the door and counts it in t.pending; the
+// shuttle busy hook (t.pending > 0) keeps it at the platform until the loads are in, then it waits its dwell and leaves.
 const hud = document.getElementById('hud');
 const trains = []; // every vehicle set on screen: Central (band 1), goods (band 1), shuttles (band 3)
 function approachV(t, key, target, vmax, acc, dt) { // move t[key] toward target with acceleration and braking
@@ -553,6 +569,19 @@ function approachV(t, key, target, vmax, acc, dt) { // move t[key] toward target
   t.v = Math.min(vmax, (t.v || 0) + acc * dt, Math.sqrt(2 * acc * Math.abs(d)) + 0.1);
   const st = t.v * dt; if (Math.abs(d) <= st) { t[key] = target; t.v = 0; return true; }
   t[key] += s * st; return false;
+}
+function makeTrain(f, o, veh, meta) { // vehicles from the hall end; u0 at the config's start
+  const t = { kind: f.kind, axis: f.axis, c: f.c, z: f.z, cfg: f, state: 'wait', v: 0, at: NOW, ...o, veh, meta };
+  let u = 0; for (const v of veh) { v.o = u; u += v.len; } t.len = u; t.u0 = f.start;
+  return t;
+}
+function runTrain(t, dt) {
+  const f = t.cfg, s = t.state;
+  if (s === 'wait') { if (f.go && f.go(t)) { t.state = 'in'; t.v = 0; } }
+  else if (s === 'in') { if (!(f.blocked && f.blocked(t)) && approachV(t, 'u0', f.stop, f.vin, f.ain, dt)) { t.state = 'dwell'; t.stopT = 0; f.arrive(t); } }
+  else if (s === 'dwell') { if (!(f.busy && f.busy(t)) && (t.stopT += dt) > f.dwell && (!f.free || f.free(t))) { t.state = 'out'; t.v = 0; if (f.leave) f.leave(t); } }
+  else if (s === 'out') { t.v = Math.min(f.vout, t.v + f.aout * dt); t.u0 += t.v * dt; if (t.u0 > f.end) { dropTrain(t); if (f.gone) f.gone(t); } }
+  else if (f.step) f.step(t, dt);
 }
 function addTrain(t) {
   t.cap = t.state === 'stabled' ? WX.snow : WX.snow * 0.5; // arriving trains bring half the snow
@@ -565,18 +594,26 @@ function renderTag(t) {
   if (t.tag._h !== h) { t.tag.innerHTML = safe(h); t.tag._h = h; t.tag._w = null; t.tag.classList.toggle('mini', !label); } // _w: measure again
 }
 function trainHint(t) { const m = t.meta; return `<b>${m.title}</b><br>${m.sub(t)}<br>` + m.rows(t).map(r => (r.done ? '✓ ' : '▸ ') + r.text).join('<br>'); }
-// a train's vehicles from its rear (u0) forward; along = the axis coordinate, across = the fixed one
-function layout(t) { let o = 0; for (const v of t.veh) { v.o = o; o += v.len; } t.len = o; }
+const BERTH = HB + 0.3; // where a line or Yard train stops: the loco nose 0.3 clear of the hall face (owner, 2026-12-19)
 
 // ---- Central: one berth, the traverser and 4 stabling sidings (design 3.3, spec 7.2) ----
 const CEN = { queue: [], berth: null };
 const SID = SIDING_I.map(i => ({ i, train: null, res: null }));
 const DECK = { i: CM, v: 0, jobs: [], job: null, moving: false };
-// Trains come in from the line (the C_FADE edge, high j) toward the hall: loco first, the van behind it. Positions are u0,
-// the hall end of the train. At the berth the loco nose stands 0.3 clear of the hall face (owner, 2026-12-19: no part of the
-// train inside the hall), and the porters walk up to the van door (PICK_C).
+// Trains come in from the line (the C_FADE edge, high j) toward the hall: loco first, the van behind it. No part of the train
+// enters the hall; the porters walk up to the van door (PICK_C).
 // The sidings lie between the hall and the traverser pit, so a train reaches them over the deck and leaves over it again.
-const HOLD_U0 = C_FADE[1] + 0.2, BERTH_U0 = HB + 0.3, DECK_U0 = PIT.j0 + 0.1, SIDING_U0 = 2.2;
+const DECK_U0 = PIT.j0 + 0.1, SIDING_U0 = 2.2;
+const LINE_CFG = { kind: 'C', band: 1, axis: 'j', c: CM, z: RAIL_Z, start: C_FADE[1] + 0.2, stop: BERTH, end: C_FADE[1], vin: 5, ain: 2.5, vout: 6, aout: 2, dwell: 1.5,
+  lo: HB, fade: C_FADE, puff: 0.8, fwd: ['toDeck', 'fetch', 'out'],
+  blocked: t => DECK.job && DECK.job.t === t && !DECK.job.step, // the traverser lines up first
+  arrive: () => dispatch('C'), busy: t => t.parcels.length,
+  leave: t => { t.state = 'ready'; DECK.jobs.push({ type: 'stable', t, step: 0 }); }, // not out: the deck takes it to a siding
+  step(t, dt) {
+    if (t.state === 'toDeck' || t.state === 'fetch') { if (approachV(t, 'u0', DECK_U0, 2.2, 1.5, dt)) { t.state = 'onDeck'; if (CEN.berth === t) CEN.berth = null; } } // backs onto the deck
+    else if (t.state === 'onDeck') t.c = DECK.i;
+    else if (t.state === 'back' && approachV(t, 'u0', SIDING_U0, 2.2, 1.5, dt)) t.state = 'stabled'; // loco first onto the siding
+  } };
 function lineInterval(line) {
   const l = BOARD && (BOARD.lines || []).find(x => x.id === line);
   if (l && l.every_s) return l.every_s * 1000;
@@ -585,21 +622,18 @@ function lineInterval(line) {
 }
 function centralTrain(line, entry) {
   const key = Object.keys(SLOTS).find(k => SLOTS[k].pid === 'p1' && SLOTS[k].line === line);
-  const t = { kind: 'C', axis: 'j', c: CM, z: RAIL_Z, line, entry, at: entry ? Date.parse(entry.at) : NOW, slotKey: key, state: 'hold', v: 0,
-    veh: [{ len: 2.6, vd: centralLoco(line) }, { len: 1.4, vd: centralVan(line), van: true }], parcels: [] }; // from the hall end: loco, van
-  layout(t); t.u0 = HOLD_U0;
-  t.meta = { code: line, colour: COL[line], title: NAME[line],
-    short: tt => (tt.state === 'stabled' ? '' : NAME[line]),
-    sub: tt => `from ${tt.entry ? tt.entry.origin : ORIGIN[line]}${tt.entry && tt.entry.stops > 1 ? ` · ${tt.entry.stops} stops` : ''} · arrived ${ago(tt.at)}`
-      + (tt.state === 'stabled' ? `<br>Stands on siding ${SID.indexOf(tt.siding) + 1} for ${mins(Math.max(0, tt.leaveAt - NOW))} more` : tt.state === 'hold' ? '<br>Waits on the line for the berth' : tt.state === 'out' ? '<br>Goes back to the line, empty' : ''),
-    rows: tt => [{ text: `${SLOTS[key].carry} → htunteza.com`, done: tt.picked }] };
-  return t;
+  return makeTrain(LINE_CFG, { line, entry, at: entry ? Date.parse(entry.at) : NOW, slotKey: key, parcels: [] },
+    [{ len: 2.6, vd: centralLoco(line) }, { len: 1.4, vd: centralVan(line), van: true }], { code: line, colour: COL[line], title: NAME[line], // from the hall end: loco, van
+      short: tt => (tt.state === 'stabled' ? '' : NAME[line]),
+      sub: tt => `from ${tt.entry ? tt.entry.origin : ORIGIN[line]}${tt.entry && tt.entry.stops > 1 ? ` · ${tt.entry.stops} stops` : ''} · arrived ${ago(tt.at)}`
+        + (tt.state === 'stabled' ? `<br>Stands on siding ${SID.indexOf(tt.siding) + 1} for ${mins(Math.max(0, tt.leaveAt - NOW))} more` : tt.state === 'wait' ? '<br>Waits on the line for the berth' : tt.state === 'out' ? '<br>Goes back to the line, empty' : ''),
+      rows: tt => [{ text: `${SLOTS[key].carry} → htunteza.com`, done: !tt.parcels.length }] });
 }
 function lineArrival(line, entry, parkedOn) {
   if (!Object.values(SLOTS).some(sl => sl.pid === 'p1' && sl.line === line)) return;
   if (parkedOn != null) { // page load: the latest trains stand on the sidings already
     const t = centralTrain(line, entry), s = SID[parkedOn];
-    Object.assign(t, { state: 'stabled', c: s.i, siding: s, picked: true }); t.u0 = SIDING_U0; s.train = t;
+    Object.assign(t, { state: 'stabled', c: s.i, siding: s }); t.u0 = SIDING_U0; s.train = t;
     t.leaveAt = Math.max(NOW, t.at + (0.25 + 0.5 * Math.random()) * lineInterval(line));
     addTrain(t); return;
   }
@@ -617,24 +651,12 @@ function centralTick(dt) {
     DECK.job = { type: 'pass', t, step: 0 }; // the deck carries the main line: it stays at CM until the train is past the pit
     for (const o of trains) if (o.kind === 'C' && o !== t && o.line === t.line && !o.leaving) o.leaveAt = NOW; // a newer train sends the older away
   }
-  CEN.queue.forEach(t => { t.state = 'hold'; });
-  for (const t of trains) {
-    if (t.kind !== 'C') continue;
-    if (t.state === 'hold') t.u0 = HOLD_U0; // out on the line, beyond the fade
-    else if (t.state === 'in') { if (DECK.job && DECK.job.t === t && DECK.job.step === 0) continue; // the traverser lines up first
-      if (approachV(t, 'u0', BERTH_U0, 5, 2.5, dt)) { t.state = 'unload'; t.stopT = 0; dispatch('C'); } }
-    else if (t.state === 'unload') {
-      if (!t.parcels.length) { t.picked = true; t.stopT += dt; if (t.stopT > 1.5) { t.state = 'ready'; DECK.jobs.push({ type: 'stable', t, step: 0 }); } }
-    } else if (t.state === 'toDeck') { if (approachV(t, 'u0', DECK_U0, 2.2, 1.5, dt)) { t.state = 'onDeck'; if (CEN.berth === t) CEN.berth = null; } } // backs onto the deck
-    else if (t.state === 'onDeck') t.c = DECK.i;
-    else if (t.state === 'back') { if (approachV(t, 'u0', SIDING_U0, 2.2, 1.5, dt)) t.state = 'stabled'; } // loco first onto the siding
-    else if (t.state === 'fetch') { if (approachV(t, 'u0', DECK_U0, 2.2, 1.5, dt)) t.state = 'onDeck'; } // backs onto the deck
-    else if (t.state === 'out') { t.v = Math.min(6, t.v + 2 * dt); t.u0 += t.v * dt; if (t.u0 > C_FADE[1]) dropTrain(t); } // empty, van first, back to the line
-  }
+  for (const t of trains) if (t.kind === 'C') runTrain(t, dt); // the live list: a train that drops out ends the pass for the one behind it this frame
   // stays that ran out
   for (const s of SID) if (s.train && !s.train.leaving && s.train.state === 'stabled' && s.train.leaveAt <= NOW) { s.train.leaving = true; DECK.jobs.push({ type: 'send', t: s.train, s, step: 0 }); }
   deckTick(dt);
 }
+function trainTick(dt) { centralTick(dt); for (const t of trains.slice()) if (t.kind !== 'C') runTrain(t, dt); capTick(dt); }
 function deckTo(i, dt) { const done = approachV(DECK, 'i', i, 1.6, 1.2, dt); DECK.moving = !done; return done; }
 function pickDeckJob() {
   const st = DECK.jobs.find(j => j.type === 'stable'), sends = DECK.jobs.filter(j => j.type === 'send');
@@ -671,12 +693,17 @@ function deckTick(dt) {
   }
 }
 
-// ---- Yard: the goods train comes in from the line (Y_FADE, high i) toward the hall, loco first, and stops once with the
-// loco nose 0.3 clear of the hall face. The porters walk along the platform edge to each wagon. When it is empty, it backs
-// out to the line the way it came (white lamp on the last wagon). It never enters the hall (owner, 2026-12-19). A new
-// goods train waits out on the line until the empty one is gone: there is one Yard track. ----
+// ---- Yard: the goods train comes in from the line (Y_FADE, high i) toward the hall, loco first, and stops once at BERTH.
+// The porters walk along the platform edge to each wagon. When it is empty, it backs out to the line the way it came
+// (white lamp on the last wagon). A new goods train waits out on the line until the empty one is gone: there is one
+// Yard track. ----
 const YRD = { cur: null, waiting: null };
-const GOODS_LOCO = 2.2, WAGON = 1.1, Y_BERTH = HB + 0.3, MAX_WAGONS = 9; // 9 wagons reach to i = 12.1, inside the floor
+const GOODS_LOCO = 2.2, WAGON = 1.1, MAX_WAGONS = 9; // 9 wagons reach to i = 12.1, inside the floor
+const GOODS_CFG = { kind: 'Y', band: 1, axis: 'i', c: YM, z: RAIL_Z, start: Y_FADE[1] + 0.1, stop: BERTH, end: Y_FADE[1], vin: 4, ain: 2, vout: 4, aout: 1.5, dwell: 1.5,
+  lo: HB, fade: Y_FADE, puff: 0.55,
+  arrive: () => dispatch('Y'), busy: t => t.wagons.some(w => w.parcels.length),
+  leave: t => { t.veh[t.veh.length - 1].vd = goodsWagon('lead'); renderTag(t); }, // empty: backs out, last wagon first
+  gone: () => { YRD.cur = null; if (YRD.waiting) { const w = YRD.waiting; YRD.waiting = null; startGoods(w); } } };
 function yardArrival(drops) {
   if (YRD.cur) { // at most one train waits out on the line; newer drops ride on it
     if (!YRD.waiting) YRD.waiting = [];
@@ -687,27 +714,14 @@ function yardArrival(drops) {
 }
 function startGoods(drops) {
   if (drops.length > MAX_WAGONS) { YRD.waiting = [...(YRD.waiting || []), ...drops.slice(MAX_WAGONS)]; drops = drops.slice(0, MAX_WAGONS); } // the rest takes the next train
-  const at = Math.max(...drops.map(d => d.at || NOW));
+  const at = Math.max(...drops.map(d => d.at || NOW)), n = drops.length, nd = `${n} drop${n > 1 ? 's' : ''}`;
   const wagons = drops.map(d => ({ drop: d, parcels: d.slots.map(s => ({ slotKey: s, at: d.at || at, sealed: SLOTS[s].sealed })) }));
   // vehicles from the hall end: the loco (it leads), then wagon 1 ... wagon n; wagon 1 reaches the door first
-  const veh = [{ len: GOODS_LOCO, vd: shunter() }, ...wagons.map((w, k) => ({ len: WAGON, vd: goodsWagon(k === wagons.length - 1 ? 'tail' : ''), wagon: w }))];
-  const t = { kind: 'Y', axis: 'i', c: YM, z: RAIL_Z, veh, wagons, state: 'in', v: 0, at, drops };
-  layout(t); t.u0 = Y_FADE[1] + 0.1; // out on the line, beyond the fade
-  t.meta = { code: 'Y', colour: YELLOW, ink: NAVY, title: 'Yard goods', short: tt => (tt.state === 'out' ? 'Yard goods · empty' : `Yard goods · ${drops.length} drop${drops.length > 1 ? 's' : ''}`),
-    sub: tt => `from the collectors · ${drops.length} drop${drops.length > 1 ? 's' : ''} · arrived ${ago(at)}` + (tt.state === 'out' ? '<br>Goes back to the line, empty' : ''),
-    rows: () => wagons.map(w => ({ text: `${w.drop.name} → ${[...new Set(w.drop.slots.map(x => PLAT_NAME[SLOTS[x].pid]))].join(', ')}`, done: !w.parcels.length })) };
-  YRD.cur = addTrain(t);
-}
-function goodsTick(dt) {
-  const t = YRD.cur; if (!t) return;
-  if (t.state === 'in') {
-    if (approachV(t, 'u0', Y_BERTH, 4, 2, dt)) { t.state = 'unload'; t.stopT = 0; dispatch('Y'); }
-  } else if (t.state === 'unload') {
-    if (!t.wagons.some(w => w.parcels.length)) { t.stopT += dt; if (t.stopT > 1.5) { t.state = 'out'; t.v = 0; t.veh[t.veh.length - 1].vd = goodsWagon('lead'); renderTag(t); } }
-  } else if (t.state === 'out') {
-    t.v = Math.min(4, t.v + 1.5 * dt); t.u0 += t.v * dt; // empty: backs out to the line, last wagon first
-    if (t.u0 > Y_FADE[1]) { dropTrain(t); YRD.cur = null; if (YRD.waiting) { const w = YRD.waiting; YRD.waiting = null; startGoods(w); } }
-  }
+  YRD.cur = addTrain(makeTrain(GOODS_CFG, { state: 'in', wagons, at, drops },
+    [{ len: GOODS_LOCO, vd: shunter() }, ...wagons.map((w, k) => ({ len: WAGON, vd: goodsWagon(k === n - 1 ? 'tail' : ''), wagon: w }))],
+    { code: 'Y', colour: YELLOW, ink: NAVY, title: 'Yard goods', short: tt => `Yard goods · ${tt.state === 'out' ? 'empty' : nd}`,
+      sub: tt => `from the collectors · ${nd} · arrived ${ago(at)}` + (tt.state === 'out' ? '<br>Goes back to the line, empty' : ''),
+      rows: () => wagons.map(w => ({ text: `${w.drop.name} → ${[...new Set(w.drop.slots.map(x => PLAT_NAME[SLOTS[x].pid]))].join(', ')}`, done: !w.parcels.length })) }));
 }
 
 // ---- departures: push-pull shuttles in the cuttings; Glance and ink share one track ----
@@ -721,22 +735,28 @@ function twoFree(t) { // may t move now? (in: enter; out: leave)
   if (t.state === 'wait') return t.pid === 'p2' ? !others.some(x => x.pid === 'p2' || x.state === 'in' || x.state === 'out') : !others.length; // 2A holds one Glance
   return t.pid === 'p2' || !others.length; // ink leaves through 2A
 }
+// stops: 1 at 2.1; 2B ink 2.9..7.3, 2A Glance 7.4..11.8 (the hood rim). They come in from the tunnel and go back into it.
+const SHUTTLE_CFG = {};
+for (const [pid, stop] of [['p1', 2.1], ['p2', 7.4], ['p3', 2.9]]) {
+  const one = pid === 'p1';
+  SHUTTLE_CFG[pid] = { kind: 'S', band: 3, axis: one ? 'j' : 'i', c: one ? SITE_I : GI_J, z: CUT_Z, start: 17.6, stop, end: 17.6, vin: 5, ain: 2.2, vout: 6, aout: 2, dwell: 3,
+    lo: -1e9, hi: one ? PLAZA.j1 : PLAZA.i1, seen: one ? PLAZA.j0 : PLAZA.i0, front: true,
+    go: t => SH.two.find(x => x.state === 'wait') === t && twoFree(t), // the first held shuttle goes when its sector and the way to it are free
+    arrive: loadShuttle, busy: t => t.pending > 0, free: t => one || twoFree(t),
+    gone: t => { if (one) SH.site = null; else SH.two.splice(SH.two.indexOf(t), 1); } };
+}
 function shuttle(pid) {
-  const n = +pid.slice(1), axis = pid === 'p1' ? 'j' : 'i', lv = LIVERY[n];
-  const t = { kind: 'S', pid, n, axis, c: pid === 'p1' ? SITE_I : GI_J, z: CUT_Z, state: 'in', v: 0, at: NOW, took: [],
-    veh: [{ len: 2.2, vd: cabCar(axis, n, false) }, { len: 2.2, vd: cabCar(axis, n, true) }],
-    stop: pid === 'p1' ? 2.1 : pid === 'p2' ? 7.4 : 2.9, hide: 17.6 }; // 2B ink 2.9..7.3, 2A Glance 7.4..11.8 (hood rim)
-  layout(t); t.u0 = t.hide;
-  t.meta = { code: PLAT_CODE[pid], colour: lv.body, ink: n === 3 ? '#111' : '#fff', title: `To ${PLAT_NAME[pid]}`,
-    sub: tt => !tt.loaded ? (pid === 'p2' ? 'Glance shuttle · takes widgets whose cache expired' : 'takes every new cargo on its platform')
-      : tt.took.length ? `took ${tt.took.length} new cargo` : 'nothing new to take',
-    rows: tt => (tt.loaded ? tt.took.map(x => ({ text: x, done: true })) : []) };
-  return t;
+  const n = +pid.slice(1), f = SHUTTLE_CFG[pid], lv = LIVERY[n];
+  return makeTrain(f, { pid, n, state: pid === 'p1' ? 'in' : 'wait', took: [] }, [{ len: 2.2, vd: cabCar(f.axis, n, false) }, { len: 2.2, vd: cabCar(f.axis, n, true) }],
+    { code: PLAT_CODE[pid], colour: lv.body, ink: n === 3 ? '#111' : '#fff', title: `To ${PLAT_NAME[pid]}`,
+      sub: tt => !tt.loaded ? (pid === 'p2' ? 'Glance shuttle · takes widgets whose cache expired' : 'takes every new cargo on its platform')
+        : tt.took.length ? `took ${tt.took.length} new cargo` : 'nothing new to take',
+      rows: tt => (tt.loaded ? tt.took.map(x => ({ text: x, done: true })) : []) });
 }
 function departure(pid) {
-  if (pid === 'p1') { if (SH.site) return; SH.site = addTrain(shuttle('p1')); return; }
+  if (pid === 'p1') { if (!SH.site) SH.site = addTrain(shuttle('p1')); return; }
   if (SH.two.some(t => t.pid === pid && (t.state === 'wait' || t.state === 'in'))) return; // one is already coming
-  const t = addTrain(shuttle(pid)); t.state = 'wait'; SH.two.push(t);
+  SH.two.push(addTrain(shuttle(pid)));
 }
 function loadShuttle(t) {
   const pid = t.pid;
@@ -748,22 +768,6 @@ function loadShuttle(t) {
     if (sl.duck.state === 'snew') { sl.duck.setState('sold'); sl.taken = NOW; t.took.push(sl.label + ' (sealed)'); }
   }
   t.loaded = true; renderTag(t);
-}
-function shuttleTick(dt) {
-  for (const t of trains.slice()) {
-    if (t.kind !== 'S') continue;
-    if (t.state === 'wait') { // in the tunnel; the first held shuttle goes when its sector and the way to it are free
-      if (SH.two.find(x => x.state === 'wait') === t && twoFree(t)) { t.state = 'in'; t.v = 0; }
-    } else if (t.state === 'in') { if (approachV(t, 'u0', t.stop, 5, 2.2, dt)) { t.state = 'dwell'; t.dwell = 0; loadShuttle(t); } }
-    else if (t.state === 'dwell') { t.dwell += dt; if (t.dwell > 3 && (t.pid === 'p1' || twoFree(t))) { t.state = 'out'; t.v = 0; } }
-    else if (t.state === 'out') {
-      t.v = Math.min(6, t.v + 2 * dt); t.u0 += t.v * dt;
-      if (t.u0 >= t.hide) {
-        dropTrain(t);
-        if (t.pid === 'p1') SH.site = null; else SH.two.splice(SH.two.indexOf(t), 1);
-      }
-    }
-  }
 }
 
 // ================= start state =================
@@ -877,7 +881,7 @@ let last = performance.now();
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = Date.now();
   while (nextMinute <= NOW) { wallMinute(nextMinute); nextMinute += 60000; }
-  centralTick(dt); goodsTick(dt); shuttleTick(dt); capTick(dt);
+  trainTick(dt);
   lockTick();
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
   for (const d of ducks) { d.step(dt); if (!d.path.length && !d.slot && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } } // idle ducks look around
@@ -910,7 +914,7 @@ function hitTrain(wx, wy) {
   }
   return null;
 }
-function trainVisible(t) { return t.kind === 'S' ? t.u0 < (t.axis === 'i' ? PLAZA.i0 : PLAZA.j0) : t.u0 + t.len > HB + 0.3 && t.u0 < (t.kind === 'Y' ? Y_FADE[1] : C_FADE[1]); }
+function trainVisible(t) { const f = t.cfg; return t.u0 + t.len > f.lo + 0.3 && t.u0 < (f.seen ?? f.end); }
 const BOARDS = [ // live LED plates; hit areas in floor coords at their height
   { id: 'hallY', plane: 'i', f: HB + 0.02, c0: -3.95, c1: -1.9, z0: 1.75, z1: 2.55, code: 'Y', hint: () => `<b>Yard</b> · collectors drop data here.<br>${hallLed('Y')}<br><small>A goods train brings one wagon per drop. The Yard porters carry the parcels to Glance and ink.</small>` },
   { id: 'hallC', plane: 'j', f: HB + 0.02, c0: -3.95, c1: -1.9, z0: 1.75, z1: 2.55, code: 'C', hint: () => `<b>Central</b> · line trains into the hub.<br>${hallLed('C')}<br><small>After unloading, a train rolls onto the traverser and stands on a siding for a while.</small>` },
@@ -1083,7 +1087,7 @@ function hallLed(kind) {
   return nx.length ? `Next train in ${mins(Math.min(...nx) - NOW)}` : 'No train due';
 }
 function plazaLed(pid) {
-  const t = trains.find(x => x.kind === 'S' && x.pid === pid && x.state !== 'wait');
+  const t = trains.find(x => x.pid === pid && x.state !== 'wait');
   if (t && t.state === 'dwell') return 'Boarding now';
   if (t) return t.state === 'in' ? 'Arriving' : 'Departed';
   if (pid === 'p1') return outSeen['now.json'] ? `Last left ${mins(NOW - outSeen['now.json'])} ago` : '';
@@ -1748,13 +1752,12 @@ function rasterDucks() {
 }
 // ---- drawing a train: per vehicle, with a clip at the hall face, a fade, and parcels ----
 function drawTrain(c, t) {
-  const lo = t.kind === 'S' ? -1e9 : HB, hi = t.kind === 'C' ? C_FADE[1] : t.kind === 'Y' ? Y_FADE[1] : (t.axis === 'i' ? PLAZA.i1 : PLAZA.j1);
-  const fade = t.kind === 'C' ? C_FADE : t.kind === 'Y' ? Y_FADE : null;
+  const { lo, fade } = t.cfg, hi = t.cfg.hi ?? t.cfg.end;
   for (const v of t.veh) {
     const along = t.u0 + v.o, centre = along + v.len / 2;
     const a = fade ? clamp((fade[1] - centre) / (fade[1] - fade[0]), 0, 1) : 1; if (a <= 0) continue;
     const l0 = lo - along, h0 = hi - along, ops = cutOps(v.vd, l0, h0); if (!ops) continue;
-    const [ox, oy] = t.axis === 'i' ? P(along, t.c, t.z) : P(t.c, along, t.z);
+    const [ox, oy] = trainPt(t, along, 0);
     c.globalAlpha = a; c.save(); c.translate(ox, oy); drawOps(c, ops);
     if (v.wagon) v.wagon.parcels.forEach((p, k) => { const po = cutOps(wagonParcel(p.sealed), l0, h0); if (!po) return; c.save(); c.translate(0, -k * PARCEL_H * U); drawOps(c, po); c.restore(); });
     if (v.van && t.parcels.length) { const po = cutOps(vanParcel(SLOTS[t.slotKey].sealed), l0, h0); if (po) drawOps(c, po); }
@@ -1769,13 +1772,13 @@ function trainKey(t) { const [, i1, , j1] = trainBox(t); return i1 + j1; }
 // On a phone a tag is the code chip only (CSS); a tap opens the ticket with the full text.
 const TAG_GAP = 4;
 function tagAnchor(t) { // over the shuttle's front, or over the loco of a line or Yard train (its hall end); sizer px
-  const tip_ = t.kind === 'S' ? t.u0 + t.len - 1.2 : Math.max(HB + 1, t.u0 + 1.2), [x, y] = t.axis === 'i' ? P(tip_, t.c, t.z + 1.9) : P(t.c, tip_, t.z + 1.9);
+  const [x, y] = trainPt(t, t.cfg.front ? t.u0 + t.len - 1.2 : Math.max(t.cfg.lo + 1, t.u0 + 1.2), 1.9);
   return [x * Z, y * Z];
 }
 function placeTags() {
   const on = [];
   for (const t of trains) {
-    const vis = trainVisible(t) && !['hold', 'stabled', 'wait'].includes(t.state);
+    const vis = trainVisible(t) && !['stabled', 'wait'].includes(t.state);
     const op = vis ? '1' : '0'; if (t.tag.style.opacity !== op) { t.tag.style.opacity = op; t.tag.style.pointerEvents = vis ? '' : 'none'; }
     if (!vis) continue;
     if (t.tag._w == null) { t.tag._w = t.tag.offsetWidth; t.tag._hh = t.tag.offsetHeight; }
@@ -1799,7 +1802,7 @@ function placeTags() {
 }
 function lampAt(c, i, j, z, colr) { const [x, y] = P(i, j, z); c.fillStyle = colr; c.beginPath(); c.arc(x, y, U * 0.07, 0, Math.PI * 2); c.fill(); }
 let lastFrame = 0;
-const anyMoving = () => ducks.some(d => d.walk) || steamActive() || VISITORS.some(v => v.on && v.state !== 'wait') || crowsActive() || gesturesActive() || particlesActive() || DECK.moving || trains.some(t => (t.v || 0) > 0 || ['in', 'move', 'out', 'toDeck', 'back', 'fetch'].includes(t.state));
+const anyMoving = () => ducks.some(d => d.walk) || steamActive() || VISITORS.some(v => v.on && v.state !== 'wait') || crowsActive() || gesturesActive() || particlesActive() || DECK.moving || trains.some(t => (t.v || 0) > 0 || ['in', 'out', 'toDeck', 'back', 'fetch'].includes(t.state));
 function render(now) {
   if (!shown) return; // first load: nothing to draw before the data is in
   const moving = anyMoving();
@@ -1823,7 +1826,7 @@ function render(now) {
   { const [x, y] = P(DECK.i, PIT.j0, RAIL_Z); g.save(); g.translate(x, y); drawOps(g, deckOps.ops); g.restore(); }
   drawOps(g, GANTRY_BACK); drawTruck(g);
   for (const vv of VISITORS.filter(x => x.on && x.j <= 0).sort((a, b) => a.i + a.j - b.i - b.j)) drawVisitor(g, vv);
-  const b1 = trains.filter(t => t.kind !== 'S').sort((a, b) => trainKey(a) - trainKey(b));
+  const b1 = trains.filter(t => t.cfg.band < 3).sort((a, b) => trainKey(a) - trainKey(b));
   for (const t of b1) {
     const [i0, i1, j0, j1] = trainBox(t);
     if (!(i1 < -0.2 || j1 < -0.2)) STATS.bandViolations++; // band 1 must stay behind the floor (design 3.2)
@@ -1871,7 +1874,7 @@ function render(now) {
     g.drawImage(im, -w / 2, -h * 0.89, w, h); g.restore();
   }
   // ---- band 3: in front of the floor ----
-  const b3 = trains.filter(t => t.kind === 'S').sort((a, b) => trainKey(a) - trainKey(b));
+  const b3 = trains.filter(t => t.cfg.band > 2).sort((a, b) => trainKey(a) - trainKey(b));
   for (const t of b3) {
     const [i0, , j0] = trainBox(t);
     if (!(i0 > FI || j0 > FJ)) STATS.bandViolations++;
@@ -2166,20 +2169,20 @@ function gestureTransform(c, d, now) {
 const PUFFS = Array.from({ length: 24 }, () => ({ t0: -9, x: 0, y: 0, band: 1 })), SPARKS = Array.from({ length: 40 }, () => ({ t0: -9, x: 0, y: 0, vx: 0, vy: 0, band: 1 }));
 let puffHead = 0, sparkHead = 0;
 function leadEnd(t) { // the leading end along the axis and the travel direction
-  const fwd = t.kind === 'S' ? t.state === 'out' : t.kind === 'C' ? ['toDeck', 'fetch', 'out'].includes(t.state) : t.state === 'out'; // an empty Yard train backs out
+  const fwd = (t.cfg.fwd || ['out']).includes(t.state); // an empty Yard train backs out
   return fwd ? [t.u0 + t.len, 1] : [t.u0, -1];
 }
 const trainPt = (t, along, dz, side = 0) => (t.axis === 'i' ? P(along, t.c + side, t.z + dz) : P(t.c + side, along, t.z + dz));
 function locoTick(dt) {
   const tn = performance.now() / 1000, wet = WX.cond === 'rain' || WX.cond === 'storm' || WX.cond === 'sleet';
   for (const t of trains) {
-    const v = t.v || 0, pv = t._pv || 0, band = t.kind === 'S' ? 3 : 1;
+    const v = t.v || 0, pv = t._pv || 0, band = t.cfg.band;
     const startsNow = !t._moving && v > 0.01; t._moving = v > 0.01;
     if (startsNow && trainVisible(t)) { // starts moving: a puff of 3 particles over the cab
-      const [lead, dir] = leadEnd(t), along = t.kind === 'Y' ? t.u0 + 0.55 : t.kind === 'C' ? t.u0 + 0.8 : lead - dir * 0.8; // over the loco
+      const [lead, dir] = leadEnd(t), along = t.cfg.puff != null ? t.u0 + t.cfg.puff : lead - dir * 0.8; // over the loco
       for (let k = 0; k < 3; k++) { const p = PUFFS[puffHead]; puffHead = (puffHead + 1) % PUFFS.length; const [x, y] = trainPt(t, along, 1.45); Object.assign(p, { t0: tn + k * 0.18, x: x + (k - 1) * 4, y, band }); } STATS.puffs = (STATS.puffs || 0) + 1;
     }
-    if (wet && v > 0.15 && v < pv - 1e-4 && ['in', 'move', 'back', 'toDeck', 'fetch'].includes(t.state) && trainVisible(t)) { // braking to a stop
+    if (wet && v > 0.15 && v < pv - 1e-4 && ['in', 'back', 'toDeck', 'fetch'].includes(t.state) && trainVisible(t)) { // braking to a stop
       t._sp = (t._sp || 0) + dt;
       if (t._sp > 0.07) { t._sp = 0; const [lead, dir] = leadEnd(t);
         for (const along of [lead - dir * 0.6, t.u0 + (dir > 0 ? 0.6 : t.len - 0.6)]) { const s = SPARKS[sparkHead]; sparkHead = (sparkHead + 1) % SPARKS.length; const [x, y] = trainPt(t, along, 0.08, 0.48); Object.assign(s, { t0: tn, x, y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, band }); STATS.sparks = (STATS.sparks || 0) + 1; } }
@@ -2197,9 +2200,9 @@ function drawParticles(c, band) {
     c.fillStyle = `rgba(255,${180 + ((a * 200) | 0)},80,${(1 - a / 0.4).toFixed(3)})`; c.fillRect(s.x + s.vx * a - 1, s.y + s.vy * a + 160 * a * a - 1, 3, 3); }
 }
 function drawHeadlight(c, t) { // at night: a soft beam on the track ahead of the leading cab, and a lamp glow
-  if (NIGHT < 0.3 || ['stabled', 'hold'].includes(t.state) || !trainVisible(t)) return;
+  if (NIGHT < 0.3 || ['stabled', 'wait'].includes(t.state) || !trainVisible(t)) return;
   const [lead, dir] = leadEnd(t);
-  if (t.kind !== 'S' && lead < HB + 0.3) return; // still inside the hall
+  if (lead < t.cfg.lo + 0.3) return; // still inside the hall
   const a = 0.3 * NIGHT, q4 = [[lead, -0.3], [lead + dir * 3.2, -0.8], [lead + dir * 3.2, 0.8], [lead, 0.3]].map(([u, s]) => trainPt(t, u, 0.02, s));
   const [bx0, by0] = trainPt(t, lead, 0.02), [bx1, by1] = trainPt(t, lead + dir * 3.2, 0.02), bg = c.createLinearGradient(bx0, by0, bx1, by1);
   bg.addColorStop(0, `rgba(255,236,170,${a.toFixed(3)})`); bg.addColorStop(1, 'rgba(255,236,170,0)'); c.fillStyle = bg; c.beginPath(); q4.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.fill();
@@ -2367,7 +2370,7 @@ function hitStaff(wx, wy) {
 const depEl = document.getElementById('dep');
 const relIn = ms => (ms < 60000 ? 'in under 1 min' : `in ${mins(ms)}`), relAgo = ms => (ms < 60000 ? 'left just now' : `left ${mins(ms)} ago`);
 function depRows() {
-  const sh = pid => trains.find(t => t.kind === 'S' && t.pid === pid && t.state !== 'wait');
+  const sh = pid => trains.find(t => t.pid === pid && t.state !== 'wait');
   const row = (pid, next) => { const t = sh(pid); if (t && t.state === 'dwell') return ['now boarding', 0]; if (t && t.state === 'in') return ['arriving', 0]; return next; };
   const site = outSeen['now.json'];
   const r1 = row('p1', site ? [relAgo(NOW - site), Infinity] : ['at the next site update', Infinity]);
