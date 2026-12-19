@@ -843,6 +843,7 @@ function applyBoard(b) {
   if (siteLeft) departure('p1');
 }
 async function poll() {
+  if (document.hidden && BOARD) return; // a hidden tab does not poll (rAF stops there too); it polls again when it shows
   try {
     const r = await fetch('board.json', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
@@ -854,6 +855,7 @@ async function poll() {
   reveal('board');
 }
 poll(); setInterval(poll, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); if (NOW - lastNowPoll > 300000) pollNow(); } });
 // readers without data in board.json run on the wall clock: Glance each minute, ink every 5 min
 let nextMinute = Math.ceil(NOW / 60000) * 60000;
 function wallMinute(ms) { departure('p2'); if (Math.floor(ms / 60000) % 5 === 0) departure('p3'); }
@@ -1097,7 +1099,10 @@ const PRECIP = new Set(['rain', 'sleet', 'snow', 'storm']);
 const BANDS = ['good', 'moderate', 'sensitive', 'unhealthy', 'very', 'hazardous'];
 const HAZE = { good: 0, moderate: 0.06, sensitive: 0.14, unhealthy: 0.22, very: 0.30, hazardous: 0.38 };
 const aqiBand = a => (isNaN(+a) ? (BANDS.includes(a) ? a : null) : BANDS[[50, 100, 150, 200, 300, Infinity].findIndex(x => +a <= x)]);
+let lastNowPoll = 0;
 async function pollNow() {
+  if (document.hidden && NOWD) return;
+  lastNowPoll = Date.now();
   try { const r = await fetch('now.json', { cache: 'no-store' }); if (r.ok) { NOWD = await r.json(); wxUpdate(); } } catch (e) { /* keep the last state */ }
   reveal('wx');
 }
