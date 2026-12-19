@@ -4,6 +4,7 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | Train parcels use the kit cargo boxes (`cargo-new`, `cargo-new-sealed`) at tile size, stacked 0.45 tiles apart, cut at the hall face; the canvas wagon and van parcels are gone. | The owner: one look for data cargo on trains, porters and tiles. +68 B gzip. |
 | 2026-12-19 | The station first-visit budget is 70 KB (71,680 B gzip), down from 76,800. | The owner: "Put budget around 70kb". The size pass left the page at 63.8 KB; a lower cap keeps the room from being used up without notice. |
 | 2026-12-19 | The next shuttle, the next line train and the status duck come from one pure rule (`window.NB`, in the shared header script), used by the station, the hall and the scene. Hall platform tiles show the next shuttle ("in N min", "when the site updates", "no cargo waits"). | The owner: "check if our board still corresponds to the board". The hall tiles showed the next line train, even after it left. |
 | 2026-12-19 | The station panel shows the data answer only ("now boarding" and "arriving" are gone). The plaza plates still show the shuttle in the scene. | The hall cannot see the scene, so the panel must not depend on it. |
