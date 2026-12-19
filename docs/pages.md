@@ -93,9 +93,11 @@ A pan is the browser's own scroll of the document, in both directions. So iOS Sa
 | Part | How the page handles it |
 |---|---|
 | Scroll range | `#wrap` is in the page flow. Its `#sizer` has the size of the scene at the current zoom, plus the room to pan the scene top out from under the header and its bottom up above the panels. The document scrolls; nothing pans in script |
-| Picture | `#view` is fixed (`inset:0`, the visible area) and holds the canvases. Each frame draws the part of the scene at the scroll position (`scrollX`, `scrollY`). The train tags are in `#hud` inside `#sizer`, so they scroll with the document |
-| Panels | The weather box, the departures panel and the replay deck are fixed: `bottom: 12px + env(safe-area-inset-bottom)` (8 px on a phone). There is no measured padding. Safari puts `bottom:0` above its tab bar (see Research below) |
-| Strip under the tab bar | Safari does not draw fixed content below the tab bar. There the page background shows: `rootGround` in `station.js` sets the `html` and `body` background to the ground colour at the bottom of the view. It calculates the colour from the scene state; it does not read pixels |
+| Picture | `#view` holds the canvases. It is page content: sticky at the top left of `#wrap`, one large viewport tall (`100lvh`), with a negative bottom margin so that `#sizer` starts at the same place. Safari draws page content under its glass tab bar, so the scene runs under the bar. Each frame draws the part of the scene at the document place of `#view` (the scroll position, or a little off in the rubber band), so the picture and the tags in `#hud` move together |
+| Panels | The weather box, the departures panel and the replay deck are fixed: `bottom: max(12px, env(safe-area-inset-bottom))` (8 px on a phone). There is no measured padding. Safari puts `bottom:0` above its tab bar (see Research below); `max()` does not add the safe area to that lift. One value to change: the 12 px (8 px) |
+| Rubber band | At a scroll edge the page background shows: `rootGround` in `station.js` sets the `html` and `body` background to the ground colour at the bottom of the view. It calculates the colour from the scene state; it does not read pixels |
+| Browser bar changes | The canvas keeps the largest height seen at the current width. When the bar grows or gets smaller, the canvas and the static picture are not built again, and the scene does not move (Chromium test: 932 to 850 px in 5 steps, 0 rebuilds, 0 px). A new width (a rotation) builds them again and keeps the scene point at the centre of the free area |
+| Scrollbars | Hidden on the station (`scrollbar-width:none`, `::-webkit-scrollbar`): they covered the edge of the scene and the zoom column. The wheel, a trackpad and the keys still scroll |
 | Status bar | The header is fixed at the top edge and pads for the status bar, so Safari tints the status bar navy |
 | Zoom | The `+`, `−` and Fit buttons, a pinch on the scene, `+` and `−` keys, and Ctrl or ⌘ with the wheel (or a trackpad pinch) zoom the scene. `#wrap` has `touch-action: pan-x pan-y` (only along an axis that can scroll), so Safari does not zoom the page; the pinch keeps the point under the fingers by a change of the scroll position. The viewport has `minimum-scale=1`, so the browser does not zoom the page out to the scene width. The header and the panels never zoom |
 | Wheel and keys | The wheel and the arrow keys scroll the page. During a replay, Left and Right move the tape only when the track has the focus |
@@ -109,8 +111,8 @@ Risks that only an iPhone can show:
 | Risk | What to look for | Change |
 |---|---|---|
 | Safari tints the tab bar from a fixed element near the bottom edge (WebKit bug 301756) | A navy band under the tab bar | Give the panels a larger bottom gap |
-| The fixed area grows when the tab bar gets smaller | A short stop in the scroll: the canvas size changes once | `#view` height `100lvh` instead of `inset:0` |
-| The tags in `#hud` and the canvas picture can be one frame apart during a fast scroll | The tags shake a little against the scene | None needed if it is small |
+| Safari lifts `bottom:0` and also reports the safe area | Panels about 34 px over the tab bar | Set the panel bottom to 12 px |
+| The tags in `#hud` (moved by the compositor) and the canvas picture (drawn each frame) can be one frame apart during a fast scroll | The tags shake a little against the scene | None needed if it is small |
 
 Before 2026-12-20 the page did not scroll. `#wrap` was an inner scroll box over a scene one large viewport tall (`100lvh`), and the panels had a measured bottom gap (`--tabgap`, an 80 px iPhone floor). On the owner's iPhone the panels sat about 70 px over the tab bar (see Research).
 
