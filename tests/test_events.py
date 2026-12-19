@@ -70,16 +70,19 @@ def test_dedupe_across_runs(tmp_path):
     assert any(e["kind"] == "state" and e["id"] == "fib" and e["state"] != "closed" for e in new)
 
 
-def test_retention_cut(tmp_path):
+def test_retention_cut_25_hours(tmp_path):
     p = tmp_path / "events.jsonl"
-    old = (NOW - timedelta(days=15)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    keep = (NOW - timedelta(days=13)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    old = (NOW - timedelta(hours=27)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    keep = (NOW - timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")
     p.write_text(json.dumps({"t": old, "kind": "state", "id": "Z", "state": "late"}) + "\n"
+                 + json.dumps({"t": old, "kind": "cargo", "id": "F05"}) + "\n"
                  + json.dumps({"t": keep, "kind": "state", "id": "Z", "state": "fresh"}) + "\n")
     run(p)
     got = lines(p)
-    assert old not in {e["t"] for e in got} and keep in {e["t"] for e in got}
-    assert all(b.src._parse_iso(e["t"]) > NOW - timedelta(days=14) for e in got)
+    assert not any(e["kind"] == "cargo" and e["t"] == old for e in got)  # a time fact past the cut goes
+    assert {"t": old, "kind": "state", "id": "Z", "state": "late"} in got  # the state at the window start stays
+    assert keep in {e["t"] for e in got}
+    assert all(b.src._parse_iso(e["t"]) > NOW - timedelta(hours=25) for e in got if e["kind"] in ev.TIMED)
 
 
 def test_cap(tmp_path):
@@ -138,7 +141,46 @@ def test_cli_writes_events_and_survives_a_bad_state_dir(tmp_path):
             "--now-json", str(tmp_path / "none.json"), "--place", str(tmp_path / "none2.json"),
             "--registry", str(tmp_path / "none3.json"), "--out", str(tmp_path / "out" / "board.json")]
     assert cli.main(args + ["--state", str(tmp_path / "st")]) == 0
-    assert any(e["kind"] == "state" for e in lines(tmp_path / "st" / "events.jsonl"))
+    assert any(e["kind"] == "state" for e in lines(tmp_path / "logs" / "events.jsonl"))  # beside st/
+    assert not (tmp_path / "st" / "events.jsonl").exists()
     (tmp_path / "blocked").write_text("a file, not a folder")
-    assert cli.main(args + ["--state", str(tmp_path / "blocked")]) == 0  # warns, board.json still written
+    assert cli.main(args + ["--state", str(tmp_path / "st"), "--events", str(tmp_path / "blocked" / "e.jsonl")]) == 0  # warns, board.json still written
     assert (tmp_path / "out" / "board.json").exists()
+
+
+def test_window_keeps_the_last_value_line_before_the_cut(tmp_path):
+    p = tmp_path / "events.jsonl"
+    t0, t1 = "2026-12-07T05:00:00Z", "2026-12-07T06:00:00Z"  # 28 h and 27 h before NOW
+    rows = [{"t": t0, "kind": "wx", "id": "central", "cond": "rain"},
+            {"t": t1, "kind": "wx", "id": "central", "cond": "snow"},
+            {"t": t1, "kind": "pax", "id": "old.json", "n": 1}]
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    run(p)
+    got = lines(p)
+    assert rows[0] not in got and rows[1] in got and rows[2] in got  # one anchor per value fact
+    size = p.stat().st_size
+    run(p)  # the anchors alone do not make a rewrite; nothing is new
+    assert p.stat().st_size == size
+
+
+def test_wx_follows_station_js_and_logs_only_changes(tmp_path):
+    inp = full_inputs()
+    inp.now_json["weather"]["data"].update(t=30.6, wind=4.4, cond="drizzle")
+    inp.now_json["place"] = {"data": {"zone": "Asia/Bangkok"}}
+    inp.now_json["air"]["data"]["Asia/Bangkok"]["band"] = "moderate"
+    board = b.build_board(NET, inp, NOW)
+    board["surface"] = {"wet": 0.46, "snow": 0, "frost": 0.04}
+    assert ev.wx(inp.now_json, board, NOW) == {"cond": "cloudy", "temp": 31, "wind": 4, "band": "moderate",
+                                                "wet": 0.5, "snow": 0.0, "frost": 0.0}
+    old = NOW + timedelta(hours=2)  # weather 2 h old: unknown; air 2 h old: still shown
+    assert ev.wx(inp.now_json, board, old)["cond"] == "unknown" and ev.wx(inp.now_json, board, old)["temp"] is None
+    assert ev.wx(None, {}, NOW) == {"cond": "unknown", "temp": None, "wind": 0, "band": None,
+                                     "wet": 0.0, "snow": 0.0, "frost": 0.0}
+    p = tmp_path / "events.jsonl"
+    run(p, inp=inp)
+    n = sum(1 for e in lines(p) if e["kind"] == "wx")
+    run(p, inp=inp)
+    assert sum(1 for e in lines(p) if e["kind"] == "wx") == n == 1
+    inp.now_json["weather"]["data"]["t"] = 33
+    run(p, inp=inp)
+    assert [e["temp"] for e in lines(p) if e["kind"] == "wx"] == [31, 33]

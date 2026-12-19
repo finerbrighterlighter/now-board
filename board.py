@@ -49,6 +49,7 @@ def main(argv=None):
     p.add_argument("--passengers", default=None, help="default: <feeds>/cloudflare/now_host.json")
     p.add_argument("--state", default="state/")
     p.add_argument("--out", default="www/board.json")
+    p.add_argument("--events", default=None, help="default: logs/events.jsonl beside the state folder")
     a = p.parse_args(argv)
     now = datetime.now(timezone.utc)
     net = load_network(a.network)
@@ -71,8 +72,9 @@ def main(argv=None):
         board["surface"] = surface.update(os.path.join(a.state, "wx_history.json"), inp.now_json, now.timestamp())
     except Exception as e:
         warn(f"surface failed: {e!r}")
-    try:  # new arrivals, yard drops, state and passenger changes, for a later day replay (never served)
-        events.update(os.path.join(a.state, "events.jsonl"), net, inp, board, now)
+    try:  # arrivals, yard drops, state, passenger and weather changes, for the day replay
+        events.update(a.events or os.path.join(os.path.dirname(os.path.abspath(a.state)), "logs", "events.jsonl"),
+                      net, inp, board, now)
     except Exception as e:
         warn(f"events failed: {e!r}")
     build.write_atomic(a.out, board)

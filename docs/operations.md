@@ -1,6 +1,6 @@
 # Operations
 
-Settings, deploy, state files, the job lines and the sealed rule.
+Settings, deploy, state files and the event log, the job lines and the sealed rule.
 
 ## Settings
 
@@ -32,17 +32,19 @@ Run `ops/deploy.sh` on the deploy machine. It is safe to run again.
 
 On the remote, a Caddy container serves `www/` read-only. The Caddy config lives in the duck_station repo. Its allowlist serves `/` (the station), `/hall.html`, `/board.json`, `/station.js`, `/ducks.json`, `/app.js`, `/app.css`, `/map-wide.svg`, `/duck.svg` and `/fonts/*`. A new file in `web/` needs a line there.
 
-## State files
+## State files and the event log
 
-`board.py` keeps its memory in `$NOW_BOARD_DIR/state/`. Caddy does not serve this folder. When a file is lost, the next run starts it again.
+`board.py` keeps its memory in `$NOW_BOARD_DIR/state/` and its event log in `$NOW_BOARD_DIR/logs/`. Caddy does not serve these folders. When a file is lost, the next run starts it again.
 
-| Path | Content | Retention | Size bound |
-|---|---|---|---|
-| `state/history.json` | One entry per run: late lines and all lines. It gives `on_time_7d`. | 7 days | about 10 000 entries |
-| `state/wx_history.json` | One weather sample per minute and the wet, snow and frost amounts. It gives `surface`. | 24 hours | about 1 440 samples |
-| `state/events.jsonl` | One JSON line per new fact, for a later day replay. See the table below. | 14 days | 50 000 lines (about 5 MB) |
+| Path | Content | Retention | Size bound | Backup |
+|---|---|---|---|---|
+| `state/history.json` | One entry per run: late lines and all lines. It gives `on_time_7d`. | 7 days | about 10 000 entries | yes |
+| `state/wx_history.json` | One weather sample per minute and the wet, snow and frost amounts. It gives `surface`. | 24 hours | about 1 440 samples | yes |
+| `logs/events.jsonl` | One JSON line per new fact, for the day replay. See the table below. | 25 hours | 10 000 lines (about 1 MB); a normal day has about 3 000 | no: the backup skips every `logs/` folder |
 
-Each line of `events.jsonl` has `t` (UTC ISO time of the fact), `kind` and `id`. The lines are in write order. Sort them by `t` before use.
+`--events` sets another path for the log. The log is replay data only, so a loss is safe.
+
+Each line has `t` (UTC ISO time of the fact), `kind` and `id`. The lines are in write order. Sort them by `t` before use.
 
 | `kind` | Fact | `id` | Other keys |
 |---|---|---|---|
@@ -50,17 +52,26 @@ Each line of `events.jsonl` has `t` (UTC ISO time of the fact), `kind` and `id`.
 | `arrival` | A train reached Central (platform C). This is the same entry as in board.json `arrivals`. | line id | `name` (the furthest stop), `platform`, `stops`, `sealed` |
 | `state` | A line or fib changed state. | line id or `fib` | `state` |
 | `pax` | The passenger count of a public file changed (platform 1, the site). | file name | `platform`, `n` |
+| `wx` | The weather that the station shows changed. The rules are the same as `wxUpdate()` in `station/station.js`. | `central` | `cond`, `temp` (°C, whole), `wind` (m/s, whole), `band` (air), `wet`, `snow`, `frost` (0 to 1, step 0.1) |
 
-Example: `{"t":"2026-12-19T08:40:12Z","kind":"arrival","id":"F","name":"WAQI","platform":"C","stops":3}`.
+Examples:
 
-Rules for `events.jsonl`:
+```
+{"t":"2026-12-19T08:40:12Z","kind":"arrival","id":"F","name":"WAQI","platform":"C","stops":3}
+{"t":"2026-12-19T08:41:00Z","kind":"wx","id":"central","cond":"rain","temp":29,"wind":3,"band":"moderate","wet":0.6,"snow":0.0,"frost":0.0}
+```
+
+Rules for `logs/events.jsonl`:
 
 1. A run adds a `cargo` or `arrival` line only when its time is newer than the last line with the same `kind` and `id`.
-2. A run adds a `state` or `pax` line only when the value is different from the last line with the same `kind` and `id`.
+2. A run adds a `state`, `pax` or `wx` line only when the value is different from the last line with the same `kind` and `id`.
 3. A sealed stop shows its wagon code name only, as on the board.
-4. A run appends its new lines. In three cases it writes the full file again with a temp file and a rename: a line is older than 14 days plus 1 hour, the file has more than 50 000 lines, or a line is corrupt.
-5. A run skips a corrupt line. The full write in the same run drops it.
-6. A failure gives the warning `events failed` and the run continues. board.json is still written.
+4. The log keeps 25 hours. For each `state`, `pax` and `wx` fact, it also keeps the last line before the window. Thus a replay at any minute knows the weather and the line states.
+5. A run appends its new lines. In three cases it writes the full file again with a temp file and a rename: a line is more than 1 hour past the cut, the file has more than 10 000 lines, or a line is corrupt.
+6. A run skips a corrupt line. The full write in the same run drops it.
+7. A failure gives the warning `events failed` and the run continues. board.json is still written.
+
+`state/wx_history.json` and the `wx` lines do not hold the same facts. `wx_history.json` holds the raw samples that `board/surface.py` adds up into the ground amounts. The `wx` lines hold the weather that the station shows, which includes the result of that sum.
 
 ## Jobs, lines W and Y, and the laptop push
 

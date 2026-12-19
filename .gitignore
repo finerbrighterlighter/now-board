@@ -7,3 +7,4 @@ web/board.json
 local-history/
 .env
 docs/local/
+logs/

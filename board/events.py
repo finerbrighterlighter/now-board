@@ -1,18 +1,23 @@
-"""Event log: one line per new fact since the last run, for a later day replay. Stdlib only.
+"""Event log: one line per new fact since the last run, for a day replay (the station scrubber). Stdlib only.
 
-board.py calls update() once a minute. The log lives in state/events.jsonl (never served). Each line is one JSON
-object with "t" (UTC ISO, the time of the fact) and "kind":
+board.py calls update() once a minute. The log lives in logs/events.jsonl beside state/. Caddy does not serve it, and
+the server backup skips every logs/ folder: the log is replay data and safe to lose. Each line is one JSON object
+with "t" (UTC ISO, the time of the fact), "kind" and "id":
 
   cargo    a collector stop dropped new data in the Yard (arrival platform Y)
   arrival  a train reached Central (arrival platform C); the same entry as board.json "arrivals"
   state    a line (or "fib") changed state
   pax      the passenger count of a public file changed (platform 1, the site)
+  wx       the weather that the station shows changed (the fields of WX in station/station.js)
 
-The log itself is the memory: a fact is new when it is newer than the last line of the same kind and id
-(cargo, arrival), or when its value differs from the last one (state, pax). Lines are in write order; sort by "t".
+The log itself is the memory: a time fact (cargo, arrival) is new when it is newer than the last line of the same kind
+and id; a value fact (state, pax, wx) is new when its value differs from the last one. Lines are in write order; sort
+by "t".
 
-A run appends its new lines. When lines are older than RETAIN_DAYS (plus one hour of slack), when the file has more
-than CAP lines, or when a line is corrupt, the run writes the whole file again with a temp file and a rename.
+The log keeps RETAIN (25 h) plus, for each value fact, its last line before the window, so a replay at any minute
+knows the weather and the line states. A run appends its new lines. It writes the whole file again with a temp file
+and a rename only when a line is more than one hour past the cut, when the file has more than CAP lines, or when a
+line is corrupt.
 """
 from __future__ import annotations
 
@@ -25,8 +30,12 @@ from . import build
 from . import sources as src
 from .model import PLATFORM_CODE
 
-RETAIN_DAYS = 14
-CAP = 50_000  # about 3 000 lines a day x 14 days, plus room; a bug cannot grow the file past this
+RETAIN = timedelta(hours=25)  # a day replay needs 24 h; one more hour for slack at the cut
+CAP = 10_000  # about 3 000 lines a day, plus room; a bug cannot grow the file past this
+TIMED = ("cargo", "arrival")  # the other kinds are value facts
+COND_WORDS = {"clear", "partly", "cloudy", "fog", "rain", "sleet", "snow", "storm"}  # as station.js
+WX_FRESH_S = 90 * 60  # station.js: weather older than this shows "unknown"
+AIR_FRESH_S = 3 * 3600  # station.js: an air band older than this is not shown
 SLACK = timedelta(hours=1)  # rewrite at most about once an hour for the age cut
 SAME_S = 1  # a time this close to the last one is the same fact (whole-second rounding)
 SITE = PLATFORM_CODE[1]
@@ -86,7 +95,41 @@ def facts(net, inp, board, now):
     for o in board.get("outputs") or []:
         if isinstance(o.get("passengers"), int):
             out.append({"t": t, "kind": "pax", "id": o["id"], "platform": SITE, "n": o["passengers"]})
+    out.append(dict({"t": t, "kind": "wx", "id": "central"}, **wx(inp.now_json, board, now)))
     return out
+
+
+def _r1(x):
+    try:
+        return round(min(1.0, max(0.0, float(x or 0))), 1)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def wx(now_json, board, now):
+    """The weather the station shows, with the rules of wxUpdate() in station/station.js, at its rounding."""
+    d = now_json if isinstance(now_json, dict) else {}
+
+    def age(block):
+        at = src._parse_iso(block.get("fetched_at")) if isinstance(block, dict) else None
+        return (now - at).total_seconds() if at else float("inf")
+    w = d.get("weather") if isinstance(d.get("weather"), dict) else {}
+    wd = w.get("data") if isinstance(w.get("data"), dict) else {}
+    fresh = age(w) < WX_FRESH_S
+    cond = (wd.get("cond") if wd.get("cond") in COND_WORDS else "cloudy") if fresh else "unknown"
+
+    def num(v):
+        return round(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+    zone = build._get(d, "place", "data", "zone") or build._get(board, "central", "zone")
+    air = build._get(d, "air", "data", zone) if zone else None
+    band = air.get("band") if isinstance(air, dict) and age(d.get("air")) < AIR_FRESH_S else None
+    s = board.get("surface") if isinstance(board.get("surface"), dict) else {}
+    return {"cond": cond, "temp": num(wd.get("t")) if fresh else None, "wind": (num(wd.get("wind")) or 0) if fresh else 0,
+            "band": band, "wet": _r1(s.get("wet")), "snow": _r1(s.get("snow")), "frost": _r1(s.get("frost"))}
+
+
+def _val(e):
+    return {k: v for k, v in e.items() if k != "t"}
 
 
 def new_only(log, cand):
@@ -94,21 +137,21 @@ def new_only(log, cand):
     last = {}
     for e in log:
         k = _key(e)
-        if e["kind"] in ("cargo", "arrival"):
+        if e["kind"] in TIMED:
             ts = src._parse_iso(e["t"]).timestamp()
             last[k] = max(ts, last.get(k, ts))
         else:
-            last[k] = e.get("state", e.get("n"))
+            last[k] = _val(e)
     out = []
     for e in cand:
         k = _key(e)
-        if e["kind"] in ("cargo", "arrival"):
+        if e["kind"] in TIMED:
             ts = src._parse_iso(e["t"]).timestamp()
             if k in last and ts <= last[k] + SAME_S:
                 continue
             last[k] = ts
         else:
-            v = e.get("state", e.get("n"))
+            v = _val(e)
             if k in last and last[k] == v:
                 continue
             last[k] = v
@@ -136,16 +179,28 @@ def _rewrite(path, entries):
         raise
 
 
-def update(path, net, inp, board, now, retain_days=RETAIN_DAYS, cap=CAP):
+def window(log, cutoff):
+    """The lines to keep: those after the cut, plus the last line before it of each value fact. Sorted by time."""
+    log = sorted(log, key=lambda e: e["t"])
+    anchor = {}
+    for e in log:
+        if e["kind"] not in TIMED and src._parse_iso(e["t"]) <= cutoff:
+            anchor[_key(e)] = e
+    keep = {id(e) for e in anchor.values()}
+    return [e for e in log if id(e) in keep or src._parse_iso(e["t"]) > cutoff]
+
+
+def update(path, net, inp, board, now, retain=RETAIN, cap=CAP):
     """Add this run's new facts to the log at `path`. Returns the number of new lines."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     log, bad = read(path)
-    cutoff = now - timedelta(days=retain_days)
+    cutoff = now - retain
     add = [e for e in new_only(log, facts(net, inp, board, now)) if src._parse_iso(e["t"]) > cutoff]
-    oldest = min((src._parse_iso(e["t"]) for e in log), default=now)
-    if bad or oldest < cutoff - SLACK or len(log) + len(add) > cap:
-        keep = sorted((e for e in log if src._parse_iso(e["t"]) > cutoff), key=lambda e: e["t"]) + add
-        _rewrite(path, keep[-cap:])
+    keep = window(log, cutoff)
+    kept = {id(e) for e in keep}
+    late = any(src._parse_iso(e["t"]) < cutoff - SLACK for e in log if id(e) not in kept)
+    if bad or late or len(log) + len(add) > cap:
+        _rewrite(path, (keep + add)[-cap:])
     elif add:
         with open(path, "a", encoding="utf-8") as f:  # one write of whole lines
             f.write("".join(_line(e) for e in add))
