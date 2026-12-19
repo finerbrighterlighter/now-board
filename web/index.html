@@ -35,7 +35,7 @@ if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace(
 @keyframes flipx{from{transform:rotateX(90deg)}}
 #status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
 @media (max-width:600px){.top .bar{gap:8px;padding:6px 10px}.top .logo{width:34px;height:34px;padding:4px;font-size:10px}.top .logo::after{top:4px;right:4px;width:6px;height:6px}
-  .top .eyebrow,#status{display:none}.top h1{margin:0;font-size:17px;line-height:1.15}.top .clk{gap:8px}#duck-status svg{width:30px}
+  .top .eyebrow,#status{display:none}.top h1{margin:0;font-size:17px;line-height:1.15}.top .clk{gap:12px}#duck-status svg{width:30px} /* 12 px: the dark sign plate of the duck must not run into the dark clock cell */
   #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
   [data-page=hall] #duck-status{display:none}
   .top .bar{min-height:56px}} /* one height on both pages (56 px): with or without the duck (the hall hides it on a phone), with the name
