@@ -1,0 +1,38 @@
+// Sheets for the scrubber mockups. node sheet.mjs <shotsdir> <outdir>
+import { createRequire } from 'module'; import fs from 'fs';
+const require = createRequire(process.env.PUPPETEER_FROM || process.cwd() + '/'); const puppeteer = require('puppeteer');
+const [dir, out] = process.argv.slice(2);
+const O = {
+  A: ['A · Timeline rail', 'A wide 24 h rail at the bottom of the scene: LIVE, play or pause, 1x or 60x, train ticks by line. The header clock stays live; the CCTV caption shows the replay time. The hall stays live and says so.'],
+  B: ['B · Time dial', 'A replay button in the zoom column opens a vertical 24 h dial beside it. The split-flap header clock turns to the replay time. The hall follows: it shows the board at that time.'],
+  C: ['C · Tape deck', 'A replay deck takes the place of the departures panel: split-flap counter, back 1 h, last and next event, three speeds, LIVE, the last events. Strong CCTV look. The hall follows and marks the arrival at the tape time.'],
+};
+const css = `body{margin:0;background:#e9e9e4;font:15px/1.4 "IBM Plex Sans",system-ui,sans-serif;color:#00205B;padding:28px}
+h1{margin:0 0 4px;font-size:30px}p{margin:0 0 18px;max-width:1500px}
+.g{display:flex;gap:18px;align-items:flex-start}.g figure{margin:0}.g figcaption{font:700 13px/1.2 monospace;margin:6px 0 0;letter-spacing:.04em}
+img{display:block;border:2px solid #00205B;box-shadow:-4px 4px 0 #CFDBF2}
+.d img{width:720px}.m img{width:262px}.col{display:flex;flex-direction:column;gap:18px}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.cmp h2{margin:0 0 6px;font-size:22px}.cmp p{font-size:14px;margin:0 0 10px}
+.cmp .row{display:flex;gap:10px;align-items:flex-start}.cmp .row img.dk{width:560px}.cmp .row img.ph{width:150px}
+.pick{outline:6px solid #BA0C2F;outline-offset:8px}.tag{display:inline-block;background:#BA0C2F;color:#fff;font:700 13px/1 monospace;padding:5px 8px;margin-left:8px;vertical-align:middle}`;
+const b = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--allow-file-access-from-files'] }); const p = await b.newPage();
+const shot = async (html, file, width) => {
+  fs.writeFileSync(dir + '/_sheet.html', `<!doctype html><meta charset=utf-8><style>${css}</style>${html}`);
+  await p.setViewport({ width, height: 800, deviceScaleFactor: 1 });
+  await p.goto('file://' + dir + '/_sheet.html', { waitUntil: 'networkidle0' });
+  await p.screenshot({ path: file, type: 'jpeg', quality: 82, fullPage: true });
+};
+for (const k of 'ABC') {
+  const f = n => `<figure><img src="${k}-${n}.jpg"><figcaption>${n.replace('station-', '').replace(/-/g, ' · ')}</figcaption></figure>`;
+  await shot(`<h1>${O[k][0]}</h1><p>${O[k][1]} Real data: events.json from the live log, 2026-12-19 (day 14:30, night 23:43 Bangkok time).</p>
+    <div class="g"><div class="col d">${f('station-1440-day')}${f('station-1440-night')}</div>
+    <div class="col m"><div class="g">${f('station-393-day')}${f('station-393-night')}</div></div>
+    <div class="col"><div class="d" style="width:520px"><figure><img src="${k}-hall-1440.jpg" style="width:520px"><figcaption>hall · 1440</figcaption></figure></div><div class="m">${f('hall-393')}</div></div></div>`,
+    `${out}/sheet-${k}.jpg`, 2160);
+}
+await shot(`<h1>Scrubber options: compare</h1><p>Three places for a 24 h replay of the station. Each shows the CCTV playback caption over the scene. Pick: A with the last and next event buttons of C and the hall of B (see plan.md).</p>
+  <div class="cmp">${'ABC'.split('').map(k => `<div class="${k === 'A' ? 'pick' : ''}"><h2>${O[k][0]}${k === 'A' ? '<span class="tag">PICK</span>' : ''}</h2><p>${O[k][1]}</p>
+  <div class="row"><img class="dk" src="${k}-station-1440-day.jpg"><img class="ph" src="${k}-station-393-night.jpg"></div>
+  <div class="row" style="margin-top:10px"><img class="dk" src="${k}-hall-1440.jpg"><img class="ph" src="${k}-station-393-day.jpg"></div></div>`).join('')}</div>`,
+  `${out}/compare.jpg`, 2280);
+await b.close(); fs.unlinkSync(dir + '/_sheet.html'); console.log('sheets ok');
