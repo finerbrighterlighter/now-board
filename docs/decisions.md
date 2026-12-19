@@ -4,6 +4,7 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | The header hides the station name until the board gives it (3 s at most; then the default "Central" shows). | On a slow network both pages showed "Central" for about a second, then the real name. |
 | 2026-12-19 | A train tag that would show only in part at the left or right edge of the view moves fully inside the view. A tag fully outside the view stays outside. | A phone chip at the screen edge was cut in half (the L chip in the night check). In a 45 s run: partly cut tags in 66 of 180 samples before, 0 after. |
 | 2026-12-19 | First load: the page shows the field colour until `board.json`, `now.json` and the duck bundle are in (2.5 s at most). Then the scene fades in (0.35 s; no fade with reduced motion). On a phone the departures panel is a pill from the first paint. The weather box waits for `now.json`. | On a slow network the first frames showed a flat green page with the open departures list, then a dark scene with empty tiles and "No recent weather", then the real scene. |
 | 2026-12-19 | The hall header on a phone (600 px or less) is the logo, the Station button and the clock. It does not show the station name. | At 390 and 430 px the name wrapped to two lines beside the button. At 389 px or less it was already hidden. Now all phone widths have the same bar. The station page shows the name. |
