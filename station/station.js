@@ -1774,6 +1774,10 @@ function placeTags() {
     if (t.tag._w == null) { t.tag._w = t.tag.offsetWidth; t.tag._hh = t.tag.offsetHeight; }
     const [x, y] = tagAnchor(t); on.push({ t, x, y, w: t.tag._w, h: t.tag._hh });
   }
+  // a tag that would show in part comes fully inside the view (a chip at the left edge was cut in half); a tag fully
+  // outside stays there
+  const vx0 = wrap.scrollLeft - padX, vx1 = vx0 + wrap.clientWidth;
+  for (const it of on) if (it.x + it.w / 2 > vx0 && it.x - it.w / 2 < vx1) it.x = clamp(it.x, vx0 + it.w / 2 + 6, Math.max(vx0 + it.w / 2 + 6, vx1 - it.w / 2 - 6));
   on.sort((a, b) => b.y - a.y || trains.indexOf(a.t) - trains.indexOf(b.t)); // y is the tag's bottom edge
   const done = [];
   for (const it of on) {
