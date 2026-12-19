@@ -62,6 +62,7 @@ Rows marked `unverified (tap)` need a person to tap or click on the live page. A
 | F28 | Laptop jobs show "closed" when the laptop is off ("suspended for the night" from 19:00 to 07:00) and "maintenance" when a job fails | line W, fib box, information line | `board.json` `fib` has the state; the W row shows "sealed · pushed …" when open | `board/build.py`, `board/events.py` |
 | F29 | The status duck and the status line show the worst state: delayed, maintenance, departed or on time | header duck; phone status line | One duck shows; phone line says "All N lines running" when calm | `web/app.js`, `web/header.tmpl.html` |
 | F30 | Offline easter egg: when the board is more than 10 min old (or the edge says offline), the station shows "Camera lost" (a still grey picture, NO SIGNAL plate) and the hall board reads OFFLINE / NO SIGNAL | both pages | Board older than 10 min: the screenshot shows the NO SIGNAL plate and the OFFLINE flaps; a new board brings the scene back | `web/header.tmpl.html` (`NB.age`, `NB.load`, `nowTop`), `station/station.js` (`camera`), `web/app.js` (`offline`), `web/app.css` |
+| F31 | The last 24 h of station events are public, for a later replay | `/events.json` | HTTP 200; `to` is less than 2 min old; only the keys in `docs/pages.md` "events.json" | `board/events.py` (`publish`), `board.py`, `cf/worker.js` |
 
 ## Not in scope
 

@@ -18,6 +18,10 @@ The log keeps RETAIN (25 h) plus, for each value fact, its last line before the 
 knows the weather and the line states. A run appends its new lines. It writes the whole file again with a temp file
 and a rename only when a line is more than one hour past the cut, when the file has more than CAP lines, or when a
 line is corrupt.
+
+publish() writes the public copy (www/events.json, served at /events.json) each run: the last 24 h (PUBLIC) plus the
+value lines at the window start, in a compact form of only the fields that board.json already shows. Key list:
+docs/pages.md "events.json".
 """
 from __future__ import annotations
 
@@ -205,3 +209,63 @@ def update(path, net, inp, board, now, retain=RETAIN, cap=CAP):
         with open(path, "a", encoding="utf-8") as f:  # one write of whole lines
             f.write("".join(_line(e) for e in add))
     return len(add)
+
+
+PUBLIC = timedelta(hours=24)  # the replay window of the station scrubber
+NAME_MAX = 40  # a longer name is cut: names come from network.json and board.json, never from error text
+# The public copy has one table per kind. Each row starts with "s": whole seconds from "from" (negative for the
+# value lines before the window). Columns (also in docs/pages.md):
+#   c cargo   [s, stop id, line, name, sealed 0/1]
+#   a arrival [s, line, name, stops, sealed 0/1]
+#   s state   [s, line id or "fib", state]
+#   p pax     [s, file id, count]
+#   w wx      [s, cond, temp, wind, band, wet, snow, frost]
+
+
+def _s(v):
+    return v[:NAME_MAX] if isinstance(v, str) else None
+
+
+def _n(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _row(e, s):
+    """The public row of one log line, or None. An allow list: a field not named here never leaves the server."""
+    k = e["kind"]
+    sl = 1 if e.get("sealed") is True else 0
+    if k == "cargo" and _s(e.get("line")) and _s(e.get("name")):
+        return "c", [s, _s(e["id"]), _s(e["line"]), _s(e["name"]), sl]
+    if k == "arrival" and _s(e.get("name")):
+        return "a", [s, _s(e["id"]), _s(e["name"]), _n(e.get("stops")) or 0, sl]
+    if k == "state" and _s(e.get("state")):
+        return "s", [s, _s(e["id"]), _s(e["state"])]
+    if k == "pax" and _n(e.get("n")) is not None:
+        return "p", [s, _s(e["id"]), _n(e["n"])]
+    if k == "wx":
+        return "w", [s, _s(e.get("cond")) or "unknown", _n(e.get("temp")), _n(e.get("wind")) or 0, _s(e.get("band")),
+                     _n(e.get("wet")) or 0, _n(e.get("snow")) or 0, _n(e.get("frost")) or 0]
+    return None
+
+
+def public(log, now, span=PUBLIC):
+    """The public copy of the log at `now`: a dict for events.json. Pure."""
+    start = now - span
+    out = {"v": 1, "from": build._iso(start), "to": build._iso(now), "c": [], "a": [], "s": [], "p": [], "w": []}
+    t0 = src._parse_iso(out["from"]).timestamp()  # whole seconds, as "from"
+    for e in window(log, start):
+        at = src._parse_iso(e["t"])
+        if at > now or not isinstance(e.get("id"), str):
+            continue
+        r = _row(e, round(at.timestamp() - t0))
+        if r:
+            out[r[0]].append(r[1])
+    return out
+
+
+def publish(log_path, out_path, now, span=PUBLIC):
+    """Write the public copy of the log at `log_path` to `out_path` (temp file and rename). Returns the row count."""
+    log, _ = read(log_path)
+    pub = public(log, now, span)
+    build.write_atomic(out_path, pub)
+    return sum(len(pub[k]) for k in "caspw")

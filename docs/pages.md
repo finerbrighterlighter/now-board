@@ -317,6 +317,23 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 | `?lat=63.4&lon=10.4&zone=Europe/Oslo&city=…` | A different place |
 | `?aurora=6`, `?holiday=Name`, `?visitors=6`, `?reduced` | Aurora, bunting, visitors, reduced motion |
 
+### events.json (the replay data)
+
+`board.py` writes `www/events.json` each run (temp file and rename), beside `board.json`. It is the public copy of `logs/events.jsonl` (`board/events.py` `publish`) for a later station scrubber. The Worker serves `/events.json` as a data file (the same last-good and offline rule as `board.json`). The pages do not read it yet. A scrubber must fetch it only when the visitor opens the replay, never for the first paint.
+
+| Key | Content |
+|---|---|
+| `v` | Format version (1) |
+| `from`, `to` | UTC ISO times of the window: `to` is the run time, `from` is 24 h before it |
+| `s` (first column of each row) | Whole seconds from `from`. A negative value is a value line from before the window: the value at the window start |
+| `c` cargo | `[s, stop id, line, name, sealed]`: a collector stop dropped data in the Yard. A sealed stop (`sealed` 1) has its wagon name |
+| `a` arrival | `[s, line, name, stops, sealed]`: a train reached Central (as `board.json` `arrivals`) |
+| `s` state | `[s, line id or "fib", state]`: the state from this time |
+| `p` pax | `[s, file id, count]`: the passenger count of a site file (platform 1) |
+| `w` wx | `[s, cond, temp, wind, band, wet, snow, frost]`: the weather that the station shows (the fields of `WX` in `station/station.js`) |
+
+Only these fields leave the server (an allow list in `_row`). Names are cut at 40 characters. There are no paths, hosts, URLs or error texts. Size: the live log of 14 h (2026-12-19) gives 51,136 B, 7,045 B gzip; a full day is about 90 KB, 12 KB gzip.
+
 ### Weight
 
 | View | Files | gzip | Budget |

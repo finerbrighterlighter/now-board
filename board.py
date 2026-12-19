@@ -71,11 +71,15 @@ def main(argv=None):
         board["surface"] = surface.update(os.path.join(a.state, "wx_history.json"), inp.now_json, now.timestamp())
     except Exception as e:
         warn(f"surface failed: {e!r}")
+    log = a.events or os.path.join(os.path.dirname(os.path.abspath(a.state)), "logs", "events.jsonl")
     try:  # arrivals, yard drops, state, passenger and weather changes, for the day replay
-        events.update(a.events or os.path.join(os.path.dirname(os.path.abspath(a.state)), "logs", "events.jsonl"),
-                      net, inp, board, now)
+        events.update(log, net, inp, board, now)
     except Exception as e:
         warn(f"events failed: {e!r}")
+    try:  # the public copy for the station scrubber: last 24 h, public fields only
+        events.publish(log, os.path.join(os.path.dirname(os.path.abspath(a.out)), "events.json"), now)
+    except Exception as e:
+        warn(f"events.json failed: {e!r}")
     build.write_atomic(a.out, board)
     return 0
 

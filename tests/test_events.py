@@ -185,3 +185,82 @@ def test_wx_follows_station_js_and_logs_only_changes(tmp_path):
     inp.now_json["weather"]["data"]["t"] = 33
     run(p, inp=inp)
     assert [e["temp"] for e in lines(p) if e["kind"] == "wx"] == [31, 33]
+
+
+# The public copy (www/events.json): last 24 h, value lines at the window start, public fields only.
+
+def iso(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def test_public_copy_window_and_value_lines():
+    log = [{"t": iso(NOW - timedelta(hours=26)), "kind": "wx", "id": "central", "cond": "rain", "temp": 20},
+           {"t": iso(NOW - timedelta(hours=25)), "kind": "wx", "id": "central", "cond": "snow", "temp": -1},
+           {"t": iso(NOW - timedelta(hours=25)), "kind": "state", "id": "F", "state": "late"},
+           {"t": iso(NOW - timedelta(hours=24, seconds=1)), "kind": "cargo", "id": "F05", "line": "F", "name": "Old"},
+           {"t": iso(NOW - timedelta(hours=2)), "kind": "cargo", "id": "J03", "line": "J", "name": "TOKENS", "sealed": True},
+           {"t": iso(NOW - timedelta(hours=1)), "kind": "arrival", "id": "F", "name": "MET Norway", "platform": "C", "stops": 3},
+           {"t": iso(NOW - timedelta(minutes=5)), "kind": "pax", "id": "now.json", "platform": "1", "n": 12},
+           {"t": iso(NOW + timedelta(minutes=5)), "kind": "pax", "id": "now.json", "n": 99}]  # future: not shown
+    pub = ev.public(log, NOW)
+    assert pub["from"] == "2026-12-07T09:00:00Z" and pub["to"] == "2026-12-08T09:00:00Z"
+    assert pub["w"] == [[-3600, "snow", -1, 0, None, 0, 0, 0]]  # the last weather before the window only
+    assert pub["s"] == [[-3600, "F", "late"]]
+    assert pub["c"] == [[22 * 3600, "J03", "J", "TOKENS", 1]]  # the old time fact is gone
+    assert pub["a"] == [[23 * 3600, "F", "MET Norway", 3, 0]]
+    assert pub["p"] == [[24 * 3600 - 300, "now.json", 12]]
+
+
+def test_public_copy_has_no_private_fields(tmp_path):
+    t = iso(NOW - timedelta(hours=1))
+    log = [{"t": t, "kind": "cargo", "id": "F05", "line": "F", "name": "x" * 90, "platform": "Y",
+            "path": "/home/someone/feeds/a.json", "url": "https://secret.example", "error": "Traceback boom"},
+           {"t": t, "kind": "state", "id": "F", "state": "late", "host": "oslo.tailnet", "note": "ssh failed"},
+           {"t": t, "kind": "debug", "id": "x", "msg": "/etc/passwd"}]
+    p = tmp_path / "events.jsonl"
+    p.write_text("".join(json.dumps(r) + "\n" for r in log))
+    out = tmp_path / "www" / "events.json"
+    assert ev.publish(str(p), str(out), NOW) == 2
+    text = out.read_text()
+    for bad in ("/home", "/etc", "http", "secret", "Traceback", "tailnet", "ssh", "debug", "platform"):
+        assert bad not in text
+    assert json.loads(text)["c"][0][3] == "x" * ev.NAME_MAX
+    assert [x.name for x in out.parent.iterdir()] == ["events.json"]  # no temp file left
+    assert stat.S_IMODE(os.stat(out).st_mode) == 0o644
+
+
+def test_public_copy_from_a_real_run_is_small_and_compact(tmp_path):
+    p = tmp_path / "events.jsonl"
+    run(p)
+    out = tmp_path / "events.json"
+    ev.publish(str(p), str(out), NOW)
+    text = out.read_text()
+    assert "\n" not in text and ", " not in text
+    pub = json.loads(text)
+    assert set(pub) == {"v", "from", "to", "c", "a", "s", "p", "w"}
+    assert pub["a"] and pub["s"] and pub["p"] and pub["w"]
+
+
+def test_public_copy_size_cap():
+    # A full log (CAP lines, all in the window) stays small; a real day is about 3 000 lines (~90 kB, ~12 kB gzip).
+    import gzip
+    log = []
+    for i in range(ev.CAP):
+        t = iso(NOW - timedelta(seconds=86_000 * i // ev.CAP))
+        log.append([{"t": t, "kind": "cargo", "id": "F07", "line": "F", "name": "arXiv · medRxiv · PubMed"},
+                    {"t": t, "kind": "arrival", "id": "J", "name": "work.json", "stops": 9, "sealed": True}][i % 2])
+    raw = json.dumps(ev.public(log, NOW), ensure_ascii=False, separators=(",", ":")).encode()
+    assert len(raw) < 400_000 and len(gzip.compress(raw)) < 60_000
+
+
+def test_cli_writes_the_public_copy_beside_board_json(tmp_path):
+    import importlib.util
+    from tests.test_build import ROOT
+    spec = importlib.util.spec_from_file_location("cli", ROOT / "board.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    assert cli.main(["--network", str(ROOT / "network.json"), "--feeds", str(tmp_path / "feeds"),
+                     "--now-json", str(tmp_path / "n.json"), "--place", str(tmp_path / "p.json"),
+                     "--state", str(tmp_path / "st"), "--out", str(tmp_path / "www" / "board.json")]) == 0
+    pub = json.loads((tmp_path / "www" / "events.json").read_text())
+    assert pub["v"] == 1 and pub["s"]
