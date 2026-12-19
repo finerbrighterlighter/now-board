@@ -161,3 +161,9 @@ Workers free plan: 100,000 requests a day. One open tab polls 2 files every 30 s
 The preview Worker serves the same bytes as now.htunteza.com for the pages and board.json. CORS answers only the three site origins; POST gives 405; templates give 404. The offline test Worker (origin `offline.invalid`): the hall got a 503 and showed OFFLINE at once; the station got the last good board (`x-origin: offline`) and switched to Camera lost when that copy passed 10 min. 0 page errors. The test Worker is deleted.
 
 Next: step 5 (route now.htunteza.com/* to the Worker) and the duck_station branch `now-status-json` wait for the owner.
+
+## Step 5 result (2026-12-19)
+
+Done. The route now.htunteza.com/* runs the Worker. `/index.html` gives 200 (only the Worker serves it). Pages are the same bytes as the build; board.json, now.json, openalex.json and github.json give 200; CORS answers only the three site origins. htunteza.com, the station and the hall load with 0 errors. `ops/deploy.sh` deploys the Worker after the oslo rsync.
+
+Not done yet: the transform rules "now: CORS allow" and "now: CORS strip" stay. With them the headers are correct today. They are created by duck_station `ops/oslo-now/expose_now.py`, so the removal goes with step 6 on a duck_station branch (the owner merges). `/status.json` gives 404 until the owner merges branch `now-status-json`.
