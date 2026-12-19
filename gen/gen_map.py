@@ -608,6 +608,10 @@ def with_header(page: str, which: str) -> str:
         svg = (ROOT / "web" / "ducks" / f"{m.group(1)}.svg").read_text(encoding="utf-8").strip()
         return svg.replace("<svg ", f'<svg data-duck="{m.group(1)}" aria-hidden="true" ', 1)
     body = re.sub(r"<!--DUCK:([\w-]+)-->", duck, body)
+    def mark(m: re.Match) -> str:  # the owner's house-style mark, inline: the server allowlist has no path for it
+        svg = (ROOT / "station" / "house-style" / f"{m.group(1)}.svg").read_text(encoding="utf-8").strip()
+        return svg.replace("<svg ", f'<svg class="{m.group(2)}" aria-hidden="true" ', 1)
+    body = re.sub(r"<!--MARK:([\w-]+) (\w+)-->", mark, body)
     return page.replace("<!--HEADER:HEAD-->", head, 1).replace("<!--HEADER:BODY-->", body, 1)
 
 
