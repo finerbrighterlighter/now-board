@@ -763,6 +763,19 @@ function shuttleTick(dt) {
 for (const sl of Object.values(SLOTS)) { const d = new Duck(sl.sealed ? 'sold' : 'old', sl.i, sl.j, sl.flow); d.slot = sl; sl.duck = d; }
 for (const pk of ['C', 'Y']) for (let k = 0; k < POOLS[pk].n; k++) { const [i, j] = POOLS[pk].spot(k); const d = new Duck('free', i, j, pk); d.home = true; POOLS[pk].list.push(d); }
 
+// ================= first load: the scene shows when its data is in =================
+// The canvas stays hidden (the page shows its plain ground colour) until board.json, now.json and the duck bundle are in,
+// or for 2.5 s at most. Before, the first frames showed a dark sky with empty tiles, then jumped to the real scene.
+const GATE = { board: false, wx: false, ducks: false };
+let shown = false;
+function reveal(k) {
+  if (k) GATE[k] = true;
+  if (shown || !(GATE.board && GATE.wx && GATE.ducks)) return;
+  shown = true; dirty = true; staticDirty = true; document.documentElement.classList.add('scene-on');
+  renderWxBox(); // the weather box waits for now.json too (no "No recent weather" flash)
+}
+setTimeout(() => { GATE.board = GATE.wx = GATE.ducks = true; reveal(); }, 2500);
+
 // ================= live data: board.json (spec 7.2) =================
 const YARD_SOURCES = {
   F01: ['Open-Meteo', ['p3:Feeds']], F03: ['WAQI', ['p3:Feeds']], F04: ['ER-API', ['p3:Feeds']], F05: ['MLB', ['p3:Feeds']],
@@ -838,6 +851,7 @@ async function poll() {
     if (!prev) { initFromBoard(b); wxUpdate(); } else if (b.generated_at !== prev.generated_at) applyBoard(b);
     if (prev && JSON.stringify(b.surface || null) !== JSON.stringify(prev.surface || null)) wxUpdate(); // wet, snow, frost from board.py
   } catch (e) { /* keep the last state; the header shows the data age */ }
+  reveal('board');
 }
 poll(); setInterval(poll, 30000);
 // readers without data in board.json run on the wall clock: Glance each minute, ink every 5 min
@@ -1085,6 +1099,7 @@ const HAZE = { good: 0, moderate: 0.06, sensitive: 0.14, unhealthy: 0.22, very: 
 const aqiBand = a => (isNaN(+a) ? (BANDS.includes(a) ? a : null) : BANDS[[50, 100, 150, 200, 300, Infinity].findIndex(x => +a <= x)]);
 async function pollNow() {
   try { const r = await fetch('now.json', { cache: 'no-store' }); if (r.ok) { NOWD = await r.json(); wxUpdate(); } } catch (e) { /* keep the last state */ }
+  reveal('wx');
 }
 const r1 = x => Math.round(clamp(+x || 0, 0, 1) * 10) / 10; // the page rounds each amount to 0.1 (at most 10 cache rebuilds a transition)
 function wxUpdate() {
@@ -1700,7 +1715,8 @@ let duckSrc = null; const duckWait = [];
 fetch('ducks.json?v=__DUCKS_V__').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(m => {
   duckSrc = {}; for (const [n, svg] of Object.entries(m)) duckSrc[n] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
   duckWait.splice(0).forEach(f => f());
-}).catch(() => { /* no ducks: the scene runs without them */ });
+  Promise.all(Object.values(duckImg).map(im => (im.decode ? im.decode().catch(() => {}) : 0))).then(() => reveal('ducks'));
+}).catch(() => reveal('ducks')); // no ducks: the scene runs without them
 function duckSet(im, name) { const go = () => { const u = duckSrc[name] || duckSrc.porter; if (u) im.src = u; }; if (duckSrc) go(); else duckWait.push(go); } // a missing duck: the plain porter
 for (const [k, name] of Object.entries(DUCK)) { const im = new Image(); im.onload = () => { duckRaster = null; dirty = true; }; duckSet(im, name); duckImg[k] = im; }
 function rasterDucks() {
@@ -1769,6 +1785,7 @@ function lampAt(c, i, j, z, colr) { const [x, y] = P(i, j, z); c.fillStyle = col
 let lastFrame = 0;
 const anyMoving = () => ducks.some(d => d.walk) || steamActive() || VISITORS.some(v => v.on && v.state !== 'wait') || crowsActive() || gesturesActive() || particlesActive() || DECK.moving || trains.some(t => (t.v || 0) > 0 || ['in', 'move', 'out', 'toDeck', 'back', 'fetch'].includes(t.state));
 function render(now) {
+  if (!shown) return; // first load: nothing to draw before the data is in
   const moving = anyMoving();
   const drift = (janitorMoving() && now - lastFrame > 125) || (WX.cond === 'partly' && now - lastFrame > 500) || (auroraStrength() > 0.02 && now - lastFrame > 250); // clouds at 2 fps, the aurora at 4 fps
   if (!dirty && !moving && !drift) return;  // nothing moves: skip the frame
@@ -2383,7 +2400,7 @@ const COND_LABEL = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', 
 const BAND_LABEL = { good: 'Good', moderate: 'Moderate', sensitive: 'Unhealthy for sensitive groups', unhealthy: 'Unhealthy', very: 'Very unhealthy', hazardous: 'Hazardous' };
 const wxBox = document.getElementById('wxbox');
 function renderWxBox() {
-  if (!wxBox) return;
+  if (!wxBox || !shown) return;
   const known = WX.cond && WX.cond !== 'unknown';
   const temp = WX.t == null ? '' : `${Math.round(WX.t) < 0 ? '\u2212' + Math.abs(Math.round(WX.t)) : Math.round(WX.t)}°`; // a real minus sign
   let h = `<b class="city">${WX.city || 'Central'}</b>`;

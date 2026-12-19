@@ -85,7 +85,7 @@ html{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a;font:400 1
    top edge tints the status bar navy. html and body never get overflow:hidden (it freezes Safari's colour sampler).
    Safari does not draw the page under the lower part of the tab bar and the home indicator: it fills that strip from the page
    background. station.js (rootGround) sets the html and body background to the ground colour at the bottom of the view. */
-body{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a}
+body{margin:0;height:100%;overscroll-behavior:none;background:#b7bf8f} /* the field colour: the plain ground before the first frame */
 p,h1{margin:0}
 /* the header (header.tmpl.html), fixed at the top edge on the station: Safari tints the status bar from it (as in duck_exhibition) */
 .top{position:fixed;left:0;right:0}
@@ -116,6 +116,9 @@ p,h1{margin:0}
 @supports (-webkit-touch-callout:none){@media (pointer:coarse) and (max-width:600px){:root{--iosfloor:80px}}}
 .top,.wxbox,.dep,.tip{touch-action:none} /* a swipe on them must not move the page (taps still work) */
 #cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
+/* first load: the scene fades in when its data is in (station.js adds .scene-on); until then the plain ground shows */
+#cv,#wx,#hud{opacity:0;transition:opacity .35s ease-out}.scene-on #cv,.scene-on #wx,.scene-on #hud{opacity:1}
+@media (prefers-reduced-motion:reduce){#cv,#wx,#hud{transition:none}}
 #wrap{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #sizer{position:relative;flex:none}
 #hud{position:absolute;left:0;top:0;width:0;height:0}
@@ -167,7 +170,7 @@ p,h1{margin:0}
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=ddc752f8" defer></script>
+<script src="station.js?v=eddb3f54" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -195,6 +198,7 @@ p,h1{margin:0}
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
 <ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2A</b><span>Glance</span><em id="dep2"></em></li><li><b>2B</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
+<script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
 <nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
 
