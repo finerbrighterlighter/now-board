@@ -131,3 +131,18 @@ def test_platform_codes_match_between_station_and_hall():
     assert "const PLAT_CODE = { p1: '1', p2: '2A', p3: '2B' }" in src
     assert "<b>1</b><b>2A</b><b>2B</b>" in hall and "PLATFORM 2A" in hall and "PLATFORM 2B" in hall
     assert "platform C" in hall  # arrivals come in at Central, as on the station's C side
+
+
+def test_live_tab_title_is_wired_on_both_pages():
+    # One title rule in the shared header script (tests/logic.test.mjs checks tabState); each page gives it its numbers.
+    page, hall, js = (WEB / "index.html").read_text(), (WEB / "hall.html").read_text(), (WEB / "app.js").read_text()
+    for html in (page, hall):
+        assert "window.nowTab = " in html and "/* tab:begin */" in html
+        assert re.search(r'<link rel="icon" href="duck\.svg\?v=[0-9a-f]{8}" type="image/svg\+xml">', html)  # calm: the plain duck
+    assert "nowTab(b, m, window.PS.waiting())" in page  # the station: the ducks on tiles are the waiting cargo
+    assert "nowTab(board, mins, null)" in js and "document.title" not in js  # the hall: board states only
+    src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
+    assert "waiting: () => Object.values(SLOTS).filter(waitsOn).length" in src
+    # quiet station: carry and clear holds the shuttle (busy hook) with a time limit, and a hidden tab keeps the work going
+    assert "busy: t => t.pending > 0 && NOW - t.loadAt < 90000" in src
+    assert "if (!document.hidden) return;" in src and "Date.now() - lastPoll < 55000" in src

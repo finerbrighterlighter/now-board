@@ -162,6 +162,7 @@ p,h1{margin:0}
     const live = m == null ? "Waiting for the board" : (b.central && b.central.city ? b.central.city + " time · " : "") + (m < 1 ? "board live" : `board ${m} min old`);
     if ($("#status").textContent !== live) $("#status").textContent = live;
     top.classList.toggle("old", m != null && m > OLD_MIN);
+    if (b && window.nowTab) nowTab(b, m, window.PS.waiting()); // the tab title (header script): the cargo that waits is the ducks on tiles
   }
   tick(); setInterval(tick, 1000);
 
