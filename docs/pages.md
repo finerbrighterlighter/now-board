@@ -376,7 +376,7 @@ Place of the deck: 1000 px and wider, in the bottom band left of the departures 
 | Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 63,844 B (2026-12-19) | 70 KB (71,680 B) |
 | Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | 40,993 B (2026-12-19) | 60 KB (61,440 B) |
-| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,563 B (2026-12-20) | 8 KB (8,192 B) |
+| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,553 B (2026-12-20) | 8 KB (8,192 B) |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
 Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
