@@ -2407,7 +2407,7 @@ if (document.fonts) document.fonts.ready.then(() => { if (!touched) firstView();
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
 window.PS = {
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
-  remaining, departure, yardArrival, lineArrival, get BOARD() { return BOARD; },
+  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
     ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,
     overlay: wxc.width * wxc.height * 4, variants: variantBytes(), textures: 4 * 256 * 256 * 4 + 2 * 64 * 64 * 4 }) };
