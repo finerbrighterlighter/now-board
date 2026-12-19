@@ -122,7 +122,7 @@ One look for each kind of data (owner, 2026-12-19). The box on a train, the box 
 
 Parcels on trains (`parcelAt` in station.js, since 2026-12-19):
 
-- The box has the tile size (the same raster, so the same night tint). A Yard wagon stacks its parcels 0.45 tiles apart (`PARCEL_H`, the height of the kit box). A Central van shows one box in its open door.
+- The box has the tile size (the same raster, so the same night tint). A Yard wagon stacks its parcels 0.32 tiles apart (`PARCEL_H`, the height of the one kit box: one box is one parcel). A Central van shows one box in its open door.
 - At the hall face the box is cut like the wagon: a clip path with the front face on a vertical line and the top face on the slant of the cut plane. The fade at the line end uses the alpha of the train.
 - There is no canvas-drawn parcel any more.
 

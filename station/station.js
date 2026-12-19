@@ -1888,10 +1888,10 @@ function rasterDucks() {
     duckRaster[k] = pair;
   }
 }
-// a parcel on a wagon or in the van: the kit cargo of the tiles (new data), the same size; the stack step is the kit
-// stack height. The hall face cuts it as a box 0.6 u deep and 0.45 u high: the front face (v + 0.3) on a vertical
-// line, the top face on the slant of the cut plane. The far end needs no cut: the fade is at 0 there.
-const PARCEL_H = 0.45;
+// a parcel on a wagon or in the van: the kit cargo of the tiles (new data, one box), the same size; the stack step is
+// the kit box height (0.32 u). The hall face cuts it as a box 0.6 u deep and 0.32 u high: the front face (v + 0.3) on a
+// vertical line, the top face on the slant of the cut plane. The far end needs no cut: the fade is at 0 there.
+const PARCEL_H = 0.32;
 function parcelAt(c, axis, sealed, u, w, z, l0, h0) {
   const im = duckRaster && duckRaster[sealed ? 'ns' : 'n']; if (!im || u + 0.5 <= l0 || u - 0.5 >= h0) return;
   const at = (uu, ww, zz) => (axis === 'i' ? PR(uu, ww - 0.5, zz) : PR(ww - 0.5, uu, zz)), [x, y] = at(u, w, z), dw = 1.9 * U;
