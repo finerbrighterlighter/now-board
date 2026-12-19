@@ -33,6 +33,8 @@ p,h1{margin:0}
 .zoom button:active,#fols:active{transform:translate(-4px,4px);box-shadow:none}
 .zoom #zfit{font:700 14px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .zoom button:focus-visible,.fol button:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+/* Sound: raised when off; pressed (into its shadow) with the sound waves when on, as the exhibition's Sound control */
+#zsnd svg{width:22px;height:22px;vertical-align:middle}#zsnd .w{opacity:0}#zsnd[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}#zsnd[aria-pressed=true] .w{opacity:1}
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
 .dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
@@ -124,7 +126,7 @@ p,h1{margin:0}
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
-<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
+<nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
 <div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button id="fols" type="button">Stop</button></div>
 
 <div class="tip" id="tip" hidden></div>

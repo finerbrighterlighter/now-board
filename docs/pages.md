@@ -12,7 +12,7 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 | `board.json` arrivals | A train of the line arrives at Central, unloads, then stays on a siding for part of its line's interval |
 | `board.json` collector drops | The Yard goods train, one wagon per drop |
 | `board.json` output writes | The reader shuttles leave: 1 htunteza.com, 2 Glance, 3 ink |
-| A slot's newest cargo | A porter on the slot tile while the cargo waits for its shuttle. An empty tile: the cargo is delivered. Sealed cargo waits behind the grille |
+| A slot's newest cargo | A parcel (a closed carton) on the slot tile while the cargo waits for its shuttle. An empty tile: the cargo is delivered. Sealed cargo has navy tape and waits behind the grille |
 | `now.json` weather, air, place | Sky, sun, light, clouds, rain, snow, fog and haze, the city on the water tower, the weather box |
 | `board.json` surface | Wet, snowy and frosty ground. `board/surface.py` keeps 24 h of weather on the server |
 | `now.json` aurora, holidays | Aurora curtains (far north only), bunting on a holiday |
@@ -32,10 +32,10 @@ The tab title and the tab icon show a problem at a glance, also while the tab is
 | Calm | name · data railway | None (the plain `duck.svg`) |
 
 The hall puts "Departure hall · " in front of the title. The name is the station name from `board.json`.
-The title does not count waiting cargo. Glance cargo waits up to 60 min by design, so the count is almost never 0, and a signal that is always on teaches the reader to ignore it. The scene shows waiting cargo as ducks on tiles.
+The title does not count waiting cargo. Glance cargo waits up to 60 min by design, so the count is almost never 0, and a signal that is always on teaches the reader to ignore it. The scene shows waiting cargo as parcels on tiles.
 The badge icon is the duck on a 64 px canvas with the badge at the bottom right. The cap and the eye stay clear at 16 px. The title changes at most once in 4 s.
 The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old"), and the header turns red on both when the board is more than 3 min old.
-The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
+The zoom buttons (+, −, Fit) and the Sound button stand in a small column at the top right of the scene. A tap on a duck, a tile, a train, a sign or the sky opens a ticket card. A tap on something that moves cargo also starts the follow mode (see below).
 Fit and the first view use the free area of the scene: below the header, and on a phone above the weather box and the departures panel. The station measures these parts at the start, on resize and when the fonts are in. The scene can pan its top clear of the header and its bottom above the panels.
 Every card and label goes through `safe()` in `station.js`. It keeps only a few text tags, and only `class` and `style`. So a preview parameter or a song title cannot inject markup.
 
@@ -96,30 +96,80 @@ One runner, `runTrain` in `station.js`, moves all trains. Each train has the con
 | `lo`, `hi`, `fade`, `seen` | The drawn part of the track (cut at the hall face or the plaza), the fade into the meadow, the visible end |
 | `front`, `puff`, `fwd` | The tag over the far end, the puff point, the states that move toward `end` |
 
-Central adds its traverser states (`ready`, `toDeck`, `onDeck`, `back`, `stabled`, `fetch`) in its `step` hook. The shuttle `busy` hook is `t.pending > 0`: the shuttle stays until the porter loads are in (90 s at most).
+Central adds its traverser states (`ready`, `toDeck`, `onDeck`, `back`, `stabled`, `fetch`) in its `step` hook. The shuttle `busy` hook is `t.pending > 0`: the shuttle stays until the crew loads are in (90 s at most).
 
-#### Quiet station: carry and clear
+#### Parcels on tiles and the platform crew
 
-Motion shows real work. A duck stands on a tile only while its cargo waits for its shuttle (state `new` or `snew`). An empty tile means: the cargo is delivered. The tile keeps its colour and its letter.
+Motion shows real work (calm technology). A porter brings the cargo from its train, sets the parcel down on its tile and walks back to its pool. A parcel on a tile is cargo that waits for its shuttle. An empty tile means: the cargo is delivered. New cargo replaces the parcel on its tile: a tile holds one parcel. No duck stands on a tile.
 
-| Step | What the porter does |
+`sl.box` holds the tile state: 0 no parcel, 1 the parcel waits, 2 the crew will load it.
+
+Two crew ducks per platform load the shuttles. They stand at the platform edge, past the buffer end of the track, at the end of the cross aisle: platform 1 at i = 13.45, j = 2.2 and 2.8; platform 2 at j = 14.05, i = 2.2 and 2.8. No lane and no tile is there. The platform 2 crew loads Glance (2A) and ink (2B).
+
+| Step | What the crew does |
 |---|---|
-| The shuttle stops | `loadShuttle` (the `arrive` hook) sends each porter whose cargo the shuttle takes to the door. `t.pending` counts the loads. Glance takes only widgets whose cache expired |
-| Out | The porter carries the parcel to the shuttle door |
+| The shuttle stops | `loadShuttle` (the `arrive` hook) puts one job per waiting parcel in the platform queue (`CREW[..].q`). `t.pending` counts the jobs. Glance takes only widgets whose cache expired |
+| To the tile | A free crew duck walks along the edge to the door, then the back walk to the tile |
+| At the tile | It picks the parcel up (0.6 s). The tile is now empty |
+| Out | It carries the parcel to the shuttle door on the out walk |
 | At the door | It puts the parcel in (0.6 s); `t.pending` goes down by 1 |
-| Back | It walks back to its tile with no cargo |
-| On the tile | It fades out (0.4 s; no fade with reduced motion). It stays hidden on the tile. The duck bundle has no "old cargo" poses |
-| The next cargo comes | The hidden porter fades in and walks back to its pool, as before. The carrier stays on the tile |
+| Back | It walks back along the edge to its spot |
 
-Each walk is a one-way loop: out on one lane, back on another, so two porters never meet head-on. The lane tags let a porter wait behind a porter that walks the same way (`Duck.ahead`).
+Two loads run at a time per platform. The shuttle stays until all loads are in (90 s at most). A job for a shuttle that has left puts its parcel back to "waits".
 
-| Platform | Out | Back |
+Each walk is a one-way loop: out on one lane, back on another, so two ducks never meet head-on. The lane tags let a duck wait behind a duck that walks the same way (`Duck.ahead`).
+
+| Platform | Out (tile to door) | Back (door to tile) |
 |---|---|---|
 | 1 | Along the lane between rows B and A (i = 11.2) to j = 3.4, then to the door at the platform edge | Along the platform edge, then into the tile (row A) or through the gap in row A next to the tile (row B) |
 | 2, front row | Straight to the edge at the tile; along the edge to the end of the shuttle when the tile is past it | The same way back |
 | 2, store | Out of the store on the aisle side, up the Yard carrier lane, along the front-row walkway (j = 11.9), through the out gap (ink 5.0, Glance 8.2) | Along the edge to the back gap (ink 6.6, Glance 9.8), the front-row return walkway (j = 12.45), the Yard return lane, the store row's carrier walkway |
 
-A tap on a tile opens its card, also when the tile is empty. The card shows the line and the label, the cargo and its refresh time. It also shows the state (waiting, loading or delivered) and the next shuttle. The porter pools stand as before.
+A tap on a tile opens its card, also when the tile is empty. The card shows the line and the label, the cargo and its refresh time. It also shows the state (waiting, loading or delivered) and the next shuttle. Idle crew ducks make a small gesture every 30 to 60 s (hop, turn, look at the departure board).
+
+#### Follow mode
+
+A tap follows one thing, as in Mini Tokyo 3D. The camera eases to it (no easing with reduced motion) and zooms in to 110 % (or keeps a larger zoom).
+
+| Tap on | Follows |
+|---|---|
+| A train or its tag, with cargo | One parcel of the train: train, porter, tile (it waits), crew duck, shuttle, until the shuttle is out of view |
+| A train or its tag, without cargo (a shuttle, an empty train) | The train, until it is out of view |
+| A duck that carries cargo | That parcel, from the duck on |
+| A tile with a parcel | That parcel, from the tile on |
+
+The tap also opens the card of the followed thing under the chip. The card changes with the parcel (the train card, the duck card, the tile card). A tap on the card closes it; a tap on the chip text opens it again. Desktop hover cards stop while the follow mode is on.
+
+The chip sits under the header, left of the zoom column. It shows the line code in the line colour, one status sentence ("Feeds · waits for the ink shuttle") and a Stop button. At the end it says "on its way to ink. Follow ends." and the button says Close.
+
+| The user | Result |
+|---|---|
+| Taps Stop or Close, presses Escape, or taps empty ground | The follow mode ends; the zoom goes back to the zoom before |
+| Pans or zooms (drag, pinch, wheel, +, −, Fit) | The follow mode ends; the user's view stays |
+
+The station finds a pan by the user when the scroll position is not the one that the camera set in the last frame. The train tags are buttons, so a keyboard user can start the follow mode with Tab and Enter.
+
+#### Station sound
+
+The Sound button (a speaker, `aria-pressed`) is off by default. The page keeps the choice in `localStorage` (`station2-sound`). It makes sound with Web Audio only; there are no audio files.
+
+| Event | Sound |
+|---|---|
+| A Yard or line train stops | A soft chime (1.8 s); a pitch per line on a pentatonic scale from C4 (Yard, then the lines in the `COL` order) |
+| A shuttle leaves | Two short notes (E5, C5) |
+
+The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the tap on the Sound button, or the first tap on the page when the sound was on at the last visit. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it shows the sound waves.
+
+#### Destination signs
+
+Each portal hood has a navy LED plate (`BOARDS` entries `s1` and `s2`). They do not change the scene size.
+
+| Sign | Text | Card (tap) |
+|---|---|---|
+| Platform 1 hood | "htunteza.com" and the age of `now.json` ("3 min ago") | The site update age and the shuttle state |
+| Platform 2 hood | "Glance" and "ink" | The next 2A and 2B shuttles |
+
+At the first phone zoom the sign text is too small to read; the tap target and the card carry the data. At 110 % the platform 1 text is legible.
 
 ### The way into the departure hall
 
@@ -166,7 +216,7 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | about 74 KB | 75 KB |
+| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | 76,654 B (2026-12-19: 146 B left) | 75 KB (76,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 

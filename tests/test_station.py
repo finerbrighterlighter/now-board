@@ -146,3 +146,21 @@ def test_live_tab_title_is_wired_on_both_pages():
     assert "busy: t => t.pending > 0 && NOW - t.loadAt < 90000" in src
     assert "Date.now() - lastPoll < 55000" in src and "document.hidden) return;" not in src
     assert "porter-old-data" not in src and "porter-sealed-old" not in src  # delivered cargo has no duck
+
+
+def test_parcels_crew_follow_sound_and_signs_are_wired():
+    page = (WEB / "index.html").read_text()
+    src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
+    # parcels wait on their tiles (sl.box); two crew ducks per platform load the shuttles; no hidden tile porters
+    assert "const waitsOn = sl => sl.box === 1;" in src and "sl.box = 1; sl.refreshed = d.cargo.at" in src
+    assert "for (const k of [0, 1])" in src and "d.crew = c" in src
+    assert "d.hidden" not in src and "FADE_MS" not in src and "homeTile" not in src
+    # follow mode: the chip with the line code, one sentence and a raised Stop button; it is in the tab order
+    assert '<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button id="fols" type="button">Stop</button></div>' in page
+    assert "function folTick(dt)" in src and "work(dt); folTick(dt);" in src
+    # sound: off by default, a toggle in the zoom column, remembered; Web Audio only (no audio files), silent while hidden
+    assert '<button id="zsnd" type="button" aria-pressed="false" aria-label="Sound">' in page
+    assert "localStorage.getItem(SKEY) === '1'" in src and "if (document.hidden || !SND" in src
+    assert not re.search(r"\.(mp3|ogg|wav|m4a)\b", src + page)
+    # destination signs: LED plates on the portal hoods, with cards (BOARDS entries)
+    assert "{ id: 's1', plane: 'i', f: SITE_I" in src and "{ id: 's2', plane: 'j', f: GI_J" in src

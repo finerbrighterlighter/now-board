@@ -594,8 +594,8 @@ function makeTrain(f, o, veh, meta) { // vehicles from the hall end; u0 at the c
 function runTrain(t, dt) {
   const f = t.cfg, s = t.state;
   if (s === 'wait') { if (f.go && f.go(t)) { t.state = 'in'; t.v = 0; } }
-  else if (s === 'in') { if (!(f.blocked && f.blocked(t)) && approachV(t, 'u0', f.stop, f.vin, f.ain, dt)) { t.state = 'dwell'; t.stopT = 0; f.arrive(t); } }
-  else if (s === 'dwell') { if (!(f.busy && f.busy(t)) && (t.stopT += dt) > f.dwell && (!f.free || f.free(t))) { t.state = 'out'; t.v = 0; if (f.leave) f.leave(t); } }
+  else if (s === 'in') { if (!(f.blocked && f.blocked(t)) && approachV(t, 'u0', f.stop, f.vin, f.ain, dt)) { t.state = 'dwell'; t.stopT = 0; f.arrive(t); if (t.kind !== 'S') chime(t.line); } }
+  else if (s === 'dwell') { if (!(f.busy && f.busy(t)) && (t.stopT += dt) > f.dwell && (!f.free || f.free(t))) { t.state = 'out'; t.v = 0; if (f.leave) f.leave(t); if (t.kind === 'S') { tone(659, 0, 0.3, 0.04); tone(523, 0.16, 0.5, 0.04); } } }
   else if (s === 'out') { t.v = Math.min(f.vout, t.v + f.aout * dt); t.u0 += t.v * dt; if (t.u0 > f.end) { dropTrain(t); if (f.gone) f.gone(t); } }
   else if (f.step) f.step(t, dt);
 }
@@ -990,6 +990,9 @@ const BOARDS = [ // live LED plates; hit areas in floor coords at their height
   { id: 'hallY', plane: 'i', f: HB + 0.02, c0: -3.95, c1: -1.9, z0: 1.75, z1: 2.55, code: 'Y', hint: () => `<b>Yard</b> · collectors drop data here.<br>${hallLed('Y')}<br><small>A goods train brings one wagon per drop. The Yard porters carry the parcels to Glance and ink.</small>` },
   { id: 'hallC', plane: 'j', f: HB + 0.02, c0: -3.95, c1: -1.9, z0: 1.75, z1: 2.55, code: 'C', hint: () => `<b>Central</b> · line trains into the hub.<br>${hallLed('C')}<br><small>After unloading, a train rolls onto the traverser and stands on a siding for a while.</small>` },
   { id: 'plaza', plane: 'i', f: 16.25, c0: 14.6, c1: 17.0, z0: 0.6, z1: 1.8, code: '1·2', hint: () => `<b>Departures</b><br>1 htunteza.com: ${plazaLed('p1')}<br>2A Glance: ${plazaLed('p2')}<br>2B ink: ${plazaLed('p3')}` },
+  // destination signs on the portal hoods (owner, 2026-12-19): where the shuttles go and the reader's state; a tap opens the card
+  { id: 's1', plane: 'i', f: SITE_I, c0: 12.7, c1: 14.2, z0: 0.48, z1: 1.4, code: '1', hint: () => `<b>Platform 1 · to htunteza.com</b><br>The site was updated ${LEDS.s1}<br>Shuttle: ${plazaLed('p1')}<br><small>The shuttle takes new cargo when the site writes now.json.</small>` },
+  { id: 's2', plane: 'j', f: GI_J, c0: 11.85, c1: 13.1, z0: 0.48, z1: 1.4, code: '2', hint: () => `<b>Platform 2 · to Glance and ink</b><br>2A Glance: ${plazaLed('p2')}<br>2B ink: ${plazaLed('p3')}<br><small>Glance takes widgets whose cache expired; ink takes all new cargo.</small>` },
 ];
 function hitBoard(wx, wy) {
   for (const b of BOARDS) {
@@ -1182,6 +1185,23 @@ const fitZ = () => Math.min(wrap.clientWidth / WW, freeH() / WH);
 document.getElementById('zin').onclick = () => setZoom(Z * 1.25);
 document.getElementById('zout').onclick = () => setZoom(Z / 1.25);
 document.getElementById('zfit').onclick = () => { setZoom(fitZ()); centerOn(WW / 2, WH / 2); };
+// ---- Station sound (owner, 2026-12-19): off by default, remembered; Web Audio only, no files. A soft chime when a train
+// stops (a pitch per line, as Listen to Wikipedia: Yard, then the lines in the COL order on a pentatonic scale), two short
+// notes when a shuttle leaves. Low volume; nothing while the tab is hidden. Audio starts only after a tap (browser rule):
+// the toggle tap, or the first tap on the page when the sound was on at the last visit.
+const snd = document.getElementById('zsnd'), SKEY = 'station2-sound';
+let AC = null, SND = (() => { try { return localStorage.getItem(SKEY) === '1'; } catch (e) { return false; } })();
+snd.setAttribute('aria-pressed', SND);
+function unlock() { if (!SND) return; if (!AC) try { AC = new AudioContext(); } catch (e) { return; } if (AC.state === 'suspended') AC.resume(); }
+snd.onclick = () => { SND = !SND; snd.setAttribute('aria-pressed', SND); try { localStorage.setItem(SKEY, +SND); } catch (e) { /* private mode */ } if (SND) unlock(); else if (AC) AC.suspend(); };
+addEventListener('pointerup', unlock); addEventListener('keydown', unlock);
+function tone(f, at, d, v) {
+  if (document.hidden || !SND || !AC || AC.state !== 'running') return;
+  const o = AC.createOscillator(), a = AC.createGain(), s = AC.currentTime + at;
+  o.frequency.value = f; a.gain.setValueAtTime(0, s); a.gain.linearRampToValueAtTime(v, s + 0.02); a.gain.exponentialRampToValueAtTime(1e-4, s + d);
+  o.connect(a).connect(AC.destination); o.start(s); o.stop(s + d);
+}
+function chime(line) { const k = Object.keys(COL).indexOf(line) + 1, f = 262 * 2 ** (([0, 2, 4, 7, 9][k % 5] + 12 * (k / 5 | 0)) / 12); tone(f, 0, 1.8, 0.06); tone(f * 2, 0, 0.9, 0.02); }
 addEventListener('keydown', e => { if (e.key === '+' || e.key === '=') setZoom(Z * 1.25); if (e.key === '-') setZoom(Z / 1.25); });
 wrap.addEventListener('wheel', e => {
   if (!e.ctrlKey && !e.metaKey) return;
@@ -1242,7 +1262,7 @@ function plazaLed(pid) {
   return `Next ${nextDeparture(pid)}`;
 }
 function updateLeds() {
-  const v = { hallY: hallLed('Y'), hallC: hallLed('C'), p1: plazaLed('p1'), p2: plazaLed('p2'), p3: plazaLed('p3') };
+  const o = outSeen['now.json'], v = { s1: o ? `${mins(NOW - o)} ago` : '–', hallY: hallLed('Y'), hallC: hallLed('C'), p1: plazaLed('p1'), p2: plazaLed('p2'), p3: plazaLed('p3') };
   for (const k in v) if (LEDS[k] !== v[k]) { LEDS[k] = v[k]; dirty = true; }
 }
 
@@ -2029,6 +2049,7 @@ function render(now) {
     pl.sort((a, b) => a.k - b.k).forEach(o => o.f()); }
   drawOps(g, BOARD_OPS);
   for (const vv of VISITORS.filter(x => x.on && x.j > 0 && x.i > 16.9).sort((a, b) => a.i + a.j - b.i - b.j)) drawVisitor(g, vv);
+  drawLedPanel(g, BOARDS[3], [['', 'htunteza.com'], ['', LEDS.s1 || '']]); drawLedPanel(g, BOARDS[4], [['', 'Glance'], ['', 'ink']]);
   drawLedPanel(g, BOARDS[2], [['1', LEDS.p1 || ''], ['2', LEDS.p2 || ''], ['3', LEDS.p3 || '']]);
   drawCloudShadows(g); drawAuroraFloor(g);
   // golden hour and blue hour colour
@@ -2440,6 +2461,7 @@ const PORTALS = opsOf(() => { const STONE = '#b3aa98', COURSE = '#968d7c', RIM =
   };
   barrel('i', GI_J, 11.8, PLAZA.i0 + 0.05, CUT_Z + 0.02, 1.45);
   barrel('j', SITE_I, 12.6, PLAZA.j0 + 0.05, CUT_Z + 0.02, 1.45);
+  for (const b of BOARDS.slice(3)) b.plane === 'i' ? boxW(P, b.f - 0.08, b.f, b.c0, b.c1, b.z0, b.z1, NAVY) : boxW(P, b.c0, b.c1, b.f - 0.08, b.f, b.z0, b.z1, NAVY); // the sign plates
 });
 const STAFF = {
   master: { i: 13.95, j: 16.0, name: 'on-time', flip: false },
