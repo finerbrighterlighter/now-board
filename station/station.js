@@ -555,13 +555,13 @@ function approachV(t, key, target, vmax, acc, dt) { // move t[key] toward target
 }
 function addTrain(t) {
   t.cap = t.state === 'stabled' ? WX.snow : WX.snow * 0.5; // arriving trains bring half the snow
-  t.tag = document.createElement('button'); t.tag.className = 'ttag'; t.tag._train = t; hud.appendChild(t.tag);
+  t.tag = document.createElement('button'); t.tag.className = 'ttag'; t.tag._train = t; t.tag.setAttribute('aria-label', `${t.meta.code} ${t.meta.title}`); hud.appendChild(t.tag);
   trains.push(t); renderTag(t); dirty = true; return t;
 }
 function dropTrain(t) { t.tag.remove(); trains.splice(trains.indexOf(t), 1); dirty = true; }
 function renderTag(t) {
-  const m = t.meta, label = m.short ? m.short(t) : m.title, h = `<b style="background:${m.colour};color:${m.ink || '#fff'}">${m.code}</b>${label}`;
-  if (t.tag._h !== h) { t.tag.innerHTML = safe(h); t.tag._h = h; t.tag.classList.toggle('mini', !label); }
+  const m = t.meta, label = m.short ? m.short(t) : m.title, h = `<b style="background:${m.colour};color:${m.ink || '#fff'}">${m.code}</b>${label ? `<span>${label}</span>` : ''}`;
+  if (t.tag._h !== h) { t.tag.innerHTML = safe(h); t.tag._h = h; t.tag._w = null; t.tag.classList.toggle('mini', !label); } // _w: measure again
 }
 function trainHint(t) { const m = t.meta; return `<b>${m.title}</b><br>${m.sub(t)}<br>` + m.rows(t).map(r => (r.done ? '✓ ' : '▸ ') + r.text).join('<br>'); }
 // a train's vehicles from its rear (u0) forward; along = the axis coordinate, across = the fixed one
@@ -1262,6 +1262,7 @@ function resize() {
   VW = wrap.clientWidth; VH = wrap.clientHeight; measureInsets();
   cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
   applyPad(); staticDirty = true; dirty = true; duckRaster = null;
+  for (const t of trains) t.tag._w = null; // the tag form changes at the phone width
   if (typeof wxOverlayKick === 'function') wxOverlayKick();
 }
 addEventListener('resize', resize);
@@ -1735,12 +1736,34 @@ function drawTrain(c, t) {
   c.globalAlpha = 1;
 }
 function trainKey(t) { const [, i1, , j1] = trainBox(t); return i1 + j1; }
-function placeTag(t) { // the tag rides over the shuttle's front, or over the loco of a line or Yard train (its hall end)
-  const vis = trainVisible(t) && !['hold', 'stabled', 'wait'].includes(t.state) && !(t.kind === 'S' && t.state === 'wait');
+// Train tags: each rides over its train. Where two tags would overlap, the lower one keeps its place and the upper one
+// moves up above it (the Yard goods and a line train both end at the hall corner; the shuttles meet at the portals).
+// On a phone a tag is the code chip only (CSS); a tap opens the ticket with the full text.
+const TAG_GAP = 4;
+function tagAnchor(t) { // over the shuttle's front, or over the loco of a line or Yard train (its hall end); sizer px
   const tip_ = t.kind === 'S' ? t.u0 + t.len - 1.2 : Math.max(HB + 1, t.u0 + 1.2), [x, y] = t.axis === 'i' ? P(tip_, t.c, t.z + 1.9) : P(t.c, tip_, t.z + 1.9);
-  const tr = `translate(${(x * Z).toFixed(1)}px,${(y * Z).toFixed(1)}px) translate(-50%,-100%)`;
-  if (t.tag._tr !== tr) { t.tag.style.transform = tr; t.tag._tr = tr; }
-  const op = vis ? '1' : '0'; if (t.tag.style.opacity !== op) { t.tag.style.opacity = op; t.tag.style.pointerEvents = vis ? '' : 'none'; }
+  return [x * Z, y * Z];
+}
+function placeTags() {
+  const on = [];
+  for (const t of trains) {
+    const vis = trainVisible(t) && !['hold', 'stabled', 'wait'].includes(t.state);
+    const op = vis ? '1' : '0'; if (t.tag.style.opacity !== op) { t.tag.style.opacity = op; t.tag.style.pointerEvents = vis ? '' : 'none'; }
+    if (!vis) continue;
+    if (t.tag._w == null) { t.tag._w = t.tag.offsetWidth; t.tag._hh = t.tag.offsetHeight; }
+    const [x, y] = tagAnchor(t); on.push({ t, x, y, w: t.tag._w, h: t.tag._hh });
+  }
+  on.sort((a, b) => b.y - a.y || trains.indexOf(a.t) - trains.indexOf(b.t)); // y is the tag's bottom edge
+  const done = [];
+  for (const it of on) {
+    for (let k = 0; k < 8; k++) {
+      const o = done.find(o => Math.abs(o.x - it.x) < (o.w + it.w) / 2 + TAG_GAP && it.y - it.h < o.y + TAG_GAP && it.y + TAG_GAP > o.y - o.h);
+      if (!o) break; it.y = o.y - o.h - TAG_GAP;
+    }
+    done.push(it);
+    const tr = `translate(${it.x.toFixed(1)}px,${it.y.toFixed(1)}px) translate(-50%,-100%)`;
+    if (it.t.tag._tr !== tr) { it.t.tag.style.transform = tr; it.t.tag._tr = tr; }
+  }
 }
 function lampAt(c, i, j, z, colr) { const [x, y] = P(i, j, z); c.fillStyle = colr; c.beginPath(); c.arc(x, y, U * 0.07, 0, Math.PI * 2); c.fill(); }
 let lastFrame = 0;
@@ -1843,7 +1866,7 @@ function render(now) {
   drawAir(g, v);
   rootGround(v);
   if (DEBUG) drawDebug();
-  for (const t of trains) placeTag(t);
+  placeTags();
 }
 function drawDebug() {
   const line = (a, b, colr) => { const [x0, y0] = P(a[0], a[1], 0.01), [x1, y1] = P(b[0], b[1], 0.01); g.strokeStyle = colr; g.lineWidth = 1.5 / Z; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };

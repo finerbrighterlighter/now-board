@@ -134,6 +134,9 @@ p,h1{margin:0}
 .tip b{font-weight:700}
 .tip small{display:block;margin-top:4px;color:#4a5878}
 .ttag.mini{padding:3px}
+.ttag::before{content:"";position:absolute;inset:-8px} /* a 44 px tap area around the chip */
+/* phones: a tag is the code chip only, so four trains do not cover a fifth of the scene. A tap opens the ticket. */
+@media (max-width:600px){.ttag{padding:3px}.ttag>span{display:none}}
 .tip[hidden]{display:none}
 .wxbox{position:absolute;left:calc(12px + var(--sal));bottom:calc(12px + var(--bb));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
 .wxbox[hidden]{display:none}
@@ -164,7 +167,7 @@ p,h1{margin:0}
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=571f7f5b" defer></script>
+<script src="station.js?v=ddc752f8" defer></script>
 </head>
 <body>
 <header class="top" id="top">
