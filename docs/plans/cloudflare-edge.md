@@ -131,10 +131,10 @@ board.json is built every 60 s; browsers poll every 30 s. Only board.json shows 
 |---|---|---|---|
 | 0 | feeds status.json (above); board.py reads it | `sources.py` freshness readers, live_check file-age code, registry `glance` flag | go |
 | 1 | Coverage report and baseline | (finds dead code today) | go |
-| 2 | Worker on a preview host (now-edge.htunteza.com): pages + the 5 JSON files from oslo, CORS for htunteza.com origins | — | go |
+| 2 | Worker on a preview host (now-edge.htunteza.com): pages + the 5 JSON files from oslo, CORS for htunteza.com origins | — | done 2026-12-19 (`cf/README.md`) |
 | 3 | Offline layer (Camera lost, hall OFFLINE) on `NB.age()` | the separate "board old" code paths | go |
 | 4 | Check: htunteza.com tiles read now.json through the preview (CORS), station and hall, stop oslo Caddy for 12 min on the preview to see Camera lost | — | — |
-| 5 | Move the route now.htunteza.com/* to the Worker | the transform rule "now: CORS" | owner's go (duck_station: owner merges) |
+| 5 | Move the route now.htunteza.com/* to the Worker (a route, not a custom domain: `cf/README.md`) | the transform rule "now: CORS" | owner's go (duck_station: owner merges) |
 | 6 | Caddy serves the 5 JSON files only | the page handlers in the Caddyfile, `ops/deploy.sh` rsync, oslo `~/Sandbox/now_board/www` (with the unused `house-style/`) | owner's word for the oslo file removal |
 
 Rollback for 5: remove the Worker route; the proxy goes back to Caddy (step 6 not done yet).

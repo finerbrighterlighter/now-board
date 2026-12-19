@@ -1,0 +1,15 @@
+{
+  "name": "now-edge",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs && cf build",
+    "deploy": "node build.mjs && cf deploy",
+    "deploy:offline": "node build.mjs && cf deploy --mode offline",
+    "test": "node --test ../tests/worker.test.mjs"
+  },
+  "devDependencies": {
+    "cf": "^1.2.0",
+    "wrangler": "^4.176.0"
+  }
+}
