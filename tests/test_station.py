@@ -75,7 +75,7 @@ def test_hall_is_a_page_and_old_links_go_there():
     assert "/^#(board|map|departures|platforms)$/" in page
     # the hall page: its own scroll, navy bars at the top, the way back in the header
     assert 'viewport-fit=cover' in hall and '<meta name="theme-color" content="#00205B">' in hall
-    assert '<a id="tostation" href="./">' in hall and "now.htunteza.com · departure hall" in hall
+    assert '<a id="tostation" href="./">' in hall and '<span class="here">Departure hall</span>' in hall  # the sign names the place
     assert "traverseTo" in js and '"Escape"' in js
     for gone in ("embed", "hallframe", "postMessage", "hall:close", "frameGo", "inert", "PS.pause", "padding-bottom:110px"):
         for name, text in (("index.html", page), ("hall.html", hall), ("app.js", js), ("app.css", (WEB / "app.css").read_text())):
@@ -92,8 +92,8 @@ def test_one_header_on_both_pages():
     assert '<html lang="en" data-page="station">' in page and '<html lang="en" data-page="hall">' in hall
     top = lambda html: re.search(r'<header class="top" id="top">.*?</header>', html, re.S).group(0)
     a, b = top(page), top(hall)
-    assert "data railway" in a and "departure hall" in b
-    assert re.sub(r'<a id="tostation".*?</a>\n', "", b).replace("departure hall", "data railway").replace(' role="status"', "") == a
+    assert "eyebrow" not in a + b  # the mark stands alone in the bar (owner, 2026-12-19)
+    assert re.sub(r'<a id="tostation".*?</a>\n', "", b).replace(' role="status"', "") == a
     # the move: a cross-document view transition, none for reduced motion, the header named so it stays
     assert "@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}" in head
     assert "view-transition-name:top" in head and "pagereveal" in head and "pageswap" in head

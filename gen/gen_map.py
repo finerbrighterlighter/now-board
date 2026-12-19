@@ -589,8 +589,8 @@ def _v(path: pathlib.Path) -> str:
 
 # The header of both pages: one source (web/header.tmpl.html), so the move between the pages shows one header that stays.
 HEADER_PAGES = {
-    "station": {"PLACE": "data railway", "BACK": "", "STATUSROLE": ""},
-    "hall": {"PLACE": "departure hall", "STATUSROLE": ' role="status"',
+    "station": {"BACK": "", "STATUSROLE": ""},
+    "hall": {"STATUSROLE": ' role="status"',
              "BACK": '<a id="tostation" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" '
                      'fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</a>'},
 }

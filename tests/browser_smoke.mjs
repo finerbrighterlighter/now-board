@@ -33,7 +33,7 @@ try {
   await ev(`document.getElementById('depmore').click()`); await sleep(1500);
   check(await where() === '/hall.html', 'the panel link opens the hall page');
   check(await ev(`document.documentElement.scrollHeight > innerHeight + 200 && document.scrollingElement.scrollHeight > innerHeight`), 'the hall scrolls as a document');
-  check(await ev(`document.querySelector('.eyebrow').textContent.endsWith('departure hall')`), 'the hall header says departure hall');
+  check(await ev(`document.querySelector('.sign .here').textContent === 'Departure hall'`), 'the hall sign names the departure hall');
   // a hash link inside the hall, then the Station link: back to the station entry, not to the hash entry
   await ev(`document.querySelector('a[href="#platforms"]').click()`); await sleep(300);
   await ev(`document.getElementById('tostation').click()`); await sleep(1500);

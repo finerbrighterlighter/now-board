@@ -55,8 +55,11 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 .sign .wrap{display:flex;align-items:center;min-height:68px}
 .sign .it{display:flex;align-items:center;gap:14px;height:40px;padding-right:28px;margin-right:28px;border-right:3px solid;
   color:inherit;font:700 25px/1 var(--sans);letter-spacing:.01em;text-decoration:none}
+.sign .here{display:flex;align-items:center;height:40px;padding:0 14px;margin-right:28px;background:var(--navy);color:#fff;font:700 25px/1 var(--sans);letter-spacing:.01em;white-space:nowrap} /* the name of the place, as on a station sign (owner, 2026-12-19: out of the header) */
 .pics{margin-left:auto;display:flex;gap:6px}
 .picto{width:40px;height:40px;padding:9px;background:var(--navy)}
+@media (max-width:1279px){.sign .here{display:none}} /* the place name only where the sign has room for it */
+@media (max-width:1023px){.pics{display:none}.sign .it{font-size:21px;white-space:nowrap;padding-right:18px;margin-right:18px}} /* the three links on one line */
 .sign.thin{margin-top:24px}
 .sign.thin .wrap{min-height:56px}
 .sign.thin .it{border:0;font-size:21px}
