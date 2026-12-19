@@ -271,7 +271,7 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 63,732 B (2026-12-19) | 75 KB (76,800 B) |
+| Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 63,844 B (2026-12-19) | 70 KB (71,680 B) |
 | Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |

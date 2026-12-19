@@ -13,7 +13,7 @@ import pathlib
 import sys
 
 VIEWS = {
-    "station": (["index.html", "station.js", "duck.svg"], 76800),
+    "station": (["index.html", "station.js", "duck.svg"], 71680),
     "ducks": (["ducks.json"], 12800),
     "hall": (["hall.html", "app.js", "app.css", "map-wide.svg"], 61440),
 }
