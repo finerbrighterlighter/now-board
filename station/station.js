@@ -25,7 +25,6 @@ function safe(html) {
 // band 2 the floor (ducks, grilles, sorted by i + j), band 3 in front of the floor (shuttles, near lips, plaza).
 // Live data from board.json (spec 7.2); nothing is simulated.
 const q = new URLSearchParams(location.search);
-const DEBUG = q.has('debug');
 const U = 40, C30 = Math.cos(Math.PI / 6), S30 = 0.5;
 const PR = (i, j, z = 0) => [(i - j) * C30 * U, (i + j) * S30 * U - z * U];
 
@@ -955,7 +954,7 @@ function work(dt) { // the cargo work: trains, the crossroads lock, the porters
 }
 function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = Date.now();
-  work(dt);
+  work(dt); folTick(dt);
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
   for (const d of ducks) if (!d.path.length && !d.task && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } // idle ducks look around
   render(now);
@@ -1021,6 +1020,7 @@ function weatherHint() {
   return t + '<small>Rain streaks, flakes and flash times are drawn to illustrate; the state itself is real.</small>';
 }
 function ticket(x) {
+  if (x.hit) x = x.hit; // the card of what the follow mode follows now
   let code = '', colour = NAVY, ink = YELLOW, html = '';
   if (x._duck || x._tile) { const d = x._duck, sl = x._tile || (d.cargo && SLOTS[d.cargo.slotKey]); html = d ? d.hint() : slotHint(sl); if (sl) { code = sl.line; colour = COL[sl.line]; ink = '#fff'; } }
   else if (x._train) { const m = x._train.meta; html = trainHint(x._train); code = m.code; colour = m.colour; ink = m.ink || '#fff'; }
@@ -1031,17 +1031,16 @@ function ticket(x) {
   else if (x._wx) { html = weatherHint(); code = 'W'; colour = '#2b3e6c'; ink = '#fff'; }
   return `<div class="stub" style="background:${colour};color:${ink}">${code}</div><div class="body">${html}</div>`;
 }
-function show(e) {
+function hitAt(e) {
   const b = e.target.closest && e.target.closest('.ttag');
-  let hit = null;
-  if (b) hit = { _train: b._train };
-  else {
-    const [wx_, wy_] = toWorld(e.clientX, e.clientY), wx = wx_, wy = wy_;
-    const d = hitDuck(wx, wy), sl = d ? null : hitTile(wx, wy), t = d || sl ? null : hitTrain(wx, wy), bd = d || sl || t ? null : hitBoard(wx, wy);
-    const vi = d ? null : hitVisitor(wx, wy), st = d || vi ? null : hitStaff(wx, wy), cr = d || vi || st ? null : hitCrows(wx, wy);
-    const wh = d || sl || t || bd || vi || cr || st ? null : hitWeather(wx_, wy_);
-    hit = vi ? { _vis: vi } : st ? { _staff: st } : cr ? { _crow: true } : d ? { _duck: d } : sl ? { _tile: sl } : t ? { _train: t } : bd ? { _board: bd } : wh ? { _wx: true } : null;
-  }
+  if (b) return { _train: b._train };
+  const [wx, wy] = toWorld(e.clientX, e.clientY);
+  const d = hitDuck(wx, wy), sl = d ? null : hitTile(wx, wy), t = d || sl ? null : hitTrain(wx, wy), bd = d || sl || t ? null : hitBoard(wx, wy);
+  const vi = d ? null : hitVisitor(wx, wy), st = d || vi ? null : hitStaff(wx, wy), cr = d || vi || st ? null : hitCrows(wx, wy);
+  const wh = d || sl || t || bd || vi || cr || st ? null : hitWeather(wx, wy);
+  return vi ? { _vis: vi } : st ? { _staff: st } : cr ? { _crow: true } : d ? { _duck: d } : sl ? { _tile: sl } : t ? { _train: t } : bd ? { _board: bd } : wh ? { _wx: true } : null;
+}
+function show(e, hit = hitAt(e)) {
   tipFor = hit;
   window.PS && (PS.lastHit = hit ? Object.keys(hit)[0] : null);
   if (!hit) { tip.hidden = true; wrap.style.cursor = ''; return; }
@@ -1055,16 +1054,93 @@ setInterval(() => {
   updateLeds();
   if (tipFor && !tip.hidden) tip.innerHTML = safe(ticket(tipFor));
 }, 500);
-wrap.addEventListener('scroll', () => { tip.hidden = true; dirty = true; });
-// a tap while a ticket is open only closes it (the floor is dense, so "tap elsewhere" nearly always lands on a duck)
+wrap.addEventListener('scroll', () => { if (!FOL) tip.hidden = true; dirty = true; });
 function closeTip() { tip.hidden = true; tipFor = null; wrap.style.cursor = ''; }
-wrap.addEventListener('click', e => { if (!tip.hidden && !e.target.closest('.ttag')) return closeTip(); show(e); });
+// ---- Follow mode (owner, 2026-12-19; as Mini Tokyo 3D): a tap on a train, its tag, a duck with cargo or a tile with a parcel
+// follows it, and its card docks under the follow chip. Cargo is followed as one parcel along its chain: train, porter,
+// tile (waits), crew duck, shuttle, until the shuttle is out of view. The camera eases to it (no easing with reduced
+// motion) at a zoom that a phone can read, and goes back to the old zoom on Stop, Escape or a tap on empty ground. A pan
+// or a zoom by the user ends the follow mode and keeps the user's view.
+// Phases: tr (on a train), d (a duck carries it), tile (it waits on its tile), sh (on a shuttle, or a train without cargo).
+const fol = document.getElementById('fol'), folt = document.getElementById('folt'), fols = document.getElementById('fols');
+let FOL = null;
+const has = (d, k) => d.cargo && d.cargo.slotKey === k;
+const cargoOf = t => [...(t.parcels || []), ...(t.wagons || []).flatMap(w => w.parcels)];
+function folFrom(h) { // what a tap follows, or null (then it opens the card only)
+  const t = h._train, d = h._duck, sl = h._tile;
+  if (t) { const p = cargoOf(t)[0]; return p ? { ph: 'tr', t, key: p.slotKey } : { ph: 'sh', t }; }
+  if (d && d.cargo) return { ph: 'd', d, key: d.cargo.slotKey };
+  if (sl && sl.box) return { ph: 'tile', key: sl.key };
+  return null;
+}
+function follow(F) {
+  const z0 = FOL ? FOL.z0 : Z;
+  FOL = F; F.z0 = z0; fol.hidden = false; fols.textContent = 'Stop';
+  setZoom(Math.max(Z, 1.1), undefined, undefined, false);
+  F.cx = (wrap.scrollLeft + wrap.clientWidth / 2 - padX) / Z; F.cy = (wrap.scrollTop + INSET.t + freeH() / 2 - padY) / Z;
+  F.z = Z; F.sx = wrap.scrollLeft; F.sy = wrap.scrollTop;
+  folTick(0); folCard(1);
+}
+function folCard(open) { // the card of the followed thing, under the chip
+  if (!open) return closeTip();
+  tipFor = FOL; tip.innerHTML = safe(ticket(FOL)); tip.hidden = false;
+  const r = fol.getBoundingClientRect(); tip.style.left = r.left + 'px'; tip.style.top = r.bottom + 8 + 'px';
+}
+function folStop(back) {
+  if (!FOL) return;
+  const z = FOL.z0; FOL = null; fol.hidden = true; closeTip();
+  if (back) setZoom(z, undefined, undefined, false);
+}
+const ST_WORD = { wait: 'waits', in: 'comes in', dwell: 'stands at the stop', out: 'leaves', stabled: 'stands on a siding' };
+function folTick(dt) {
+  const F = FOL; if (!F || F.end) return;
+  if (Z !== F.z || Math.abs(wrap.scrollLeft - F.sx) > 2 || Math.abs(wrap.scrollTop - F.sy) > 2) return folStop(); // the user took the camera
+  const k = F.key, sl = SLOTS[k], plat = sl && PLAT_NAME[sl.pid];
+  let t = F.t, d = F.d, pt, msg;
+  if (F.ph === 'tr') {
+    d = ducks.find(o => has(o, k) && !o.crew);
+    if (d) { F.ph = 'd'; F.d = d; } else if (!cargoOf(t).some(p => p.slotKey === k)) F.end = 1;
+    else { pt = trainPt(t, t.u0 + t.len / 2, 1); msg = `${t.state === 'in' ? 'comes in' : 'waits'} on the ${t.kind === 'Y' ? 'Yard goods' : NAME[t.line] + ' train'}`; F.hit = { _train: t }; }
+  }
+  if (F.ph === 'd') {
+    if (has(d, k)) { if (d.put) F.t = d.put; pt = [d.x, d.y - 20]; msg = d.crew ? `the crew carries it to the ${plat} shuttle` : `a porter carries it to platform ${PLAT_CODE[sl.pid]}`; F.hit = { _duck: d }; }
+    else if (d.crew) F.ph = 'sh'; else F.ph = 'tile';
+  }
+  if (F.ph === 'tile') {
+    d = ducks.find(o => has(o, k) && o.crew);
+    if (d) { F.ph = 'd'; F.d = d; pt = [d.x, d.y - 20]; }
+    else if (sl.box) { pt = P(sl.ti, sl.tj, 0.4); msg = sl.box > 1 ? 'the crew comes for it' : `waits for the ${plat} shuttle`; F.hit = { _tile: sl }; }
+    else F.end = 1;
+  }
+  if (F.ph === 'sh') {
+    t = F.t;
+    if (!trains.includes(t) || (t.state === 'out' && !trainVisible(t))) F.end = 1;
+    else { pt = trainPt(t, t.u0 + t.len / 2, 1); msg = k ? (t.state === 'out' ? `leaves for ${plat}` : `on the ${plat} shuttle`) : ST_WORD[t.state] || 'moves'; F.hit = { _train: t }; }
+  }
+  if (F.end) { msg = k ? `on its way to ${plat}. Follow ends.` : 'out of view. Follow ends.'; fols.textContent = 'Close'; }
+  const m = k ? null : F.t.meta, h = `<b style="background:${k ? COL[sl.line] : m.colour};color:${k ? '#fff' : m.ink || '#fff'}">${k ? sl.line : m.code}</b><span>${k ? sl.label : m.title} · ${msg}</span>`;
+  if (F.h !== h) { folt.innerHTML = safe(h); F.h = h; }
+  if (!pt) return;
+  const e = REDUCED_M || !dt ? 1 : 1 - Math.exp(-4 * dt);
+  F.cx += (pt[0] - F.cx) * e; F.cy += (pt[1] - F.cy) * e; centerOn(F.cx, F.cy); F.sx = wrap.scrollLeft; F.sy = wrap.scrollTop;
+}
+folt.onclick = () => folCard(tip.hidden);
+fols.onclick = () => folStop(1);
+// a tap: follow what it hits, if it can be followed; else a tap while a ticket is open only closes it; a tap on empty
+// ground ends the follow mode; else the card
+wrap.addEventListener('click', e => {
+  const h = hitAt(e), f = h && folFrom(h);
+  if (f) return follow(f);
+  if (!tip.hidden) return closeTip();
+  if (FOL && !h) return folStop(1);
+  show(e, h);
+});
 tip.addEventListener('click', closeTip);
-addEventListener('keydown', e => { if (e.key === 'Escape') closeTip(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') { closeTip(); folStop(1); } });
 let lastPointer = 'mouse';
 wrap.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
-// hover cards only for a real mouse: a phone tap sends a simulated mousemove before its click
-if (matchMedia('(hover: hover)').matches) wrap.addEventListener('mousemove', e => { if (lastPointer !== 'mouse') return; if (e.target.closest('.ttag')) return show(e); const [wx, wy] = toWorld(e.clientX, e.clientY); if (hitDuck(wx, wy) || hitTile(wx, wy) || tipFor) show(e); });
+// hover cards only for a real mouse (a phone tap sends a simulated mousemove before its click), and not in the follow mode
+if (matchMedia('(hover: hover)').matches) wrap.addEventListener('mousemove', e => { if (lastPointer !== 'mouse' || FOL) return; if (e.target.closest('.ttag')) return show(e); const [wx, wy] = toWorld(e.clientX, e.clientY); if (hitDuck(wx, wy) || hitTile(wx, wy) || tipFor) show(e); });
 const ZMIN = 0.25, ZMAX = 2.5, ZKEY = 'station2-zoom';
 // The free area of the view: the fixed header covers the top of #wrap, and on a phone the weather box and the departures
 // panel make a band at the bottom (on iOS above the tab bar). Fit, the first view and the zoom focus use the free area, and
@@ -1967,19 +2043,7 @@ function render(now) {
   }
   drawAir(g, v);
   rootGround(v);
-  if (DEBUG) drawDebug();
   placeTags();
-}
-function drawDebug() {
-  const line = (a, b, colr) => { const [x0, y0] = P(a[0], a[1], 0.01), [x1, y1] = P(b[0], b[1], 0.01); g.strokeStyle = colr; g.lineWidth = 1.5 / Z; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
-  for (const sl of Object.values(SLOTS)) {
-    const cp = carryPath(sl), rp = returnPath(sl, POOLS[sl.flow].spot(0));
-    let a = sl.flow === 'C' ? DOOR_C : DOOR_Y; for (const p of cp) { line(a, p, 'rgba(220,30,30,.6)'); a = p; }
-    a = [sl.i, sl.j]; for (const p of rp) { line(a, p, 'rgba(30,120,220,.5)'); a = p; }
-  }
-  for (const pk of ['C', 'Y']) for (let k = 0; k < POOLS[pk].n; k++) { const [i, j] = POOLS[pk].spot(k); const [x, y] = P(i, j, 0); g.fillStyle = '#0a0'; g.fillRect(x - 2, y - 2, 4, 4); }
-  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, 330 * DPR, 18 * DPR); g.fillStyle = '#fff'; g.font = `${11 * DPR}px monospace`;
-  g.fillText(`lock ${LOCK.axis || '-'} in ${LOCK.inside.size} wait ${LOCK.waiters.length} · deck ${DECK.job ? DECK.job.type + DECK.job.step : 'idle'} · Q ${CEN.queue.length}`, 4 * DPR, 13 * DPR);
 }
 // ================= weather overlay (design 7.3, performance 1 to 5) =================
 // A second canvas above the scene at DPR 1, the size of the view: rain, sleet and snow as pattern fills, 24 splash
@@ -2292,7 +2356,6 @@ function variant(name) {
   return v.ras;
 }
 setInterval(() => { const tn = performance.now(); for (const [k, v] of VARIANTS) if (tn - v.used > 60000) { v.img.src = ''; VARIANTS.delete(k); } }, 20000);
-const variantBytes = () => [...VARIANTS.values()].reduce((n, v) => n + (v.ras ? v.ras.width * v.ras.height * 4 : 0), 0);
 function drawKit(c, name, x, y, scale, flip, alpha = 1, tf) { // a kit duck at world (x, y) feet; returns false while loading
   const r = variant(name); if (!r) return false;
   const w = 1.9 * U * scale, h = w * r.height / r.width;
@@ -2475,10 +2538,7 @@ if (document.fonts) document.fonts.ready.then(() => { if (!touched) firstView();
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
 window.PS = {
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
-  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return BOARD; },
-  mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
-    ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,
-    overlay: wxc.width * wxc.height * 4, variants: variantBytes(), textures: 4 * 256 * 256 * 4 + 2 * 64 * 64 * 4 }) };
+  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return BOARD; } };
 
 // ---- the weather box (owner, 2026-12-12): place, temperature and condition, air; the aurora only when the data has it ----
 const COND_LABEL = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', rain: 'Rain', sleet: 'Sleet', snow: 'Snow', storm: 'Thunderstorm' };

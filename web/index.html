@@ -143,10 +143,10 @@ p,h1{margin:0}
 .top{position:fixed;left:0;right:0}
 /* zoom: floats on the scene, top right */
 .zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;touch-action:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
-.zoom button{width:44px;height:40px;padding:0;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
-.zoom button:active{transform:translate(-4px,4px);box-shadow:none}
+.zoom button,#fols{width:44px;height:40px;padding:0;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
+.zoom button:active,#fols:active{transform:translate(-4px,4px);box-shadow:none}
 .zoom #zfit{font:700 14px/1 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
-.zoom button:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+.zoom button:focus-visible,.fol button:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
 .dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
@@ -155,9 +155,15 @@ p,h1{margin:0}
 .dep .more svg{width:15px;height:15px}
 .dep .more:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .dep.folded .more{margin-top:10px}
-@media (max-width:600px){.zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}}
-@media (hover:hover){.zoom button:hover{background:var(--yellow);color:var(--navy)}.dep .more:hover{text-decoration:underline}}
-@media (pointer:coarse){.zoom button{height:44px}.dep .more{min-height:44px}}
+/* the follow chip: under the header, clear of the zoom column; the line code, one status sentence, Stop */
+.fol{position:fixed;z-index:8;top:calc(var(--hh) + 12px);left:calc(12px + var(--sal));right:calc(88px + var(--sar));max-width:520px;display:flex;align-items:center;gap:8px;padding:6px 10px 8px 8px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff}
+.fol[hidden]{display:none}
+#folt{flex:1;display:flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:inherit;font:700 14px/1.2 var(--sans);text-align:left;cursor:pointer}
+#folt b{flex:none;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
+#fols{flex:none;width:auto;padding:0 12px;font:700 14px/1 var(--sans)}
+@media (max-width:600px){.zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}.fol{top:calc(var(--hh) + 8px);left:calc(8px + var(--sal));right:calc(80px + var(--sar))}}
+@media (hover:hover){.zoom button:hover,#fols:hover{background:var(--yellow);color:var(--navy)}.dep .more:hover{text-decoration:underline}}
+@media (pointer:coarse){.zoom button,#fols{height:44px}.dep .more{min-height:44px}}
 *{box-sizing:border-box}
 /* the scene: in flow, one large viewport tall, so it runs under the tab bar. No z-index: the panels inside it keep their
    place among the header, the zoom and the ticket. The page does not scroll: only #wrap pans. */
@@ -166,7 +172,7 @@ p,h1{margin:0}
    or the safe area, whichever is more. iOS phones have a floor: Safari 26 floats its tab bar about 80 px over the page. */
 :root{--tabgap:0px;--iosfloor:0px;--bb:max(var(--sab),var(--tabgap),var(--iosfloor))}
 @supports (-webkit-touch-callout:none){@media (pointer:coarse) and (max-width:600px){:root{--iosfloor:80px}}}
-.top,.wxbox,.dep,.tip{touch-action:none} /* a swipe on them must not move the page (taps still work) */
+.top,.wxbox,.dep,.tip,.fol{touch-action:none} /* a swipe on them must not move the page (taps still work) */
 #cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
 /* first load: the scene fades in when its data is in (station.js adds .scene-on); until then the plain ground shows */
 #cv,#wx,#hud{opacity:0;transition:opacity .35s ease-out}.scene-on #cv,.scene-on #wx,.scene-on #hud{opacity:1}
@@ -222,7 +228,7 @@ p,h1{margin:0}
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
 @media (prefers-reduced-motion:reduce){.dep li em.flip{animation:none}}
 </style>
-<script src="station.js?v=f7cf2357" defer></script>
+<script src="station.js?v=371c5c47" defer></script>
 </head>
 <body>
 <header class="top" id="top">
@@ -255,6 +261,7 @@ p,h1{margin:0}
 <script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
 <nav class="zoom" aria-label="Zoom the station"><button id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></nav>
+<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button id="fols" type="button">Stop</button></div>
 
 <div class="tip" id="tip" hidden></div>
 <script>
