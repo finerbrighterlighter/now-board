@@ -36,7 +36,9 @@ const HINT = {
   P: 'The city I am in. No fixed time.', X1: 'My papers and their citations. Every 6 h.', X2: 'My public code activity. Every 6 h.',
   J: 'Sealed: a name and a time only.',
 };
-const DUCK = { free: 'porter', new: 'porter-new-data', snew: 'porter-sealed-new' }; // free, or with a parcel (no old poses)
+// free, or with a parcel (no old poses); then the tile cargo (owner, 2026-12-19): the kit cargo-* ducks are the cargo of the
+// data porters alone, at the same place and size, so a box on a tile is the box a porter carries. New data waits; old is delivered.
+const DUCK = { free: 'porter', new: 'porter-new-data', snew: 'porter-sealed-new', n: 'cargo-new', ns: 'cargo-new-sealed', o: 'cargo-old', os: 'cargo-old-sealed' };
 const LIVERY = { 1: { body: '#00205B', stripe: '#FFDC00' }, 2: { body: '#BA0C2F', stripe: '#ffffff' }, 3: { body: '#e9e9e4', stripe: '#111111' } };
 const PLAT_NAME = { p1: 'htunteza.com', p2: 'Glance', p3: 'ink' };
 const PLAT_CODE = { p1: '1', p2: '2A', p3: '2B' }; // Glance and ink share platform 2; the hall uses the same codes
@@ -1851,17 +1853,6 @@ const LIPS = opsOf(() => {
 });
 const BOLLARDS = [];
 const BOARD_OPS = opsOf(() => { const b = BOARDS[2], ZP = 0.4; boxW(P, b.f - 0.1, b.f, b.c0, b.c1, ZP, b.z0, '#2b3245'); boxW(P, b.f - 0.08, b.f, b.c0, b.c1, b.z0, b.z1, NAVY); });
-// a waiting parcel: a closed carton on its tile, with navy tape when sealed
-for (const sl of SL) sl.ops = opsOf(() => { const i = sl.ti, j = sl.tj, h = 0.27, z = 0.42, tp = sl.sealed ? NAVY : '#e9dcc0';
-  boxW(P, i - h, i + h, j - h, j + h, 0.03, z, '#c99a62');
-  poly(P, [[i - 0.05, j - h, z], [i + 0.05, j - h, z], [i + 0.05, j + h, z], [i - 0.05, j + h, z]], tp);
-  poly(P, [[i - 0.05, j + h, 0.03], [i + 0.05, j + h, 0.03], [i + 0.05, j + h, z], [i - 0.05, j + h, z]], tp); });
-// a delivered parcel (owner, 2026-12-19: "a difference between old and new data"): a flat, opened grey carton, its four
-// flaps open; the reader has this data. Back from the tile centre, so the line letter shows.
-for (const sl of SL) sl.dops = opsOf(() => { const i = sl.ti - 0.12, j = sl.tj - 0.12, h = 0.2, f = 0.16, e = 0.34, z = 0.1,
-  q = (a, b, c, d, k) => poly(P, [[i + a, j + c, z], [i + b, j + c, z], [i + b, j + d, z], [i + a, j + d, z]], k);
-  boxW(P, i - h, i + h, j - h, j + h, 0.03, z, '#bcc1c8'); q(-f, f, -f, f, '#7a808a');
-  for (const [a, b, c, d] of [[-e, -h, -f, f], [h, e, -f, f], [-f, f, -e, -h], [-f, f, h, e]]) q(a, b, c, d, '#e1e4e8'); });
 const PLAZA_OPS = opsOf(() => {
   const { i0, i1, j0, j1 } = PLAZA;
   const ZP = 0.4; // a raised slab: the shuttle roof (z 0.37) stays under it
@@ -2030,13 +2021,17 @@ function render(now) {
   for (const gr of GRILLES) items.push(gr);
   const dw = 1.9 * U;
   for (const d of ducks) if (d.x > v.vx - dw && d.x < v.vx + v.vw + dw && d.y > v.vy - dw && d.y < v.vy + v.vh + dw * 1.2) items.push({ key: d.key, duck: d });
-  for (const sl of SL) if (sl.box || sl.taken) items.push({ key: (sl.ti + sl.tj) * 1000 + sl.ti, ops: sl.box ? sl.ops : sl.dops });
+  for (const sl of SL) if (sl.box || sl.taken) items.push({ key: (sl.ti + sl.tj) * 1000 + sl.ti, sl });
   items.push({ key: (JANITOR.i + JANITOR.j) * 1000 + JANITOR.i, jan: true });
   items.sort((a, b) => a.key - b.key);
   drawFootprints(g);
   const step = Math.floor(now / 90) % 4;
   for (const it of items) {
     if (it.jan) { const [x, y] = P(JANITOR.i, JANITOR.j, 0); drawKit(g, 'janitor', x, y, 0.85, JANITOR.flip, 1, JANITOR.mode === 'sweep' && !REDUCED_M ? c_ => c_.rotate(Math.sin(now / 160) * 4 * RAD) : null); continue; }
+    if (it.sl) { // the kit cargo, its ground centre (0.7, 0.857 of the kit box) a little back from the tile centre, so the line letter shows; no flip
+      const sl = it.sl, im = duckRaster && duckRaster[(sl.box ? 'n' : 'o') + (sl.sealed ? 's' : '')]; if (!im) continue;
+      const [x, y] = P(sl.ti - 0.12, sl.tj - 0.12, 0.03); g.drawImage(im[0], x - 0.7 * dw, y - 0.857 * dw, dw, dw); continue;
+    }
     if (!it.duck) { drawOps(g, it.ops); if (WX.snow > 0.05 && it.top) { g.strokeStyle = rgba(col('#f4f7fa'), Math.min(1, WX.snow)); g.lineWidth = 0.05 * U; g.stroke(it.top); } continue; }
     const d = it.duck, ras = duckRaster && duckRaster[d.state]; if (!ras) continue;
     g.fillStyle = 'rgba(0,32,91,.3)'; g.beginPath(); g.ellipse(d.x, d.y + U * 0.02, U * 0.42, U * 0.21, 0, 0, TAU); g.fill();

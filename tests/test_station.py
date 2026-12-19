@@ -104,12 +104,13 @@ def test_duck_bundle_matches_the_manifest_and_the_lock():
     bundle = json.loads((WEB / "ducks.json").read_text())
     lock = json.loads((ROOT / "stamps" / "duck-mascot.json").read_text())
     assert sorted(bundle) == sorted(conf["used"])
+    assert {"cargo-new", "cargo-new-sealed", "cargo-old", "cargo-old-sealed"} <= set(bundle)  # the tile cargo
     assert lock["format"] == "stamp/1" and lock["source"] == "duck-mascot"
     assert all(n in lock["items"] for n in conf["used"])
     for name, svg in bundle.items():  # trimmed: no shadow, the kit's full square box at 1/k size
         k = conf["k"]
         assert svg.startswith(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {512 // k} {512 // k}">'), name
-        assert "shadow" not in svg and "<polygon" not in svg, name
+        assert "shadow" not in svg and "<polygon" not in svg and "z" not in svg.split(">", 1)[1], name  # m pairs, no z
 
 
 def test_duck_sync_check_is_clean_when_the_kit_is_here():
@@ -166,7 +167,7 @@ def test_parcels_crew_follow_sound_and_signs_are_wired():
     assert "{ id: 's1', plane: 'i', f: SITE_I" in src and "{ id: 's2', plane: 'j', f: GI_J" in src
 
 
-def test_shuttles_only_for_due_cargo_delivered_cartons_and_crew_spots():
+def test_shuttles_only_for_due_cargo_tile_cargo_and_crew_spots():
     src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
     # one rule (due) for "a shuttle comes" and "the shuttle takes it" (tests/logic.test.mjs checks the rule itself)
     assert "if (!SL.some(sl => sl.pid === pid && due(sl))) return;" in src
@@ -174,8 +175,11 @@ def test_shuttles_only_for_due_cargo_delivered_cartons_and_crew_spots():
     assert src.count("NOW - (sl.checked || 0) >= sl.cache * 60000") == 1
     # the departures panel, the plates and the tile card read one next-shuttle rule (no fixed 1 min / 5 min text)
     assert "function nextDue(pid)" in src and "nextDeparture" not in src and "nextMinute - NOW)" not in src
-    # delivered cargo: a flat, opened grey carton, drawn only after the crew put it in (sl.taken)
-    assert "sl.dops = opsOf(" in src and "ops: sl.box ? sl.ops : sl.dops" in src
+    # tile cargo is the kit cargo of the data porters (no canvas carton): new while it waits (sl.box), old when delivered
+    # (sl.taken, drawn only after the crew put it in); sealed for line J
+    assert "n: 'cargo-new', ns: 'cargo-new-sealed', o: 'cargo-old', os: 'cargo-old-sealed' }" in src
+    assert "duckRaster[(sl.box ? 'n' : 'o') + (sl.sealed ? 's' : '')]" in src and "if (sl.box || sl.taken) items.push(" in src
+    assert "sl.ops" not in src and "sl.dops" not in src
     assert "t.pending--; sl.taken = NOW;" in src
     # platform 2 crew: behind the last front tiles, each with its own way to the edge (the last gap, or past the last tile)
     assert "at: k => [11.4 + k * 1.85, 12.25], via: k => [11.4 + k * 1.85, EDGE_J]" in src

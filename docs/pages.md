@@ -12,7 +12,7 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 | `board.json` arrivals | A train of the line arrives at Central, unloads, then stays on a siding for part of its line's interval |
 | `board.json` collector drops | The Yard goods train, one wagon per drop |
 | `board.json` output writes | The htunteza.com shuttle (1) comes when the site writes its file. Glance (2A) and ink (2B) run on the wall clock. A shuttle comes only when it will take at least one parcel |
-| A slot's newest cargo | New: a closed brown carton on the slot tile while the cargo waits for its shuttle (navy tape when sealed; sealed cargo waits behind the grille). Delivered: a flat, opened grey carton (the reader has this data). No data yet: an empty tile |
+| A slot's newest cargo | New: the kit `cargo-new` box on the slot tile while the cargo waits for its shuttle (`cargo-new-sealed` when sealed; sealed cargo waits behind the grille). Delivered: the kit `cargo-old` crate (`cargo-old-sealed` when sealed; the reader has this data). No data yet: an empty tile |
 | `now.json` weather, air, place | Sky, sun, light, clouds, rain, snow, fog and haze, the city on the water tower, the weather box |
 | `board.json` surface | Wet, snowy and frosty ground. `board/surface.py` keeps 24 h of weather on the server |
 | `now.json` aurora, holidays | Aurora curtains (far north only), bunting on a holiday |
@@ -105,11 +105,22 @@ Motion shows real work (calm technology). A porter brings the cargo from its tra
 | Tile state | `sl.box` | `sl.taken` | On the tile | Card |
 |---|---|---|---|---|
 | No data yet | 0 | none | Empty tile | "No cargo yet." |
-| New | 1 | none | Closed brown carton, light tape (navy tape when sealed) | "New: the Glance shuttle takes it in 3 min." |
-| Loading | 2, then 0 while a crew duck carries it | none | The carton until the pick-up, then empty | "Loading: the crew comes for it." or "Loading: the crew carries it to the Glance shuttle." |
-| Delivered | 0 | the time | Flat, opened grey carton (`sl.dops`) | "Delivered 5 min ago: Glance has it." |
+| New | 1 | none | `cargo-new`: white parcels, blue tape (`cargo-new-sealed`: cross tape and an e-lock) | "New: the Glance shuttle takes it in 3 min." |
+| Loading | 2, then 0 while a crew duck carries it | none | The new box until the pick-up, then empty | "Loading: the crew comes for it." or "Loading: the crew carries it to the Glance shuttle." |
+| Delivered | 0 | the time | `cargo-old`: the wooden crate (`cargo-old-sealed`: red strap and a padlock) | "Delivered 5 min ago: Glance has it." |
 
-The delivered carton shows only after the crew puts the parcel into the shuttle (`sl.taken`). At page load, a tile shows "delivered" when the reader is newer than the cargo.
+The delivered crate shows only after the crew puts the parcel into the shuttle (`sl.taken`). At page load, a tile shows "delivered" when the reader is newer than the cargo.
+
+One look for each kind of data (owner, 2026-12-19). The box on a tile is the box that a porter carries:
+
+| Data | Porter that carries it | On the tile |
+|---|---|---|
+| New | `porter-new-data` | `cargo-new` |
+| New, sealed | `porter-sealed-new` | `cargo-new-sealed` |
+| Delivered (old) | none: nobody carries delivered data | `cargo-old` |
+| Delivered, sealed | none | `cargo-old-sealed` |
+
+The kit makes each `cargo-*` duck from the porter spec with the `show` operation: the cargo only, at its place and size in the porter box. `station.js` draws the cargo at the porter size (`1.9 * U`), with the cargo ground centre (0.7, 0.857 of the kit box) 0.12 back from the tile centre, so the line letter shows. The cargo is not mirrored. At night it gets the same tint as the ducks.
 
 A shuttle comes only when it will take at least one parcel. One rule, `due(sl)`, serves `departure` (does a shuttle come?) and `loadShuttle` (which parcels go?):
 
@@ -247,11 +258,11 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | 76,654 B (2026-12-19: 146 B left) | 75 KB (76,800 B) |
+| Station (first visit) | `index.html`, `station.js`, `ducks.json`, `duck.svg` | 76,731 B (2026-12-19: 69 B left) | 75 KB (76,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | about 35 KB | 60 KB |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
-Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the 31 kit ducks into one bundle, from 28 KB to 17 KB.
+Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the 33 kit ducks into one bundle, from 26 KB to 16 KB gzip. Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
 
 ### Ducks and the stamp
 

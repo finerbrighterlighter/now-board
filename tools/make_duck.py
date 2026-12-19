@@ -1,4 +1,5 @@
-"""Build a small duck SVG from a duck_mascot kit file: no shadow, quarter-size whole coordinates, one path per colour run.
+"""Build a small duck SVG from a duck_mascot kit file: no shadow, quarter-size whole coordinates, one path per colour run
+(relative "m" plus implicit line pairs, no "z").
 Usage: python3 tools/make_duck.py SRC DST [DROP]
 DROP is a regex of group ids to remove. The default removes the shadow only.
 web/duck.svg (favicon): train-spotter.svg with DROP "shadow|locomotive".
@@ -21,12 +22,16 @@ def trim(src: str, drop: str = "shadow", k: int = K, box: tuple | None = None) -
     src = re.sub(r'points="([^"]+)"', rnd, src)
     src = re.sub(r'<g id="[^"]+">|</g>', "", src)
     polys = re.findall(r'<polygon points="([^"]+)" fill="(#\w+)"[^>]*/>', src)
-    out, last = [], None
+    out, last, cur = [], None, (0, 0)
     for pts_, fill in polys:                                 # merge neighbours of one colour into one path
         n = [int(v) for v in pts_.replace(",", " ").split()]
         if len(set(zip(n[0::2], n[1::2]))) < 3:              # rounding left no area
             continue
-        d = f"M{n[0]} {n[1]}l" + " ".join(str(b - a) for a, b in zip(n, n[2:])).replace(" -", "-") + "z"
+        # relative moveto, then implicit relative lineto pairs; no "z": a fill closes each subpath itself.
+        # The first "m" of a path is absolute; a later one is relative to the last point of the subpath before it.
+        start = (0, 0) if fill != last else cur
+        d = "m" + " ".join(str(v) for v in [n[0] - start[0], n[1] - start[1]] + [b - a for a, b in zip(n, n[2:])]).replace(" -", "-")
+        cur = (n[-2], n[-1])
         if fill == last:
             out[-1][1].append(d)
         else:

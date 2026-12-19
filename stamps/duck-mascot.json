@@ -1,8 +1,8 @@
 {
  "format": "stamp/1",
  "source": "duck-mascot",
- "hash": "9d9546df2c90a5e5",
- "count": 185,
+ "hash": "779127c4cad021e4",
+ "count": 189,
  "items": {
   "angry": "ba3dcd8b7c07cc89",
   "archivist": "54ed84c35e762d96",
@@ -30,6 +30,10 @@
   "burmese-longyi": "e9cacf7d25560d8e",
   "bust": "9297555e91490232",
   "cancelled": "ec98e3f306d93ad0",
+  "cargo-new": "2a81715fdedf9fb6",
+  "cargo-new-sealed": "dffcb0697c9736e7",
+  "cargo-old": "5ab2e09a8e875f7d",
+  "cargo-old-sealed": "a670b8455e8524fd",
   "chinlone": "a49c3af3460e6c29",
   "chonk": "0fb0c331fc630658",
   "clear-night": "ba59f2b41e4f963e",

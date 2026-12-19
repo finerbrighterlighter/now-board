@@ -5,7 +5,11 @@
   "used": [
     "porter",
     "porter-new-data",
+    "cargo-new",
     "porter-sealed-new",
+    "cargo-new-sealed",
+    "cargo-old",
+    "cargo-old-sealed",
     "suitcase",
     "headphones",
     "laptop",
