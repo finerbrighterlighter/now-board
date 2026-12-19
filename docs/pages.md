@@ -55,7 +55,7 @@ Cargo comes into the station. The trains come in from the line at the edge of th
 | Line train (C) | Comes in from the line, loco first, over the traverser deck. It stops at the berth with the loco 0.3 tiles clear of the hall; the porters walk up to the van door. Then it backs onto the deck, and the deck takes it to a siding. When its stay ends, it goes back to the line, empty, van first |
 | Shuttles (1, 2A, 2B) | Take the cargo out of the station to the readers |
 
-Each moving train has a tag. When two tags overlap, the lower tag keeps its place and the upper tag moves up above it. On a phone a tag shows only the code chip (Y, 1, 2A, F, ...); a tap on it opens the ticket.
+Each moving train has a tag. When two tags overlap, the lower tag keeps its place and the upper tag moves up above it. On a phone a tag shows only the code chip (Y, 1, 2A, F, ...); a tap on it opens the ticket. A tag that would show only in part at the edge of the view moves fully inside it.
 
 No train enters the hall (owner, 2026-12-19). A new Yard goods train waits out on the line until the empty one has left: there is one Yard track.
 Only one train at a time crosses the traverser pit. A line train waits out on the line until the berth and the deck are free and no train runs out.
