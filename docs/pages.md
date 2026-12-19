@@ -103,6 +103,37 @@ Content in the normal page flow shows through the glass. So nothing at the botto
 `html` and `body` never get `overflow:hidden`, which stops Safari's colour sampler.
 Before 2026-12-19 the scene was fixed. The page then copied the scene's bottom colour into the page background every 2 s, so the band under the tab bar had the ground colour.
 
+#### Research: iOS Safari 26 and the bottom bar (2026-12-20)
+
+Question from the owner: "Doesn't iOS do the bottom padding for us?" Answer: yes, for a page that scrolls as a normal document.
+Safari 26 lets the document scroll under its glass tab bar, and it places `bottom:0` of a fixed element above the tab bar.
+The station did not scroll, so the page had to copy this behaviour with measured padding.
+
+| Topic | What the sources say | Source |
+|---|---|---|
+| Fixed elements at the bottom | Simon Fraser (WebKit): "we chose to have bottom:0 be above the controls. I don't think there's a viable alternative." | [WebKit bug 297779](https://bugs.webkit.org/show_bug.cgi?id=297779), comment 23 |
+| The strip under the tab bar | Simon Fraser: "The bottom color fill is a heuristic, and could be improved." Safari fills the strip below a fixed element with a sampled colour. Fixed in iOS 26.1 (comments 19, 33); some reports say it came back (comments 34-40) | [WebKit bug 297779](https://bugs.webkit.org/show_bug.cgi?id=297779) |
+| Colour extension | Wenson Hsieh (WebKit): Safari extends a solid tint only when a fixed or sticky element is near an edge that borders browser UI (the iOS compact tab bar). A header that is not fixed or sticky gets no tint | [WebKit bug 301756](https://bugs.webkit.org/show_bug.cgi?id=301756) |
+| Fixed content below the controls | Safari does not draw `position:fixed` content that goes below the tab bar: it clips it at the controls. No Apple reply | [Apple forum thread 800798](https://developer.apple.com/forums/thread/800798) |
+| `innerHeight`, viewport units, safe area | A test page reports: `innerHeight` is the area between the toolbars; `100vh`, `100lvh`, `100dvh` do not reach under the toolbar for fixed overlays; `env(safe-area-inset-bottom)` does not include the tab bar. Community tests, not Apple documentation | [Liquid Glass spike](https://stevenocchipinti.github.io/liquid-glass-spike) |
+| Viewport units | `svh`: the viewport with the browser UI expanded. `lvh`: the viewport with the UI retracted. `dvh`: changes with the UI, and can cause layout work during a scroll. `vh` = `lvh` | [MDN: length](https://developer.mozilla.org/en-US/docs/Web/CSS/length) |
+| Safe area | `env(safe-area-inset-bottom)` is the distance from the bottom edge where content is safe. MDN pads a sticky footer with it | [MDN: env()](https://developer.mozilla.org/en-US/docs/Web/CSS/env) |
+| Safari 26 release notes | The WebKit post for Safari 26.0 has no item about the tab bar, the safe area or colour tinting. `obscuredContentInsets` is for apps with a WKWebView, not for web pages | [WebKit Features in Safari 26.0](https://webkit.org/blog/17333/webkit-features-in-safari-26-0/) |
+
+Apple and WebKit give no written guide for a full-screen page that does not scroll. The sources above are bug threads and tests.
+
+Why the panels were about 70 px too high (owner screenshot, 2026-12-20, about 430 x 932 CSS px):
+
+| Measure | CSS px |
+|---|---|
+| Panel bottoms | about 771 |
+| Tab bar top | about 842 |
+| Screen bottom | about 932 |
+
+The old rule was `bottom = 8px + max(safe area, --tabgap, 80px)`, with `--tabgap` = the `#view` bottom minus `innerHeight`.
+A maximum does not add, so the cause was not a double count. The panel bottom was `innerHeight - 8`, so `innerHeight` was about 779.
+That is about 63 px less than the tab bar top: about the status bar height. On iOS 26 with `viewport-fit=cover`, `innerHeight` seems to leave out the status bar, but the scene starts at the top edge of the screen. This is an inference from one screenshot.
+
 ### Trains in the scene
 
 Cargo comes into the station. The trains come in from the line at the edge of the diorama and run toward the hall.
