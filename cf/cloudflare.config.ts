@@ -21,8 +21,9 @@ export default defineConfig(({ mode }) => {
 				// With "none" the assets do not serve "/", so worker.js serves index.html for it.
 				htmlHandling: "none",
 				notFoundHandling: "none",
-				// Only the data files run the script; the pages are served without a Worker invocation.
-				runWorkerFirst: ["/board.json", "/status.json", "/now.json", "/openalex.json", "/github.json"],
+				// Only the data files run the script; the pages are served without a Worker invocation. Keep the list equal to
+				// DATA in worker.js (tests/worker.test.mjs checks it).
+				runWorkerFirst: ["/board.json", "/events.json", "/status.json", "/now.json", "/openalex.json", "/github.json"],
 			},
 			env: {
 				ASSETS: bindings.assets(),

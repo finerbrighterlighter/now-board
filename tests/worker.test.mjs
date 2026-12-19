@@ -2,7 +2,8 @@
 // The edge Worker (cf/worker.js) with a fake origin (fetch) and a fake Cache API (caches.default).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import worker, { LAST_GOOD } from "../cf/worker.js";
+import { readFileSync } from "node:fs";
+import worker, { DATA, LAST_GOOD } from "../cf/worker.js";
 
 const env = { ORIGIN: "https://origin.test", ASSETS: { fetch: async r => new Response("asset " + new URL(r.url).pathname) } };
 let store, origin, pending;
@@ -97,4 +98,28 @@ test("HEAD has no body; other methods get 405; other paths 404", async () => {
 
 test("/ is index.html from the assets (htmlHandling none)", async () => {
   assert.equal(await (await get("/")).text(), "asset /index.html");
+});
+
+test("events.json is a data file: from the origin, last good copy when the origin is down", async () => {
+  origin = () => new Response('{"v":1,"c":[]}', { headers: { "Content-Type": "application/json" } });
+  assert.equal(await (await get("/events.json")).text(), '{"v":1,"c":[]}');
+  assert.ok(store.has(LAST_GOOD + "/events.json"));
+  origin = () => new Response("", { status: 502 });
+  const res = await get("/events.json");
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("X-Origin"), "offline");
+  assert.equal(await res.text(), '{"v":1,"c":[]}');
+});
+
+test("runWorkerFirst in cloudflare.config.ts lists the same files as DATA", () => {
+  const cfg = readFileSync(new URL("../cf/cloudflare.config.ts", import.meta.url), "utf8");
+  const list = JSON.parse(cfg.match(/runWorkerFirst: (\[[^\]]*\])/)[1]);
+  assert.deepEqual(new Set(list), DATA);
+});
+
+test("the dist build ships no data file", () => {
+  const src = readFileSync(new URL("../cf/build.mjs", import.meta.url), "utf8");
+  assert.match(src, /rmSync\(DIST/);
+  assert.match(src, /data files in dist/);
+  for (const p of DATA) assert.ok(!src.includes('"' + p.slice(1) + '"'), p + " is in the asset list");
 });

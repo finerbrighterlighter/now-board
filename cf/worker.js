@@ -8,7 +8,7 @@
 //   4xx               -> return it as it is (no copy)
 //   5xx, error, time  -> return the last good copy with "X-Origin: offline"; no copy -> 503 {"offline":true}
 
-export const DATA = new Set(["/board.json", "/status.json", "/now.json", "/openalex.json", "/github.json"]);
+export const DATA = new Set(["/board.json", "/events.json", "/status.json", "/now.json", "/openalex.json", "/github.json"]);
 export const SITE_ORIGINS = new Set(["https://htunteza.com", "https://www.htunteza.com", "https://beta.htunteza.com"]);
 export const TIMEOUT_MS = 4000;
 // One fixed cache key per file, the same in every Worker of the zone (the offline test Worker reads the copies of the
