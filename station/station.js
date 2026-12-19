@@ -479,8 +479,8 @@ function lockTick() {
 // where the porters take the cargo: the van door of a line train at the berth (its middle, u0 + 2.6 + 0.7)
 const PICK_C = [DOOR_C[0], HB + 0.3 + 3.3];
 const POOLS = {
-  C: { list: [], spot: k => [0.8, 5.2 + k * 1.0], n: 4, app: [[0.8, 4.2, 'Cq'], [0.3, 4.2], [PICK_C[0], PICK_C[1], 'Capp']] },
-  Y: { list: [], spot: k => [5.1 + k * 0.8, 0.8], n: 10, app: [[4.0, 0.8, 'Yq'], [4.0, 0.3], [DOOR_Y[0], DOOR_Y[1], 'Yapp']] },
+  C: { list: [], spot: k => [0.8, 5.2 + k * 1.0], n: 2, app: [[0.8, 4.2, 'Cq'], [0.3, 4.2], [PICK_C[0], PICK_C[1], 'Capp']] },
+  Y: { list: [], spot: k => [5.1 + k * 0.8, 0.8], n: 4, app: [[4.0, 0.8, 'Yq'], [4.0, 0.3], [DOOR_Y[0], DOOR_Y[1], 'Yapp']] },
 };
 function reflow(pk) {
   const P_ = POOLS[pk];

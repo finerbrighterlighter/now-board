@@ -4,6 +4,7 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-19 | Porter pools: Central 2 (was 4), Yard 4 (was 10). | The owner asked if the pools need that many when two crew ducks load each platform. A Central train brings one parcel; a test drop of 11 Yard parcels cleared in under 70 s with 4 porters, no stuck duck. Fewer ducks crowd the phone view less. |
 | 2026-12-19 | Tile boxes are the duck_mascot kit cargo props at porter size: new data is `cargo-new` (white parcel, blue tape; `cargo-new-sealed` with a lock), delivered data is `cargo-old` (brown crate; `cargo-old-sealed` with a red strap and lock), no data is an empty tile. The canvas carton code is removed. This replaces the brown and grey carton row above. | The owner: a box on the ground must be the same asset the porters carry. In the kit, brown means old data. |
 | 2026-12-19 | Delivered data has no porter sprite (the old-data porters stay out of the bundle). | Nobody carries delivered data. |
 | 2026-12-19 | `tools/make_duck.py` writes relative `m` pairs with no `z`. | All 33 ducks render pixel-identical; it saves 433 B gzip and pays for the four boxes inside the budget. |
