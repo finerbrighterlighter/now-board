@@ -68,6 +68,7 @@ function compile(ops) { // polygons become Path2D objects
     path.closePath(); return { t: 'p', path, f: o.f };
   });
 }
+function opsOf(draw) { SINK = []; draw(); const o = compile(SINK); SINK = []; return o; } // the compiled ops of the shapes that draw() makes
 
 // ================= geometry (design 3.1, iso units) =================
 const FI = 13.6, FJ = 14.2;                  // granite floor: i 0..FI, j 0..FJ
@@ -140,7 +141,6 @@ function archOnFace(axis, f, c0, c1, z0, zs, fill) { // an arch on a +i face (ax
 }
 const TILE_FONT = U * 0.5;
 function buildGround() {
-  SINK = [];
   poly(P, [[-16, -16, GRASS_Z], [26, -16, GRASS_Z], [26, 28, GRASS_Z], [-16, 28, GRASS_Z]], 'MEADOW');
   // masts behind the hall only (M10)
   for (const [mi, mj] of [[-5.3, -2.4], [-2.4, -5.3]]) {
@@ -211,19 +211,25 @@ function buildGround() {
   for (const sl of Object.values(SLOTS)) tileOps(sl.ti, sl.tj, COL[sl.line], sl.line);
   tileOps(EMPTY_TILE[0], EMPTY_TILE[1], null, '');
   // the hall (in the cache; trains are clipped at its two front faces)
-  boxW(P, HA, HB, HA, HB, GRASS_Z, HH, '#D9D3C7');
-  boxW(P, HA - 0.1, HB + 0.12, HA - 0.1, HB + 0.12, HH, HH + 0.28, NAVY);
-  boxW(P, -1.9, HB, -1.9, HB, HH + 0.28, 4.6, '#e4dccb'); boxW(P, -2.0, HB + 0.1, -2.0, HB + 0.1, 4.6, 4.85, NAVY);
+  hall();
   CASTERS.push([HA, HB, HA, HB, GRASS_Z, HH + 0.28], [-1.9, HB, -1.9, HB, HH, 4.85]);
-  archOnFace('i', HB, YM - 0.62, YM + 0.62, GRASS_Z, 1.15, '#1d2230'); archOnFace('i', HB, YM - 0.5, YM + 0.5, GRASS_Z, 1.15, '#2a3040');
-  archOnFace('j', HB, CM - 0.62, CM + 0.62, GRASS_Z, 1.15, '#1d2230'); archOnFace('j', HB, CM - 0.5, CM + 0.5, GRASS_Z, 1.15, '#2a3040');
-  for (const c0 of [-3.9, -2.9]) { archOnFace('i', HB, c0, c0 + 0.7, 0.4, 1.35, NAVY); archOnFace('i', HB, c0 + 0.08, c0 + 0.62, 0.48, 1.35, 'WIN'); archOnFace('j', HB, c0, c0 + 0.7, 0.4, 1.35, NAVY); archOnFace('j', HB, c0 + 0.08, c0 + 0.62, 0.48, 1.35, 'WIN'); }
-  { const [x, y] = P(HB + 0.01, -1.1, 4.1); SINK.push({ t: 'clock', m: [...PLANE.i, x, y] }); }
-  { const [x, y] = P(-1.1, HB + 0.01, 4.1); SINK.push({ t: 'clock', m: [...PLANE.j, x, y] }); }
   // portal signal posts (lamps are drawn live)
   boxW(P, HB + 0.1, HB + 0.18, YM + 0.75, YM + 0.83, GRASS_Z, 1.6, '#2b3245'); boxW(P, HB + 0.05, HB + 0.25, YM + 0.7, YM + 0.88, 1.6, 2.1, '#111');
   boxW(P, CM + 0.75, CM + 0.83, HB + 0.1, HB + 0.18, GRASS_Z, 1.6, '#2b3245'); boxW(P, CM + 0.7, CM + 0.88, HB + 0.05, HB + 0.25, 1.6, 2.1, '#111');
-  const ops = compile(SINK); SINK = []; return ops;
+}
+// The hall: the body, the roof, on both front faces the line arch and two windows, then the clock tower. The ground cache
+// draws it; HALL_FRONT draws it again over the sun shadow, TOWER_OPS the tower again over the hall's snow cap.
+function hall() {
+  boxW(P, HA, HB, HA, HB, GRASS_Z, HH, '#D9D3C7'); boxW(P, HA - 0.1, HB + 0.12, HA - 0.1, HB + 0.12, HH, HH + 0.28, NAVY);
+  for (const [ax, m] of [['i', YM], ['j', CM]]) {
+    archOnFace(ax, HB, m - 0.62, m + 0.62, GRASS_Z, 1.15, '#1d2230'); archOnFace(ax, HB, m - 0.5, m + 0.5, GRASS_Z, 1.15, '#2a3040');
+    for (const c0 of [-3.9, -2.9]) { archOnFace(ax, HB, c0, c0 + 0.7, 0.4, 1.35, NAVY); archOnFace(ax, HB, c0 + 0.08, c0 + 0.62, 0.48, 1.35, 'WIN'); }
+  }
+  tower();
+}
+function tower() {
+  boxW(P, -1.9, HB, -1.9, HB, HH + 0.28, 4.6, '#e4dccb'); boxW(P, -2.0, HB + 0.1, -2.0, HB + 0.1, 4.6, 4.85, NAVY);
+  for (const ax of 'ij') { const [x, y] = ax === 'i' ? P(HB + 0.01, -1.1, 4.1) : P(-1.1, HB + 0.01, 4.1); SINK.push({ t: 'clock', m: [...PLANE[ax], x, y] }); }
 }
 function tileOps(ti, tj, colr, letter) {
   const h = 0.7, z = 0.03;
@@ -240,7 +246,7 @@ function tileOps(ti, tj, colr, letter) {
 const FLOOR_LIGHTS = [];
 for (let a = 0.7; a < 11.2; a += 1.4) if (a < BOX0 - 0.2 || a > BOX1 + 0.2) FLOOR_LIGHTS.push([a, BOX0 - 0.2], [a, BOX1 + 0.2]);
 for (let a = 0.7; a < 12.2; a += 1.4) if (a < BOX0 - 0.2 || a > BOX1 + 0.2) FLOOR_LIGHTS.push([BOX0 - 0.2, a], [BOX1 + 0.2, a]);
-const STATIC = buildGround();
+const STATIC = opsOf(buildGround);
 
 // ---- band 2 statics: grilles (navy mesh 0.4 u), cut into short pieces so ducks sort against them ----
 const GRILLES = [];
@@ -248,12 +254,13 @@ function grille(i0, i1, j0, j1) { // a thin fence along i (j0 = j1) or j (i0 = i
   const len = Math.max(i1 - i0, j1 - j0), n = Math.max(1, Math.round(len / 0.8));
   for (let k = 0; k < n; k++) {
     const a = k / n, b = (k + 1) / n, si0 = i0 + (i1 - i0) * a, si1 = i0 + (i1 - i0) * b, sj0 = j0 + (j1 - j0) * a, sj1 = j0 + (j1 - j0) * b;
-    SINK = [];
-    const W = 0.04, ii0 = si0 - (i0 === i1 ? W : 0), ii1 = si1 + (i0 === i1 ? W : 0), jj0 = sj0 - (j0 === j1 ? W : 0), jj1 = sj1 + (j0 === j1 ? W : 0);
-    boxW(P, ii0, ii1, jj0, jj1, 0.36, 0.42, NAVY);
-    const posts = 4; for (let p = 0; p <= posts; p++) { const pi = si0 + (si1 - si0) * p / posts, pj = sj0 + (sj1 - sj0) * p / posts; boxW(P, pi - 0.02, pi + 0.02, pj - 0.02, pj + 0.02, 0, 0.36, shade(NAVY, 1.4)); }
+    const ops = opsOf(() => {
+      const W = 0.04, ii0 = si0 - (i0 === i1 ? W : 0), ii1 = si1 + (i0 === i1 ? W : 0), jj0 = sj0 - (j0 === j1 ? W : 0), jj1 = sj1 + (j0 === j1 ? W : 0);
+      boxW(P, ii0, ii1, jj0, jj1, 0.36, 0.42, NAVY);
+      const posts = 4; for (let p = 0; p <= posts; p++) { const pi = si0 + (si1 - si0) * p / posts, pj = sj0 + (sj1 - sj0) * p / posts; boxW(P, pi - 0.02, pi + 0.02, pj - 0.02, pj + 0.02, 0, 0.36, shade(NAVY, 1.4)); }
+    });
     const top = new Path2D(); { const [x0, y0] = P(si0, sj0, 0.43), [x1, y1] = P(si1, sj1, 0.43); top.moveTo(x0, y0); top.lineTo(x1, y1); }
-    GRILLES.push({ key: ((si0 + si1) / 2 + (sj0 + sj1) / 2) * 1000 + (si0 + si1) / 2, ops: compile(SINK), top }); SINK = [];
+    GRILLES.push({ key: ((si0 + si1) / 2 + (sj0 + sj1) / 2) * 1000 + (si0 + si1) / 2, ops, top });
   }
 }
 grille(STORE.i0, STORE.i1, STORE.j0, STORE.j0); grille(STORE.i1, STORE.i1, STORE.j0, STORE.j1); grille(STORE.i0, STORE.i1, STORE.j1, STORE.j1);
@@ -273,7 +280,7 @@ function vehicle(axis, len, draw, lo = -1e9, hi = 1e9) { // local coords: u alon
     raw(pts, c) { pts = pts.map(p => [clamp(p[0], lo, hi), p[1], p[2]]); SINK.push({ t: 'p', pts: pts.map(p => T(...p)), f: c }); },
     text(t, u, z, size, fill) { if (!inU(u - 0.4) || !inU(u + 0.4)) return; const [x, y] = T(u, 1.0, z); SINK.push({ t: 't', text: t, m: [...(axis === 'i' ? PLANE.j : PLANE.i), x, y], size, f: fill, a: 'center', w: 700 }); },
   };
-  SINK = []; draw(V); const ops = compile(SINK); SINK = []; return { ops, len, axis, draw };
+  return { ops: opsOf(() => draw(V)), len, axis, draw };
 }
 function locoParts(V, len, c, stripe, label, cabLo, cabHi) {
   V.raw([[-0.05, -0.1, 0], [len + 0.05, -0.1, 0], [len + 0.05, 1.1, 0], [-0.05, 1.1, 0]], 'rgba(10,15,30,.22)');
@@ -936,7 +943,7 @@ function hitWeather(wx, wy) {
 }
 function weatherHint() {
   const hh = x => (x == null || typeof x === 'string' ? '–' : `${String(Math.floor(((x % 24) + 24) % 24)).padStart(2, '0')}:${String(Math.round((x % 1) * 60) % 60).padStart(2, '0')}`);
-  const word = { clear: 'Clear', partly: 'Partly cloudy', cloudy: 'Cloudy', fog: 'Fog', rain: 'Rain', sleet: 'Sleet', snow: 'Snow', storm: 'Thunderstorm', unknown: 'Weather not available' }[WX.cond] || WX.cond;
+  const word = (WX.cond === 'unknown' ? 'Weather not available' : COND_LABEL[WX.cond]) || WX.cond;
   const src = WX.preview ? 'preview' : WX.wAge < Infinity ? `now.json, ${mins(WX.wAge)} ago` : 'no data';
   let t = `<b>${word}${WX.city ? ' · ' + WX.city : ''}</b> (${src})<br>`;
   if (WX.t != null) t += `${Math.round(WX.t)} °C · `;
@@ -1498,11 +1505,7 @@ setInterval(() => { // once a minute: drop old paths; rebuild the cache if the s
   const key = WX.snow >= 0.05 ? [...TRODDEN.keys()].sort().join(';') : '';
   if (key !== troddenKey) { troddenKey = key; staticDirty = true; dirty = true; }
 }, 60000);
-const TOWER_OPS = (() => { SINK = [];
-  boxW(P, -1.9, HB, -1.9, HB, HH + 0.28, 4.6, '#e4dccb'); boxW(P, -2.0, HB + 0.1, -2.0, HB + 0.1, 4.6, 4.85, NAVY);
-  { const [x, y] = P(HB + 0.01, -1.1, 4.1); SINK.push({ t: 'clock', m: [...PLANE.i, x, y] }); }
-  { const [x, y] = P(-1.1, HB + 0.01, 4.1); SINK.push({ t: 'clock', m: [...PLANE.j, x, y] }); }
-  const o = compile(SINK); SINK = []; return o; })();
+const TOWER_OPS = opsOf(tower);
 const ROOFS = [[HA - 0.1, HB + 0.12, HA - 0.1, HB + 0.12, HH + 0.28], [-2.0, HB + 0.1, -2.0, HB + 0.1, 4.85]];
 function drawSurfaces(c) {
   const W = WX.wet, S = WX.snow, F = WX.frost;
@@ -1567,60 +1570,61 @@ function decorOps() {
   const frozen = WX.t != null && WX.t <= -2, windStep = Math.round(clamp(WX.wind / 8, 0, 1) * 6);
   const key = [frozen, windStep, WX.city, WX.holiday ? WX.holiday.name : ''].join('|');
   if (decorMemo.key === key) return decorMemo.ops;
-  SINK = [];
-  // D2 the duck pond: it mirrors the sky; frozen with cracks while t <= -2
-  const pond = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pond.push([(POND.i0 + POND.i1) / 2 + Math.cos(a) * 2.0, (POND.j0 + POND.j1) / 2 + Math.sin(a) * 1.2, GRASS_Z + 0.004]); }
-  poly(P, pond.map(([i, j, z]) => [(i - 7) * 1.12 + 7, (j + 3.8) * 1.15 - 3.8, z]), '#8d877a');
-  poly(P, pond, frozen ? '#dfe8ee' : 'POND');
-  if (frozen) for (const [a, b, c_, d_] of [[6, -4.2, 7.3, -3.6], [7.3, -3.6, 8.2, -4.0], [6.6, -3.2, 7.3, -3.6]]) poly(P, [[a, b, GRASS_Z + 0.006], [c_, d_, GRASS_Z + 0.006], [c_ + 0.04, d_ + 0.04, GRASS_Z + 0.006], [a + 0.04, b + 0.04, GRASS_Z + 0.006]], '#9fb3c4');
-  // D1 faceted round trees, two tones (snow comes from the colour grading)
-  for (const [ti, tj, h] of TREES) {
-    boxW(P, ti - 0.1, ti + 0.1, tj - 0.1, tj + 0.1, GRASS_Z, GRASS_Z + h * 0.45, '#6b4a2b');
-    const r = 0.55, z0 = GRASS_Z + h * 0.35, z1 = GRASS_Z + h;
-    boxW(P, ti - r, ti + r, tj - r, tj + r, z0, z0 + (z1 - z0) * 0.65, '#5f8a45');
-    boxW(P, ti - r * 0.65, ti + r * 0.65, tj - r * 0.65, tj + r * 0.65, z0 + (z1 - z0) * 0.65, z1, '#7fa35c');
-  }
-  // D4 the railway water tower: CENTRAL and the city from place.data.city on the tank
-  const [wi, wj] = TOWER;
-  for (const [a, b] of [[-0.55, -0.55], [0.45, -0.55], [-0.55, 0.45], [0.45, 0.45]]) boxW(P, wi + a, wi + a + 0.1, wj + b, wj + b + 0.1, GRASS_Z, 3.0, '#2b3245');
-  boxW(P, wi - 0.7, wi + 0.7, wj - 0.7, wj + 0.7, 3.0, 4.2, '#9a6b4a');
-  poly(P, [[wi - 0.75, wj + 0.75, 4.2], [wi + 0.75, wj + 0.75, 4.2], [wi, wj, 4.75]], shade(NAVY, 0.78));
-  poly(P, [[wi + 0.75, wj - 0.75, 4.2], [wi + 0.75, wj + 0.75, 4.2], [wi, wj, 4.75]], shade(NAVY, 0.9));
-  textW(P, 'CENTRAL', wi, wj + 0.71, 3.55, 'j', U * 0.2, '#ffffff', 'center');
-  const city = (WX.city || '').toUpperCase().slice(0, 14);
-  if (city) textW(P, city, wi + 0.71, wj, 3.55, 'i', U * Math.min(0.2, 1.9 / Math.max(6, city.length)), '#ffffff', 'center');
-  // D5 the traverser control cabin: a lit window at night with a navy cap inside
-  const [ci, cj] = CABIN;
-  boxW(P, ci - 0.6, ci + 0.6, cj - 0.5, cj + 0.5, GRASS_Z, 0.85, '#e4dccb'); boxW(P, ci - 0.7, ci + 0.7, cj - 0.6, cj + 0.6, 0.85, 0.97, NAVY);
-  poly(P, [[ci + 0.61, cj - 0.3, 0.3], [ci + 0.61, cj + 0.3, 0.3], [ci + 0.61, cj + 0.3, 0.7], [ci + 0.61, cj - 0.3, 0.7]], 'WIN');
-  poly(P, [[ci + 0.62, cj - 0.08, 0.3], [ci + 0.62, cj + 0.08, 0.3], [ci + 0.62, cj + 0.08, 0.5], [ci + 0.62, cj - 0.08, 0.5]], '#1d2a44');
-  poly(P, [[ci + 0.62, cj - 0.13, 0.5], [ci + 0.62, cj + 0.13, 0.5], [ci + 0.62, cj + 0.1, 0.58], [ci + 0.62, cj - 0.1, 0.58]], NAVY);
-  CASTERS_DECOR = [[ci - 0.6, ci + 0.6, cj - 0.5, cj + 0.5, GRASS_Z, 0.97]];
-  // D3 the windsock on a 2.5 u mast: lift from the wind speed, pointing down the fixed drift (screen left to right)
-  const [si, sj] = SOCK, top = 2.5;
-  boxW(P, si - 0.04, si + 0.04, sj - 0.04, sj + 0.04, GRASS_Z, top, '#2b3245');
-  const [tx, ty] = P(si, sj, top), ang = (0.42 + 0.58 * windStep / 6) * Math.PI / 2; // 0.42 of a right angle up at calm air
-  const dx = Math.sin(ang), dy = Math.cos(ang), Ls = 0.95 * U; // from hanging down toward pointing right (the fixed drift)
-  for (let k = 0; k < 4; k++) { // four stripes, red and white, narrowing; a cone in screen space
-    const a0 = k / 4 * Ls, a1 = (k + 1) / 4 * Ls, r0 = 0.17 * U * (1 - k * 0.14), r1 = 0.17 * U * (1 - (k + 1) * 0.14);
-    const p0 = [tx + dx * a0, ty + dy * a0], p1 = [tx + dx * a1, ty + dy * a1], nx = -dy, ny = dx;
-    SINK.push({ t: 'p', pts: [[p0[0] + nx * r0, p0[1] + ny * r0], [p1[0] + nx * r1, p1[1] + ny * r1], [p1[0] - nx * r1, p1[1] - ny * r1], [p0[0] - nx * r0, p0[1] - ny * r0]], f: k % 2 ? '#ffffff' : '#BA0C2F' });
-  }
-  SINK.push({ t: 'p', pts: [[tx - 2, ty - 2], [tx + 2, ty - 2], [tx + 2, ty + 2], [tx - 2, ty + 2]], f: '#2b3245' });
-  // D6 bunting in house colours between the two hall masts, only on a holiday in the data's zone
-  if (WX.holiday) {
-    const a = [-5.23, -2.33, 5.3], b = [-2.33, -5.23, 5.3], cols = [NAVY, YELLOW, COL.L, COL.A, COL.P, COL.H, COL.F];
-    for (let k = 0; k < 9; k++) {
-      const f0 = (k + 0.15) / 9, f1 = (k + 0.85) / 9, sag = f => 0.7 * 4 * f * (1 - f);
-      const p0 = [a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0, 5.25 - sag(f0)], p1 = [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1, 5.25 - sag(f1)];
-      const fm = (f0 + f1) / 2, pm = [a[0] + (b[0] - a[0]) * fm, a[1] + (b[1] - a[1]) * fm, 5.25 - sag(fm) - 0.35];
-      poly(P, [p0, p1, pm], cols[k % cols.length]);
+  const ops = opsOf(() => {
+    // D2 the duck pond: it mirrors the sky; frozen with cracks while t <= -2
+    const pond = []; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; pond.push([(POND.i0 + POND.i1) / 2 + Math.cos(a) * 2.0, (POND.j0 + POND.j1) / 2 + Math.sin(a) * 1.2, GRASS_Z + 0.004]); }
+    poly(P, pond.map(([i, j, z]) => [(i - 7) * 1.12 + 7, (j + 3.8) * 1.15 - 3.8, z]), '#8d877a');
+    poly(P, pond, frozen ? '#dfe8ee' : 'POND');
+    if (frozen) for (const [a, b, c_, d_] of [[6, -4.2, 7.3, -3.6], [7.3, -3.6, 8.2, -4.0], [6.6, -3.2, 7.3, -3.6]]) poly(P, [[a, b, GRASS_Z + 0.006], [c_, d_, GRASS_Z + 0.006], [c_ + 0.04, d_ + 0.04, GRASS_Z + 0.006], [a + 0.04, b + 0.04, GRASS_Z + 0.006]], '#9fb3c4');
+    // D1 faceted round trees, two tones (snow comes from the colour grading)
+    for (const [ti, tj, h] of TREES) {
+      boxW(P, ti - 0.1, ti + 0.1, tj - 0.1, tj + 0.1, GRASS_Z, GRASS_Z + h * 0.45, '#6b4a2b');
+      const r = 0.55, z0 = GRASS_Z + h * 0.35, z1 = GRASS_Z + h;
+      boxW(P, ti - r, ti + r, tj - r, tj + r, z0, z0 + (z1 - z0) * 0.65, '#5f8a45');
+      boxW(P, ti - r * 0.65, ti + r * 0.65, tj - r * 0.65, tj + r * 0.65, z0 + (z1 - z0) * 0.65, z1, '#7fa35c');
     }
-    const cord = []; for (let k = 0; k <= 12; k++) { const f = k / 12; cord.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 5.27 - 0.7 * 4 * f * (1 - f)]); }
-    for (let k = 0; k < 12; k++) poly(P, [cord[k], cord[k + 1], [cord[k + 1][0], cord[k + 1][1], cord[k + 1][2] - 0.03], [cord[k][0], cord[k][1], cord[k][2] - 0.03]], '#2b3245');
-  }
-  decorMemo = { key, ops: compile(SINK) }; SINK = [];
-  return decorMemo.ops;
+    // D4 the railway water tower: CENTRAL and the city from place.data.city on the tank
+    const [wi, wj] = TOWER;
+    for (const [a, b] of [[-0.55, -0.55], [0.45, -0.55], [-0.55, 0.45], [0.45, 0.45]]) boxW(P, wi + a, wi + a + 0.1, wj + b, wj + b + 0.1, GRASS_Z, 3.0, '#2b3245');
+    boxW(P, wi - 0.7, wi + 0.7, wj - 0.7, wj + 0.7, 3.0, 4.2, '#9a6b4a');
+    poly(P, [[wi - 0.75, wj + 0.75, 4.2], [wi + 0.75, wj + 0.75, 4.2], [wi, wj, 4.75]], shade(NAVY, 0.78));
+    poly(P, [[wi + 0.75, wj - 0.75, 4.2], [wi + 0.75, wj + 0.75, 4.2], [wi, wj, 4.75]], shade(NAVY, 0.9));
+    textW(P, 'CENTRAL', wi, wj + 0.71, 3.55, 'j', U * 0.2, '#ffffff', 'center');
+    const city = (WX.city || '').toUpperCase().slice(0, 14);
+    if (city) textW(P, city, wi + 0.71, wj, 3.55, 'i', U * Math.min(0.2, 1.9 / Math.max(6, city.length)), '#ffffff', 'center');
+    // D5 the traverser control cabin: a lit window at night with a navy cap inside
+    const [ci, cj] = CABIN;
+    boxW(P, ci - 0.6, ci + 0.6, cj - 0.5, cj + 0.5, GRASS_Z, 0.85, '#e4dccb'); boxW(P, ci - 0.7, ci + 0.7, cj - 0.6, cj + 0.6, 0.85, 0.97, NAVY);
+    poly(P, [[ci + 0.61, cj - 0.3, 0.3], [ci + 0.61, cj + 0.3, 0.3], [ci + 0.61, cj + 0.3, 0.7], [ci + 0.61, cj - 0.3, 0.7]], 'WIN');
+    poly(P, [[ci + 0.62, cj - 0.08, 0.3], [ci + 0.62, cj + 0.08, 0.3], [ci + 0.62, cj + 0.08, 0.5], [ci + 0.62, cj - 0.08, 0.5]], '#1d2a44');
+    poly(P, [[ci + 0.62, cj - 0.13, 0.5], [ci + 0.62, cj + 0.13, 0.5], [ci + 0.62, cj + 0.1, 0.58], [ci + 0.62, cj - 0.1, 0.58]], NAVY);
+    CASTERS_DECOR = [[ci - 0.6, ci + 0.6, cj - 0.5, cj + 0.5, GRASS_Z, 0.97]];
+    // D3 the windsock on a 2.5 u mast: lift from the wind speed, pointing down the fixed drift (screen left to right)
+    const [si, sj] = SOCK, top = 2.5;
+    boxW(P, si - 0.04, si + 0.04, sj - 0.04, sj + 0.04, GRASS_Z, top, '#2b3245');
+    const [tx, ty] = P(si, sj, top), ang = (0.42 + 0.58 * windStep / 6) * Math.PI / 2; // 0.42 of a right angle up at calm air
+    const dx = Math.sin(ang), dy = Math.cos(ang), Ls = 0.95 * U; // from hanging down toward pointing right (the fixed drift)
+    for (let k = 0; k < 4; k++) { // four stripes, red and white, narrowing; a cone in screen space
+      const a0 = k / 4 * Ls, a1 = (k + 1) / 4 * Ls, r0 = 0.17 * U * (1 - k * 0.14), r1 = 0.17 * U * (1 - (k + 1) * 0.14);
+      const p0 = [tx + dx * a0, ty + dy * a0], p1 = [tx + dx * a1, ty + dy * a1], nx = -dy, ny = dx;
+      SINK.push({ t: 'p', pts: [[p0[0] + nx * r0, p0[1] + ny * r0], [p1[0] + nx * r1, p1[1] + ny * r1], [p1[0] - nx * r1, p1[1] - ny * r1], [p0[0] - nx * r0, p0[1] - ny * r0]], f: k % 2 ? '#ffffff' : '#BA0C2F' });
+    }
+    SINK.push({ t: 'p', pts: [[tx - 2, ty - 2], [tx + 2, ty - 2], [tx + 2, ty + 2], [tx - 2, ty + 2]], f: '#2b3245' });
+    // D6 bunting in house colours between the two hall masts, only on a holiday in the data's zone
+    if (WX.holiday) {
+      const a = [-5.23, -2.33, 5.3], b = [-2.33, -5.23, 5.3], cols = [NAVY, YELLOW, COL.L, COL.A, COL.P, COL.H, COL.F];
+      for (let k = 0; k < 9; k++) {
+        const f0 = (k + 0.15) / 9, f1 = (k + 0.85) / 9, sag = f => 0.7 * 4 * f * (1 - f);
+        const p0 = [a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0, 5.25 - sag(f0)], p1 = [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1, 5.25 - sag(f1)];
+        const fm = (f0 + f1) / 2, pm = [a[0] + (b[0] - a[0]) * fm, a[1] + (b[1] - a[1]) * fm, 5.25 - sag(fm) - 0.35];
+        poly(P, [p0, p1, pm], cols[k % cols.length]);
+      }
+      const cord = []; for (let k = 0; k <= 12; k++) { const f = k / 12; cord.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, 5.27 - 0.7 * 4 * f * (1 - f)]); }
+      for (let k = 0; k < 12; k++) poly(P, [cord[k], cord[k + 1], [cord[k + 1][0], cord[k + 1][1], cord[k + 1][2] - 0.03], [cord[k][0], cord[k][1], cord[k][2] - 0.03]], '#2b3245');
+    }
+  });
+  decorMemo = { key, ops };
+  return ops;
 }
 let CASTERS_DECOR = [];
 function convexHull(pts) {
@@ -1668,24 +1672,15 @@ function buildCache(v) {
   cache = { x0, y0, w, h, Z };
   staticDirty = false;
 }
-const HALL_FRONT = (() => { SINK = []; // the hall again, drawn over the sun shadow
-  boxW(P, HA, HB, HA, HB, GRASS_Z, HH, '#D9D3C7'); boxW(P, HA - 0.1, HB + 0.12, HA - 0.1, HB + 0.12, HH, HH + 0.28, NAVY);
-  boxW(P, -1.9, HB, -1.9, HB, HH + 0.28, 4.6, '#e4dccb'); boxW(P, -2.0, HB + 0.1, -2.0, HB + 0.1, 4.6, 4.85, NAVY);
-  archOnFace('i', HB, YM - 0.62, YM + 0.62, GRASS_Z, 1.15, '#1d2230'); archOnFace('i', HB, YM - 0.5, YM + 0.5, GRASS_Z, 1.15, '#2a3040');
-  archOnFace('j', HB, CM - 0.62, CM + 0.62, GRASS_Z, 1.15, '#1d2230'); archOnFace('j', HB, CM - 0.5, CM + 0.5, GRASS_Z, 1.15, '#2a3040');
-  for (const c0 of [-3.9, -2.9]) { archOnFace('i', HB, c0, c0 + 0.7, 0.4, 1.35, NAVY); archOnFace('i', HB, c0 + 0.08, c0 + 0.62, 0.48, 1.35, 'WIN'); archOnFace('j', HB, c0, c0 + 0.7, 0.4, 1.35, NAVY); archOnFace('j', HB, c0 + 0.08, c0 + 0.62, 0.48, 1.35, 'WIN'); }
-  { const [x, y] = P(HB + 0.01, -1.1, 4.1); SINK.push({ t: 'clock', m: [...PLANE.i, x, y] }); }
-  { const [x, y] = P(-1.1, HB + 0.01, 4.1); SINK.push({ t: 'clock', m: [...PLANE.j, x, y] }); }
-  const o = compile(SINK); SINK = []; return o;
-})();
+const HALL_FRONT = opsOf(hall); // the hall again, drawn over the sun shadow
 // ---- band 3 statics: near lips and the plaza ----
-const LIPS = (() => { SINK = [];
+const LIPS = opsOf(() => {
   poly(P, [[16.0, 1.4, GRASS_Z], [17.0, 1.4, GRASS_Z], [17.0, PLAZA.j1, GRASS_Z], [16.0, PLAZA.j1, GRASS_Z]], 'MEADOW');
   poly(P, [[1.4, 16.6, GRASS_Z], [PLAZA.i1, 16.6, GRASS_Z], [PLAZA.i1, 17.6, GRASS_Z], [1.4, 17.6, GRASS_Z]], 'MEADOW');
-  return compile(SINK); })();
+});
 const BOLLARDS = [];
-const BOARD_OPS = (() => { SINK = []; const b = BOARDS[2], ZP = 0.4; boxW(P, b.f - 0.1, b.f, b.c0, b.c1, ZP, b.z0, '#2b3245'); boxW(P, b.f - 0.08, b.f, b.c0, b.c1, b.z0, b.z1, NAVY); return compile(SINK); })();
-const PLAZA_OPS = (() => { SINK = [];
+const BOARD_OPS = opsOf(() => { const b = BOARDS[2], ZP = 0.4; boxW(P, b.f - 0.1, b.f, b.c0, b.c1, ZP, b.z0, '#2b3245'); boxW(P, b.f - 0.08, b.f, b.c0, b.c1, b.z0, b.z1, NAVY); });
+const PLAZA_OPS = opsOf(() => {
   const { i0, i1, j0, j1 } = PLAZA;
   const ZP = 0.4; // a raised slab: the shuttle roof (z 0.37) stays under it
   poly(P, [[i0, j0, ZP], [i1, j0, ZP], [i1, j0, -1.2], [i0, j0, -1.2]], shade(GRANITE_SIDE, 0.7));
@@ -1703,7 +1698,7 @@ const PLAZA_OPS = (() => { SINK = [];
   for (const [bi, bj] of BOLLARDS) boxW(P, bi - 0.06, bi + 0.06, bj - 0.06, bj + 0.06, ZP, ZP + 0.3, '#2b3245');
   boxW(P, 13.9, 14.1, 14.5, 14.7, ZP, ZP + 0.35, '#ffffff'); textW(P, '0', 14.1, 14.6, ZP + 0.12, 'i', U * 0.16, NAVY, 'center'); // D7 kilometre post 0
   // the departures board: navy panel facing +i, three LED lines (drawn live)
-  return compile(SINK); })();
+});
 function drawLedPanel(c, b, lines) { // a live board on a +i or +j face: rows of roundel + amber LED text
   const [x, y] = b.plane === 'i' ? P(b.f + 0.01, b.c1, b.z1) : P(b.c0, b.f + 0.01, b.z1);
   const w = (b.c1 - b.c0) * U, h = (b.z1 - b.z0) * U, pad = U * 0.06, rh = (h - pad) / lines.length;
@@ -2108,9 +2103,9 @@ function hitVisitor(wx, wy) { for (const v of VISITORS) { if (!v.on) continue; c
 const visitorHint = () => `<b>A visitor</b><br>Requests to now.json today: ${VIS.base ?? '–'} (board.json, from the site's analytics).<br>Each new batch is spread over about ${Math.round(VIS.interval / 60000)} min; the exact times are not in the data.<br>Visitors board the next htunteza.com shuttle.${VIS.dropped ? `<br><small>${VIS.dropped} more today were counted but not drawn (at most 6 on the plaza).</small>` : ''}`;
 // ---- 2. crows on a gantry over the Yard track: board.json bots_week (log scale, 2 to 8) ----
 const GANTRY_I = 8.0, GJ0 = -1.75, GJ1 = -0.3, GZ = 2.6;
-const GANTRY_BACK = (() => { SINK = []; boxW(P, GANTRY_I - 0.06, GANTRY_I + 0.06, GJ0 - 0.06, GJ0 + 0.06, GRASS_Z, GZ, '#2b3245'); return compile(SINK); })();
-const GANTRY_FRONT = (() => { SINK = []; boxW(P, GANTRY_I - 0.06, GANTRY_I + 0.06, GJ1 - 0.06, GJ1 + 0.06, GRASS_Z, GZ, '#2b3245'); boxW(P, GANTRY_I - 0.08, GANTRY_I + 0.08, GJ0 - 0.15, GJ1 + 0.15, GZ, GZ + 0.12, '#2b3245');
-  boxW(P, GANTRY_I + 0.08, GANTRY_I + 0.1, YM - 0.25, YM + 0.25, GZ - 0.35, GZ, '#111'); const o = compile(SINK); SINK = []; return o; })();
+const GANTRY_BACK = opsOf(() => boxW(P, GANTRY_I - 0.06, GANTRY_I + 0.06, GJ0 - 0.06, GJ0 + 0.06, GRASS_Z, GZ, '#2b3245'));
+const GANTRY_FRONT = opsOf(() => { boxW(P, GANTRY_I - 0.06, GANTRY_I + 0.06, GJ1 - 0.06, GJ1 + 0.06, GRASS_Z, GZ, '#2b3245'); boxW(P, GANTRY_I - 0.08, GANTRY_I + 0.08, GJ0 - 0.15, GJ1 + 0.15, GZ, GZ + 0.12, '#2b3245');
+  boxW(P, GANTRY_I + 0.08, GANTRY_I + 0.1, YM - 0.25, YM + 0.25, GZ - 0.35, GZ, '#111'); });
 const CROWS = Array.from({ length: 8 }, (_, k) => ({ k, j: GJ0 + 0.1 + k * 0.17, fly: -1, ret: 0, ox: 0, oy: 0, delay: 0, flip: k % 2 === 0 }));
 const crowCount = () => { const b = BOARD && +BOARD.bots_week; return b > 0 ? clamp(Math.round(2 + 2 * Math.log10(Math.max(1, b / 100))), 2, 8) : 2; };
 function crowTick(dt) {
@@ -2252,7 +2247,7 @@ function pickVisitorVariant() { const w = weatherVariants(); return w.length && 
 // Yard track. Drawn in band 1 before the trains, so the Yard train, the gantry and the pool queue stay in front ----
 const TRUCK = { i0: 2.7, i1: 4.5, j0: -3.4, j1: -2.6, z: GRASS_Z };
 const T_POST = [5.55, -2.25], T_BOARD = [2.3, -2.35];
-const TRUCK_BODY = (() => { SINK = []; const { i0, i1, j0, j1, z } = TRUCK, CREAM = '#efe6cf';
+const TRUCK_BODY = opsOf(() => { const { i0, i1, j0, j1, z } = TRUCK, CREAM = '#efe6cf';
   for (const wi of [i0 + 0.35, i1 - 0.15]) boxW(P, wi - 0.18, wi + 0.18, j1 - 0.02, j1 + 0.04, z + 0.02, z + 0.36, '#1b1d22');
   boxW(P, i0, i1 + 0.55, j0, j1, z + 0.3, z + 0.42, '#2b2b2b');
   boxW(P, i0, i1, j0, j1, z + 0.42, z + 2.0, CREAM); boxW(P, i0 + 0.05, i1 - 0.05, j0 + 0.05, j1 - 0.05, z + 2.0, z + 2.1, shade(CREAM, 1.04));
@@ -2266,13 +2261,13 @@ const TRUCK_BODY = (() => { SINK = []; const { i0, i1, j0, j1, z } = TRUCK, CREA
   const [bi, bj] = T_BOARD; boxW(P, bi - 0.03, bi + 0.03, bj - 0.25, bj + 0.25, z, z + 0.75, '#6b4a2b'); poly(P, [[bi + 0.04, bj - 0.22, z + 0.15], [bi + 0.04, bj + 0.22, z + 0.15], [bi + 0.04, bj + 0.22, z + 0.7], [bi + 0.04, bj - 0.22, z + 0.7]], '#22302a');
   for (let k = 0; k < 3; k++) poly(P, [[bi + 0.05, bj - 0.15, z + 0.55 - k * 0.12], [bi + 0.05, bj + 0.15 - k * 0.05, z + 0.55 - k * 0.12], [bi + 0.05, bj + 0.15 - k * 0.05, z + 0.57 - k * 0.12], [bi + 0.05, bj - 0.15, z + 0.57 - k * 0.12]], '#e8e4d8');
   boxW(P, T_POST[0] - 0.035, T_POST[0] + 0.035, T_POST[1] - 0.035, T_POST[1] + 0.035, z, z + 1.7, '#2b3245');
-  return compile(SINK); })();
-const TRUCK_FRONT = (() => { SINK = []; const { i0, i1, j1, z } = TRUCK;
+});
+const TRUCK_FRONT = opsOf(() => { const { i0, i1, j1, z } = TRUCK;
   boxW(P, i0 + 0.3, i1 - 0.4, j1, j1 + 0.18, z + 0.9, z + 0.96, '#8a5a2b');
   const n = 6, a0 = i0 + 0.25, a1 = i1 - 0.35;
   for (let k = 0; k < n; k++) { const u0 = a0 + (a1 - a0) * k / n, u1 = a0 + (a1 - a0) * (k + 1) / n; poly(P, [[u0, j1, z + 1.68], [u1, j1, z + 1.68], [u1, j1 + 0.5, z + 1.5], [u0, j1 + 0.5, z + 1.5]], k % 2 ? '#ffffff' : '#BA0C2F'); }
   boxW(P, a0, a0 + 0.03, j1 + 0.47, j1 + 0.5, z + 0.95, z + 1.5, '#2b3245'); boxW(P, a1 - 0.03, a1, j1 + 0.47, j1 + 0.5, z + 0.95, z + 1.5, '#2b3245');
-  return compile(SINK); })();
+});
 const BULBS = Array.from({ length: 6 }, (_, k) => { const f = (k + 0.5) / 6, a = [TRUCK.i1, TRUCK.j1, TRUCK.z + 2.0], b = [T_POST[0], T_POST[1], TRUCK.z + 1.7];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f - 0.25 * Math.sin(f * Math.PI)]; });
 const STEAM = Array.from({ length: 6 }, () => ({ t0: -9, x: 0, y: 0 })); let steamHead = 0, steamNext = 0;
@@ -2299,7 +2294,7 @@ const YARD_GATE = [9.8, -2.0], YARD_EDGE = [11.6, -6.0], PLAZA_GATE = [19.8, 16.
 const visZ = v => GRASS_Z + (0.4 - GRASS_Z) * clamp((16.9 - v.i) / 0.3, 0, 1) * (v.j > 14.2 && v.j < 17.3 ? 1 : 0); // the step up onto the plaza
 // ---- domed portals where the reader lines go underground (owner, 2026-12-12): half-barrel hoods of stone with a
 // navy rim over the cutting, drawn over the shuttles so a shuttle disappears under them ----
-const PORTALS = (() => { SINK = []; const STONE = '#b3aa98', COURSE = '#968d7c', RIM = NAVY;
+const PORTALS = opsOf(() => { const STONE = '#b3aa98', COURSE = '#968d7c', RIM = NAVY;
   const barrel = (axis, cAcross, u0, u1, zc, R) => {
     const W = axis === 'i' ? (u, a, z) => [u, cAcross + a, z] : (u, a, z) => [cAcross + a, u, z], N = 14;
     const bands = [[u0, u0 + 0.28, RIM]]; // the navy rim at the open end, then stone with darker courses
@@ -2312,7 +2307,7 @@ const PORTALS = (() => { SINK = []; const STONE = '#b3aa98', COURSE = '#968d7c',
   };
   barrel('i', GI_J, 11.8, PLAZA.i0 + 0.05, CUT_Z + 0.02, 1.45);
   barrel('j', SITE_I, 12.6, PLAZA.j0 + 0.05, CUT_Z + 0.02, 1.45);
-  return compile(SINK); })();
+});
 const STAFF = {
   master: { i: 13.95, j: 16.0, name: 'on-time', flip: false },
   inspector: { i: 14.2, j: 15.05, name: 'ticket-inspector', flip: true },
