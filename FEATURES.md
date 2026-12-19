@@ -1,13 +1,13 @@
 # Feature map: now-board
 
-As of 2026-12-19. Live at: https://now.htunteza.com/ (station) and https://now.htunteza.com/hall.html (departure hall). Runs on: oslo (Caddy in the `duck-now` container; `now-board.timer` writes `board.json` every 60 s).
+As of 2026-12-20. Live at: https://now.htunteza.com/ (station) and https://now.htunteza.com/hall.html (departure hall). Runs on: oslo (Caddy in the `duck-now` container; `now-board.timer` writes `board.json` every 60 s).
 
 ## How to check
 
 No login: both pages and `board.json` are public.
 
 ```
-for u in / /hall.html /board.json /station.js /ducks.json /app.js /app.css /map-wide.svg /duck.svg; do
+for u in / /hall.html /board.json /events.json /station.js /ducks.json /app.js /app.css /map-wide.svg /duck.svg; do
   curl -s -o /dev/null -w "$u %{http_code}\n" https://now.htunteza.com$u; done          # 200 each
 curl -s https://now.htunteza.com/board.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['generated_at'], d['lines_running'])"   # time less than 2 min old
 chromium --headless=new --window-size=1280,800 --virtual-time-budget=8000 --screenshot=/tmp/station.png https://now.htunteza.com/
@@ -63,6 +63,7 @@ Rows marked `unverified (tap)` need a person to tap or click on the live page. A
 | F29 | The status duck and the status line show the worst state: delayed, maintenance, departed or on time | header duck; phone status line | One duck shows; phone line says "All N lines running" when calm | `web/app.js`, `web/header.tmpl.html` |
 | F30 | Offline easter egg: when the board is more than 10 min old (or the edge says offline), the station shows "Camera lost" (a still grey picture, NO SIGNAL plate) and the hall board reads OFFLINE / NO SIGNAL | both pages | Board older than 10 min: the screenshot shows the NO SIGNAL plate and the OFFLINE flaps; a new board brings the scene back | `web/header.tmpl.html` (`NB.age`, `NB.load`, `nowTop`), `station/station.js` (`camera`), `web/app.js` (`offline`), `web/app.css` |
 | F31 | The last 24 h of station events are public, for a later replay | `/events.json` | HTTP 200; `to` is less than 2 min old; only the keys in `docs/pages.md` "events.json" | `board/events.py` (`publish`), `board.py`, `cf/worker.js` |
+| F32 | Replay (tape deck): the Replay button (top of the zoom column) plays back the last 24 h on the station at 1x, 60x or 600x, with a CCTV PLAYBACK caption; skip 1 h, last or next event, drag the 24 h track; LIVE (the same button) goes back. The departures panel and its DEPARTURE HALL box stay and show the tape time; the hall follows at `hall.html?at=T` (banner with LIVE, clock at T, the arrival at T marked). Keys: Space, Left/Right (Shift: 1 h), [ ], L | both pages | Tap Replay: the deck opens and `replay.js` and `events.json` load only then; `/?at=<UTC ISO>` opens it paused at that time; `hall.html?at=<UTC ISO>` shows the banner. unverified (tap) | `station/replay.js` (`web/replay.js`), `station/station.js` (`RP`, `reset`, `RPLAY`), `web/app.js` (`AT`, `RPT`), `web/header.tmpl.html` (`.rb`) |
 
 ## Not in scope
 

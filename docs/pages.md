@@ -319,7 +319,7 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 ### events.json (the replay data)
 
-`board.py` writes `www/events.json` each run (temp file and rename), beside `board.json`. It is the public copy of `logs/events.jsonl` (`board/events.py` `publish`) for a later station scrubber. The Worker serves `/events.json` as a data file (the same last-good and offline rule as `board.json`). The pages do not read it yet. A scrubber must fetch it only when the visitor opens the replay, never for the first paint.
+`board.py` writes `www/events.json` each run (temp file and rename), beside `board.json`. It is the public copy of `logs/events.jsonl` (`board/events.py` `publish`) for the replay (see "Replay"). The Worker serves `/events.json` as a data file (the same last-good and offline rule as `board.json`). The pages fetch it only when the visitor opens the replay, never for the first paint.
 
 | Key | Content |
 |---|---|
@@ -334,6 +334,41 @@ It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answe
 
 Only these fields leave the server (an allow list in `_row`). Names are cut at 40 characters. There are no paths, hosts, URLs or error texts. Size: the live log of 14 h (2026-12-19) gives 51,136 B, 7,045 B gzip; a full day is about 90 KB, 12 KB gzip.
 
+### Replay (the tape deck)
+
+The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; mockup `mockups/scrubber-2026-12-20/`, final rules in its `plan.md`). The page fetches `replay.js` and `events.json` only when the visitor opens the replay.
+
+| Part | Rule |
+|---|---|
+| Source | `station/replay.js`; `gen/gen_map.py` minifies it into `web/replay.js` (an ES module, loaded with `import()`) and fills in the network facts (`replay_net`). The URL with its hash is in `data-replay` on the header of both pages |
+| Board at T | `boardAt(events, T, live board)`: the arrivals up to T, the line runs and states, the Yard cargo (station ages), the sealed stops by stop id, `now.json` written at the last train into Central, the passengers, the ground. The station and the hall run their own rules (`NB`) on it, as on a live poll |
+| Scene | `station.js` takes the tape clock (`RP`) for `NOW`. A seek resets the scene and loads the board at T (as a fresh page load). Playing gives a new board each 30 s of tape time (as the live poll). The weather of the tape time comes from the `w` rows (`RWX`); the air box shows the band without a number |
+| Header | Stays live: the live poll goes on (the age rule, the status, the tab title). The deck has its own split-flap counter |
+| Look | The CCTV caption "CAM 01 · CENTRAL", the tape date and time, "PLAYBACK · 60x" or "PAUSED"; scan lines, less colour, a tracking band (still with reduced motion). Camera lost never shows during a replay |
+| Offline | The tape plays on from the loaded data. LIVE then shows Camera lost as before |
+| Reduced motion | Play moves the tape 1 min (or the speed) each second, as a jump: nothing moves in the scene. The deck opens paused |
+| Hall | `hall.html?at=T`: a replay banner with LIVE under the header, the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
+| Link | `?at=` (UTC ISO time) on both pages opens the replay at that time, paused. The station writes it into its address when the visitor opens the hall from the replay |
+
+Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). An action button shows the action that it does; an option button shows "on" as pressed (`aria-pressed`). A control that cannot act is disabled, not hidden.
+
+| Control | Icon | Label | Key | Enabled when | Does |
+|---|---|---|---|---|---|
+| Replay (top of the zoom column, live) | clock with a back arrow | Replay | none | always | Opens the deck 1 h before the end of the tape and plays at 60x |
+| LIVE (the same place, replay) | text LIVE | Live | L | always | Closes the deck; the scene is live again |
+| Speed | text | 1x, 60x, 600x | none | always | Sets the tape speed (the same three on every width) |
+| Back 1 hour | two left triangles | Back 1 hour | Shift+Left | after the tape start | Tape time − 1 h |
+| Last event | bar and left triangle | Last event | [ | an event before the tape time | 15 s before the last train or drop |
+| Play / Pause | triangle / two bars | Play or Pause | Space | Play: not at the end | Starts or stops the tape clock |
+| Next event | right triangle and bar | Next event | ] | an event after the tape time | 15 s before the next train or drop |
+| Forward 1 hour | two right triangles | Forward 1 hour | Shift+Right | before the tape end | Tape time + 1 h |
+| Track | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
+| LIVE (hall banner) | text LIVE | Live | L | always | Opens the live hall |
+
+Keys: the same on both pages where they apply (the hall has no Space). They work only during a replay. Left and Right move the tape, not the scene; Up and Down still pan. Space on a focused button is the key of that button. The old keys (+, −, Escape) do not change.
+
+Place of the deck: 1000 px and wider, in the bottom band left of the departures panel; 601 to 999 px, above the departures panel; 600 px or less, full width above the weather box and the folded departures panel. The DEPARTURE HALL box stays visible in each layout.
+
 ### Weight
 
 | View | Files | gzip | Budget |
@@ -341,6 +376,7 @@ Only these fields leave the server (an allow list in `_row`). Names are cut at 4
 | Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 63,844 B (2026-12-19) | 70 KB (71,680 B) |
 | Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
 | Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | 40,993 B (2026-12-19) | 60 KB (61,440 B) |
+| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,563 B (2026-12-20) | 8 KB (8,192 B) |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
 Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
@@ -348,14 +384,15 @@ Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42
 ### Dead code guard
 
 `tools/coverage.mjs` finds the JavaScript functions that never run. It serves a copy of `web/` with the station source
-(not minified, so the report has names), a board fixture and a now.json, and runs 15 fixed-time scenarios in headless
+and the replay source (not minified, so the report has names), a board fixture, a now.json and the tape fixture
+(`tests/fixtures/events.json`), and runs 24 fixed-time scenarios in headless
 Chrome with a virtual clock and Chrome JS coverage.
 
 | Item | Rule |
 |---|---|
-| Scenarios | idle, yard drop and loads, 12 drops, platform 1, both platform-2 orders, line trains with visitors, follow mode, sound on, night, late line and closed shed; phone 393 px and desktop 1440 px; hall on both |
+| Scenarios | idle, yard drop and loads, 12 drops, platform 1, both platform-2 orders, line trains with visitors, follow mode, sound on, night, late line and closed shed; offline; the replay (every deck control and key, a track drag, Live, open again, a `?at=` link, no events.json); phone 393 px and desktop 1440 px; hall on both, hall replay |
 | Count | Only the outermost never-run function counts. Its inner functions are inside its bytes. |
-| Allow list | `tests/coverage_allow.json`: rare paths (weather overlay, snow, aurora, pinch zoom, tap cards, view transition). Each entry has a reason. |
+| Allow list | `tests/coverage_allow.json`: rare paths (snow, aurora, pinch zoom, tap cards, view transition). Each entry has a reason. |
 | Gate | `tests/test_coverage.py` fails when never-run bytes outside the allow list are more than `tests/coverage_baseline.json` × 1.02 + 128 B, on a page error, or on an allow entry whose function is gone. About 75 s. |
 | New dead code | Remove it. Do not raise the baseline. A new rare path goes on the allow list with a reason. |
 
