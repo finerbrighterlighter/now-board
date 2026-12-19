@@ -22,6 +22,7 @@ It began as the separate project `pixel_station` (LAN only); its files were copi
 Both pages have the same header: station name, status duck and flip clock. Its one source is `web/header.tmpl.html`; `gen/gen_map.py` puts it into both pages.
 The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old"), and the header turns red on both when the board is more than 3 min old.
 The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
+Fit and the first view use the free area of the scene: below the header, and on a phone above the weather box and the departures panel. The station measures these parts at the start, on resize and when the fonts are in. The scene can pan its top clear of the header and its bottom above the panels.
 Every card and label goes through `safe()` in `station.js`. It keeps only a few text tags, and only `class` and `style`. So a preview parameter or a song title cannot inject markup.
 
 ### On phones
@@ -53,6 +54,8 @@ Cargo comes into the station. The trains come in from the line at the edge of th
 | Yard goods (Y) | Comes in from the line, loco first, and stops once with the loco 0.3 tiles clear of the hall. The porters walk along the platform edge to each wagon and carry the cargo to the Yard door. When it is empty, it backs out to the line, empty, with a white lamp on the last wagon (red on the way in). It never enters the hall. At most 9 wagons; more drops take the next train |
 | Line train (C) | Comes in from the line, loco first, over the traverser deck. It stops at the berth with the loco 0.3 tiles clear of the hall; the porters walk up to the van door. Then it backs onto the deck, and the deck takes it to a siding. When its stay ends, it goes back to the line, empty, van first |
 | Shuttles (1, 2A, 2B) | Take the cargo out of the station to the readers |
+
+Each moving train has a tag. When two tags overlap, the lower tag keeps its place and the upper tag moves up above it. On a phone a tag shows only the code chip (Y, 1, 2A, F, ...); a tap on it opens the ticket.
 
 No train enters the hall (owner, 2026-12-19). A new Yard goods train waits out on the line until the empty one has left: there is one Yard track.
 Only one train at a time crosses the traverser pit. A line train waits out on the line until the berth and the deck are free and no train runs out.
