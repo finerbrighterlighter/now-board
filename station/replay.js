@@ -104,7 +104,7 @@ function keys(act) {
     if (e.ctrlKey || e.metaKey || e.altKey || !act.on()) return;
     const k = e.key, btn = /^(BUTTON|A)$/.test(e.target.tagName);
     if (k === ' ' && !btn && act.toggle) act.toggle();
-    else if (k === 'ArrowLeft' || k === 'ArrowRight') act.step(k === 'ArrowLeft' ? -M : M);
+    else if ((k === 'ArrowLeft' || k === 'ArrowRight') && (!act.track || e.target.id === act.track)) act.step(k === 'ArrowLeft' ? -M : M); // station: else the arrows scroll the page
     else if (k === 'l' || k === 'L') act.live();
     else return;
     e.preventDefault();
@@ -131,7 +131,7 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 @keyframes rptrk{from{top:105%}to{top:-5%}}
 #rpcam p{position:absolute;z-index:1;left:calc(14px + var(--sal));top:14px;margin:0;color:#fff;font:700 15px/1.4 var(--mono);text-shadow:0 0 2px #000,1px 1px 0 #000;letter-spacing:.04em}
 #rpcam p svg{width:12px;height:12px;margin-right:6px;vertical-align:-1px}
-#deck{position:absolute;z-index:8;right:calc(28px + 270px + var(--sar));bottom:calc(12px + var(--bb));width:440px;padding:9px 14px 11px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);touch-action:none}
+#deck{position:fixed;z-index:8;right:calc(28px + 270px + var(--sar));bottom:calc(12px + var(--sab));width:440px;padding:9px 14px 11px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);touch-action:none}
 #deck .dh{display:flex;justify-content:space-between;gap:8px;margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 #deck .dh span{font-weight:400;letter-spacing:0;text-transform:none}
 #deck #rpwh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -150,7 +150,7 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 @media (min-width:601px) and (max-width:999px){#deck{right:auto;left:calc(12px + var(--sal));width:min(440px,calc(100vw - 306px - var(--sal) - var(--sar)))}
   html.rp .wxbox{display:none}#deck .rw{display:none}#deck .wx{display:inline}}
 @media (min-width:601px) and (max-width:759px){#deck .g{gap:6px}#deck .fl b{min-width:20px;font-size:20px}} /* the narrow corner: the clock shrinks, the buttons keep 44 px */
-@media (max-width:600px){#deck{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;bottom:calc(16px + var(--bb) + var(--barh,64px));padding:8px 10px 9px}
+@media (max-width:600px){#deck{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;bottom:calc(16px + var(--sab) + var(--barh,64px));padding:8px 10px 9px}
   #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0}
   #deck .tk{margin-top:8px}#rpcam p{font-size:12px;top:10px;left:calc(10px + var(--sal))}}
 @media (prefers-reduced-motion:reduce){#rpcam i{animation:none}}
@@ -268,12 +268,12 @@ function deck(api) {
   tk.onpointerdown = e => { drag = { was: playing }; playing = false; tk.setPointerCapture(e.pointerId); seek(at(e)); };
   tk.onpointermove = e => { if (drag && !drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) { drag.raf = 0; seek(at(e)); } }); };
   tk.onpointerup = tk.onpointercancel = () => { if (drag) { const w = drag.was; drag = null; play(w); } };
-  keys({ on: () => open, toggle: () => play(!playing), step: d => seek(clock() + d), live: () => hide() });
+  keys({ on: () => open, track: 'rptk', toggle: () => play(!playing), step: d => seek(clock() + d), live: () => hide() });
   api.dep.addEventListener('click', () => { if (open) history.replaceState(null, '', '?at=' + atParam(clock())); }); // back from the hall: the same tape time
   let iv = 0;
   function show(e, t) {
     E = e; base = api.base; marks = null; open = true; root.classList.add('rp');
-    view.append(cam, D); ro.observe(dep); ro.observe(wxb);
+    view.append(cam); document.body.append(D); ro.observe(dep); ro.observe(wxb);
     btn.innerHTML = svg('live'); btn.setAttribute('aria-label', 'Live'); btn.title = 'Live: the station now (L)'; btn.onclick = hide;
     const p = Date.parse(t || '');
     T = isNaN(p) ? E.to - H : Math.max(E.from, Math.min(E.to, p)); anchor(); lastB = -1; wxk = '';

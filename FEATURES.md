@@ -29,7 +29,7 @@ Rows marked `unverified (tap)` need a person to tap or click on the live page. A
 | F05 | Parcels wait on the slot tiles: new (brown carton), delivered (flat grey carton), sealed (navy tape, behind the grille) | scene | The screenshot shows cartons on the tiles | `station/station.js` |
 | F06 | Sky, light, weather, wet, snowy or frosty ground, aurora and holiday bunting follow the real weather and place | scene, weather box (bottom left) | The weather box shows the city, temperature, condition and air quality | `station/station.js`, `board/surface.py` |
 | F07 | Visitors on the plaza and crows on the Yard gantry show today's visitors and this week's bots | scene | Ducks on the plaza; count follows `passengers_today` | `station/station.js` |
-| F08 | Zoom in, zoom out, fit and pan the scene | zoom column (top right), drag, pinch, wheel | The screenshot shows +, −, Fit and the zoom percent | `station/station.js` |
+| F08 | Zoom in, zoom out, fit and pan the scene (the page scrolls natively) | zoom column (top right), page scroll (drag, wheel, arrow keys), pinch or Ctrl/⌘ + wheel | The screenshot shows +, −, Fit and the zoom percent | `station/station.js` |
 | F09 | Tap a duck, tile, train, sign or the sky to get a ticket card | scene | A card opens. `unverified (tap)` | `station/station.js` |
 | F10 | Follow mode: tap a train or a parcel and the camera follows it to its shuttle | scene, chip under the header with Stop | The chip says, for example, "Feeds · waits for the ink shuttle". `unverified (tap)` | `station/station.js` |
 | F11 | Station sound: soft chimes when trains stop and shuttles leave (off by default) | Sound button in the zoom column | Button pressed, chime on the next train. `unverified (tap)` | `station/station.js` |

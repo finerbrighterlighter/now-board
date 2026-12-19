@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>/* old links to the hall (index.html#board, #map, #departures, #platforms) go to the hall page */
 if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace("hall.html" + (location.hash === "#board" ? "" : location.hash));</script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <title>Central · data railway</title>
 <meta name="description" content="A living pixel station for the data plumbing behind htunteza.com, with its departure hall. Not a serious page.">
 <meta name="theme-color" content="#00205B">
@@ -231,14 +231,13 @@ window.NB = (() => {
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800;font-display:swap}
 :root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--dim:#aebbd8;--bg:#e9e5da;--hh:76px;
   --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
-html{margin:0;height:100%;overscroll-behavior:none;background:#9fbf7a;font:400 16px/1.45 var(--sans);color:var(--navy)}
-/* iOS Safari 26 draws its status bar and a floating glass tab bar over the page. Safari paints a solid band under the tab bar
-   when a fixed element touches the bottom edge (WebKit bugs 297779, 301756). So the scene is an in-flow block, one large
-   viewport tall (100lvh), and nothing at the bottom is fixed: the scene shows through the glass. The fixed header at the
-   top edge tints the status bar navy. html and body never get overflow:hidden (it freezes Safari's colour sampler).
-   Safari does not draw the page under the lower part of the tab bar and the home indicator: it fills that strip from the page
-   background. station.js (rootGround) sets the html and body background to the ground colour at the bottom of the view. */
-body{margin:0;height:100%;overscroll-behavior:none;background:#b7bf8f} /* the field colour: the plain ground before the first frame */
+html{margin:0;height:100%;overscroll-behavior:contain;background:#9fbf7a;font:400 16px/1.45 var(--sans);color:var(--navy)}
+/* The page scrolls as a normal document: #wrap (in flow) is as large as the scene at the current zoom, and a pan is the
+   browser's own scroll. The canvases are fixed (#view) and draw the part of the scene at the scroll position. iOS Safari 26
+   puts bottom:0 of a fixed element above its tab bar and does not draw fixed content below it (docs/pages.md, Research).
+   Under the tab bar the page background shows: station.js (rootGround) sets it to the ground colour at the bottom of the
+   view. The fixed header at the top edge tints the status bar navy. html and body never get overflow:hidden. */
+body{margin:0;height:100%;overscroll-behavior:contain;background:#b7bf8f} /* the field colour: the plain ground before the first frame */
 p,h1{margin:0}
 /* the header (header.tmpl.html), fixed at the top edge on the station: Safari tints the status bar from it (as in duck_exhibition) */
 .top{position:fixed;left:0;right:0}
@@ -266,19 +265,15 @@ p,h1{margin:0}
 @media (hover:hover){.dep .more:hover{text-decoration:underline}}
 @media (pointer:coarse){.dep .more{min-height:44px}}
 *{box-sizing:border-box}
-/* the scene: in flow, one large viewport tall, so it runs under the tab bar. No z-index: the panels inside it keep their
-   place among the header, the zoom and the ticket. The page does not scroll: only #wrap pans. */
-#view{position:relative;width:100%;height:100vh;height:100lvh;overflow:hidden}
-/* --bb: the room for the panels at the bottom. --tabgap (measured: the part of the scene under the browser's bottom bar)
-   or the safe area, whichever is more. iOS phones have a floor: Safari 26 floats its tab bar about 80 px over the page. */
-:root{--tabgap:0px;--iosfloor:0px;--bb:max(var(--sab),var(--tabgap),var(--iosfloor))}
-@supports (-webkit-touch-callout:none){@media (pointer:coarse) and (max-width:600px){:root{--iosfloor:80px}}}
+/* the picture of the scene: fixed, the size of the visible area. #wrap (in flow, after it) carries the scroll range and the
+   train tags; the panels, the zoom and the ticket are fixed and come after it. */
+#view{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .top,.wxbox,.dep,.tip,.fol{touch-action:none} /* a swipe on them must not move the page (taps still work) */
 #cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
 /* first load: the scene fades in when its data is in (station.js adds .scene-on); until then the plain ground shows */
 #cv,#wx,#hud{opacity:0;transition:opacity .35s ease-out}.scene-on #cv,.scene-on #wx,.scene-on #hud{opacity:1}
 @media (prefers-reduced-motion:reduce){#cv,#wx,#hud{transition:none}}
-#wrap{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#wrap{position:relative;display:flow-root;min-width:100%;min-height:100%;touch-action:pan-x pan-y}
 #sizer{position:relative;flex:none}
 #hud{position:absolute;left:0;top:0;width:0;height:0}
 .plate{position:absolute;left:0;top:0;display:flex;gap:8px;align-items:center;padding:6px 9px;background:var(--navy);color:#fff;white-space:nowrap;cursor:pointer;border:0;font:inherit;text-align:left}
@@ -290,7 +285,7 @@ p,h1{margin:0}
 .ttag:active{translate:-3px 3px;box-shadow:none} /* the translate property: station.js sets the inline transform that places the tag */
 .ttag>b{min-width:22px;height:22px;padding:0 3px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
 .plate .led{display:block;margin-top:3px;padding:2px 5px;background:#000;color:#ffb000;font:700 11px/1.2 var(--mono);letter-spacing:.04em;font-style:normal}
-.tip{position:absolute;z-index:9;max-width:300px;display:flex;background:#fff;color:var(--navy);font-size:14px;line-height:1.45;border:2px solid var(--navy);pointer-events:auto;cursor:pointer;overflow:hidden}
+.tip{position:fixed;z-index:9;max-width:300px;display:flex;background:#fff;color:var(--navy);font-size:14px;line-height:1.45;border:2px solid var(--navy);pointer-events:auto;cursor:pointer;overflow:hidden}
 .tip .stub{flex:none;width:44px;display:grid;place-items:start center;padding-top:12px;background:var(--navy);color:var(--yellow);font:700 18px/1 var(--sans);border-right:2px dashed #fff}
 .tip .body{padding:10px 12px 11px}
 .tip b{font-weight:700}
@@ -300,7 +295,7 @@ p,h1{margin:0}
 /* phones: a tag is the code chip only, so four trains do not cover a fifth of the scene. A tap opens the ticket. */
 @media (max-width:600px){.ttag{padding:3px}.ttag>span{display:none}}
 .tip[hidden]{display:none}
-.wxbox{position:absolute;left:calc(12px + var(--sal));bottom:calc(12px + var(--bb));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
+.wxbox{position:fixed;left:calc(12px + var(--sal));bottom:calc(12px + var(--sab));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
 .wxbox[hidden]{display:none}
 .wxbox .city{font-weight:700;font-size:14px;letter-spacing:.01em}
 .wxbox .now{font-size:14px}
@@ -308,8 +303,8 @@ p,h1{margin:0}
 .wxbox small{color:var(--dim);font-size:14px}
 .wxbox small.aur{color:#8ff0b8}
 .wxbox:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
-@media (max-width:600px){.wxbox{left:calc(8px + var(--sal));bottom:calc(8px + var(--bb));min-width:0;padding:7px 10px 8px}.wxbox .t{font-size:17px}}
-.dep{position:absolute;right:calc(12px + var(--sar));bottom:calc(12px + var(--bb));z-index:8;width:270px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans)}
+@media (max-width:600px){.wxbox{left:calc(8px + var(--sal));bottom:calc(8px + var(--sab));min-width:0;padding:7px 10px 8px}.wxbox .t{font-size:17px}}
+.dep{position:fixed;right:calc(12px + var(--sar));bottom:calc(12px + var(--sab));z-index:8;width:270px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans)}
 .dep h2{margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 .dep .hd{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dep .hd i{margin-left:auto;font-style:normal;color:var(--dim);font-size:14px}
@@ -323,7 +318,7 @@ p,h1{margin:0}
 .dep .pill{display:none;font:700 14px/1.2 var(--mono);color:#ffb000}
 .dep.folded ul{display:none}.dep.folded .pill{display:inline}
 .dep .hd:focus-visible{outline:3px solid var(--yellow);outline-offset:4px}
-@media (max-width:600px){.dep{right:calc(8px + var(--sar));bottom:calc(8px + var(--bb));width:auto;max-width:min(230px,60vw);padding:7px 10px 8px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:normal}
+@media (max-width:600px){.dep{right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));width:auto;max-width:min(230px,60vw);padding:7px 10px 8px}.dep.folded h2,.dep.folded .hd i{display:none}.dep .pill{white-space:normal}
   /* the bottom bar on a phone: the weather box takes the room left of the folded departures panel (--depw, measured); it shows less
      (no air line: the ticket card has it), never smaller type. The open panel lies over it. */
   .wxbox{max-width:calc(100vw - var(--depw,220px) - 28px - var(--sal) - var(--sar))}.wxbox small:not(.aur){display:none}.dep:not(.folded){z-index:9}}
@@ -348,10 +343,10 @@ p,h1{margin:0}
 #off .ns span{display:block;margin-top:10px;font:400 16px/1.35 var(--sans)}
 @media (prefers-reduced-motion:reduce){#off canvas{animation:none}}
 </style>
-<script src="station.js?v=1231ca17" defer></script>
+<script src="station.js?v=9211e960" defer></script>
 </head>
 <body>
-<header class="top" id="top" data-replay="replay.js?v=93c654a6">
+<header class="top" id="top" data-replay="replay.js?v=509219fb">
 <div class="bar">
 <a class="logo" href="https://htunteza.com/" aria-label="htunteza.com"><svg class="lk" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4815.28 834.401"><g data-part="duck" transform="translate(0 0) scale(1.88778)"><rect x="0" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="456" y="114" width="100" height="100" fill="#FFDC00"/></g><g data-part="wordmark" data-source="single-navy.svg" transform="translate(1267.28 108.835)">
 <path fill="#FFFFFF" fill-rule="nonzero" d="M57 713Q113 713 113 654V439Q113 381 140 351.5Q167 322 210 322Q249 322 272 350.5Q294.89 378.86 295 435.5C295 458.05 296 480.65 296 503.2V594Q296 672 333.5 698Q371 724 442 724Q467 724 489.5 720.5Q512 717 526.5 705.5Q541 694 541 669Q541 638 522.5 630.5Q504 623 472 623Q441 623 424.5 611Q408 599 408 565V329H483Q541 329 541 280Q541 232 482 232H408V122Q408 63 353 63Q296 63 296 122V228.4Q269.41 220 238 220Q193 220 161 240.5Q129 261 113 289V59Q113 0 57 0Q0 0 0 59V654Q0 713 57 713ZM956 232Q900 232 900 291V506Q900 564 873 593.5Q846 623 803 623Q764 623 741 594.5Q718 566 718 509V291Q718 232 661 232Q605 232 605 291V536Q605 629 652.5 677Q700 725 775 725Q820 725 853 704.5Q886 684 906 656L909 687Q911 713 962 713Q1013 713 1013 654V291Q1013 232 956 232ZM1168 713Q1224 713 1224 654V439Q1224 381 1251 351.5Q1278 322 1321 322Q1360 322 1383 350.5Q1406 379 1406 436V654Q1406 713 1463 713Q1519 713 1519 654V409Q1519 316 1471.5 268Q1424 220 1349 220Q1304 220 1271 240.5Q1238 261 1218 289L1215 258Q1213 232 1162 232Q1111 232 1111 291V654Q1111 713 1168 713Z"/>
@@ -374,13 +369,14 @@ p,h1{margin:0}
 </div>
 </div>
 </header>
-<div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas><div id="wrap"><div id="sizer"><div id="hud"></div></div></div>
-<div id="off" role="status"><canvas></canvas><p class="osd">CAM 01 · CENTRAL<br><span id="offt"></span><br><i>REC</i></p><p class="ns"><b>NO SIGNAL</b><span id="offs"></span></p></div>
+<div id="view"><canvas id="cv"></canvas><canvas id="wx" aria-hidden="true"></canvas>
+<div id="off" role="status"><canvas></canvas><p class="osd">CAM 01 · CENTRAL<br><span id="offt"></span><br><i>REC</i></p><p class="ns"><b>NO SIGNAL</b><span id="offs"></span></p></div></div>
+<div id="wrap"><div id="sizer"><div id="hud"></div></div></div>
 <section class="dep" id="dep" aria-labelledby="dephead"><button class="hd" id="dephd" type="button" aria-expanded="true" aria-controls="deplist"><h2 id="dephead">Departures</h2><span class="pill" id="deppill"></span><i id="depfold">fold</i></button>
 <ul id="deplist"><li><b>1</b><span>htunteza.com</span><em id="dep1" aria-live="polite"></em></li><li><b>2A</b><span>Glance</span><em id="dep2"></em></li><li><b>2B</b><span>ink</span><em id="dep3"></em></li><li><b>C</b><span id="depAn">Next arrival</span><em id="depA"></em></li></ul>
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
-<button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button></div>
+<button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
 <nav class="zoom" aria-label="Station controls"><button class="rb" id="zrp" type="button" aria-label="Replay" title="Replay the last 24 h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 3v6h6z" fill="currentColor"/></svg></button><button class="rb" id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button class="rb" id="zout" aria-label="Zoom out">−</button><button class="rb tx" id="zfit">Fit</button><button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
 <div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button class="rb" id="fols" type="button">Stop</button></div>
 
@@ -417,14 +413,6 @@ p,h1{margin:0}
     nowTop(b || null);
   }
   tick(); setInterval(tick, 1000);
-
-  // The panels at the bottom keep clear of the browser's bottom bar. --tabgap is the part of the scene (100lvh) below the
-  // visible area: about the tab bar on iOS Safari 26, 0 on a desktop. The page itself never scrolls: only the scene pans.
-  const root = document.documentElement, view = $("#view"), vv = window.visualViewport;
-  const gap = () => { const b = Math.min(innerHeight, vv ? vv.offsetTop + vv.height : innerHeight), g = Math.max(0, Math.min(160, Math.round(view.getBoundingClientRect().bottom - b)));
-    root.style.setProperty("--tabgap", g + "px"); };
-  gap(); addEventListener("resize", gap); if (vv) vv.addEventListener("resize", gap);
-  addEventListener("scroll", () => { if (scrollY || scrollX) scrollTo(0, 0); }, { passive: true });
 
   // Once the scene is up and the browser is idle, fetch the hall's files into the HTTP cache so the hall opens at once.
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
