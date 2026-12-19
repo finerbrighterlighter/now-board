@@ -16,10 +16,10 @@ PLATFORMS = {1: "site", 2: "glance", 3: "ink"}
 # The codes the pages show. Glance and ink share platform 2 (the station has one platform for both shuttles), so they
 # are 2A and 2B. Arrivals use C (Central: line trains) and Y (Yard: collector drops). README "How to read the board".
 PLATFORM_CODE = {1: "1", 2: "2A", 3: "2B"}
-# Feeds that Glance and ink read. Must mirror the Glance registry flags (`glance: true`) and ink's sources.py.
+# Feeds that Glance and ink read. Must mirror `readers` in the feeds registry (test_model checks it on fib).
 GLANCE_FEEDS = {"aurora", "cloudflare", "f1", "goatcounter", "hosthatch", "openalex",
                 "research", "pocketid", "tailscale", "usage", "youtube", "cronwatch"}
-INK_FEEDS = {"weather", "air", "budget", "usage", "openalex", "mlb", "nok", "cronwatch"}
+INK_FEEDS = {"weather", "air", "budget", "usage", "openalex", "mlb", "nok", "cronwatch", "f1"}
 
 
 @dataclass

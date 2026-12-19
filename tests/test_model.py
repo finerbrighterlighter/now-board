@@ -265,3 +265,16 @@ def test_loading_must_match_job(tmp_path):
     s = {"id": "A01", "name": "x", "line": "A", "x": 0, "y": 0, "feed": "f", "loading": "job"}
     with pytest.raises(ValueError, match="job station"):
         load_network(_write(tmp_path, stations=[s]))
+
+
+FEEDS_REGISTRY = pathlib.Path.home() / "Sandbox" / "feeds" / "registry.json"
+
+
+@pytest.mark.skipif(not FEEDS_REGISTRY.exists(), reason="the feeds checkout is not on this machine")
+def test_reader_sets_match_feeds_registry_readers():
+    from board.model import GLANCE_FEEDS, INK_FEEDS
+    reg = json.loads(FEEDS_REGISTRY.read_text())["sources"]
+    known = {st.feed for st in _real().stations.values() if st.feed}  # a source no station reads is UNMARKED
+    for reader, got in (("glance", GLANCE_FEEDS), ("ink", INK_FEEDS)):
+        want = {k for k, v in reg.items() if reader in v.get("readers", []) and k in known}
+        assert got == want, reader
