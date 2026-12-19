@@ -77,18 +77,17 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
     vt.finished.finally(() => root.classList.remove("vt-clip"));
   });
 })();
-/* The live tab title (calm technology): the tab shows the state of the railway at a glance, also while you work in other
-   tabs. One rule for both pages; the worst state wins. tests/logic.test.mjs checks tabState. */
+/* The live tab title (calm technology): the tab shows a problem at a glance, also while you work in other tabs, and is
+   quiet otherwise. One rule for both pages; the worst state wins. tests/logic.test.mjs checks tabState. */
 (() => {
   /* tab:begin */
-  // mins: the board age that turns the header red (more than 3 min); late: lines late; wait: cargo that waits for its
-  // shuttle (ducks on tiles; the station only, null on the hall). Badge: "old" (grey dot), "!" (red), a count (yellow).
+  // mins: the board age that turns the header red (more than 3 min); late: lines late. Badge: "old" (grey dot), "!" (red).
+  // No waiting count: Glance cargo waits up to 60 min by design, and a signal that is always on teaches you to ignore it.
   const TAB_OLD = 3;
-  function tabState(name, mins, late, wait, hall) {
+  function tabState(name, mins, late, hall) {
     let t, badge = null;
     if (mins != null && mins > TAB_OLD) { t = `Board ${mins} min old · ${name}`; badge = "old"; }
     else if (late > 0) { t = `${late} line${late > 1 ? "s" : ""} late · ${name}`; badge = "!"; }
-    else if (wait > 0) { t = `${wait} waiting · ${name}`; badge = wait > 9 ? "9+" : String(wait); }
     else t = `${name} · data railway`;
     return { title: (hall ? "Departure hall · " : "") + t, badge };
   }
@@ -108,16 +107,16 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
     const w = duck.naturalWidth ? 64 * duck.naturalWidth / duck.naturalHeight : 0;
     if (w) x.drawImage(duck, (64 - w) / 2, 0, w, 64); // where the plain icon has it: no jump when the badge comes
     x.beginPath(); x.arc(46, 46, 17, 0, 7); x.fillStyle = "#fff"; x.fill(); // a white ring keeps the badge apart from the duck
-    x.beginPath(); x.arc(46, 46, 14, 0, 7); x.fillStyle = b === "old" ? "#8a8f99" : b === "!" ? "#BA0C2F" : "#FFDC00"; x.fill();
-    if (b !== "old") { x.fillStyle = b === "!" ? "#fff" : "#00205B"; x.font = `800 ${b.length > 1 ? 18 : 24}px Verdana,sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, 46, 47); }
+    x.beginPath(); x.arc(46, 46, 14, 0, 7); x.fillStyle = b === "!" ? "#BA0C2F" : "#8a8f99"; x.fill();
+    if (b === "!") { x.fillStyle = "#fff"; x.font = "800 24px Verdana,sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(b, 46, 47); }
     link.type = "image/png"; link.href = c.toDataURL("image/png");
   }
-  // b: board.json; mins: the board age; wait: the count of waiting cargo (or null). At most one change in 4 s; the page
-  // calls this each second, also while the tab is hidden (the browser then calls it less often).
-  window.nowTab = (b, mins, wait) => {
+  // b: board.json; mins: the board age. At most one change in 4 s; the page calls this each second, also while the tab is
+  // hidden (the browser then calls it less often).
+  window.nowTab = (b, mins) => {
     if (!b || !b.central) return;
     const late = (b.lines || []).filter(l => l.state === "late").length;
-    const s = tabState(b.central.name || "Central", mins, late, wait, hall), now = Date.now();
+    const s = tabState(b.central.name || "Central", mins, late, hall), now = Date.now();
     if ((s.title === cur && s.badge === curB) || (cur && now - at < 4000)) return;
     at = now; cur = s.title; document.title = s.title;
     if (s.badge !== curB) { curB = s.badge; icon(s.badge); }
@@ -126,7 +125,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 </script>
 <link rel="stylesheet" href="app.css?v=5337fbd3">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
-<script src="app.js?v=f811e0b0" defer></script>
+<script src="app.js?v=b3041e47" defer></script>
 <link rel="expect" href="#departures" blocking="render">
 </head>
 <body>

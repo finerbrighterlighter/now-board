@@ -139,10 +139,10 @@ def test_live_tab_title_is_wired_on_both_pages():
     for html in (page, hall):
         assert "window.nowTab = " in html and "/* tab:begin */" in html
         assert re.search(r'<link rel="icon" href="duck\.svg\?v=[0-9a-f]{8}" type="image/svg\+xml">', html)  # calm: the plain duck
-    assert "nowTab(b, m, window.PS.waiting())" in page  # the station: the ducks on tiles are the waiting cargo
-    assert "nowTab(board, mins, null)" in js and "document.title" not in js  # the hall: board states only
+    assert "nowTab(b, m)" in page and "nowTab(board, mins)" in js and "document.title" not in js  # one rule, no waiting count
     src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
-    assert "waiting: () => Object.values(SLOTS).filter(waitsOn).length" in src
-    # quiet station: carry and clear holds the shuttle (busy hook) with a time limit, and a hidden tab keeps the work going
+    # quiet station: carry and clear holds the shuttle (busy hook) with a time limit; a hidden tab polls the board once a
+    # minute and its scene stays paused (no work without frames)
     assert "busy: t => t.pending > 0 && NOW - t.loadAt < 90000" in src
-    assert "if (!document.hidden) return;" in src and "Date.now() - lastPoll < 55000" in src
+    assert "Date.now() - lastPoll < 55000" in src and "document.hidden) return;" not in src
+    assert "porter-old-data" not in src and "porter-sealed-old" not in src  # delivered cargo has no duck

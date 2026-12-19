@@ -98,24 +98,17 @@ const { tabState } = new Function(hdr.split("/* tab:begin */")[1].split("/* tab:
 const N = "Krung Thep Aphiwat";
 
 test("tab title: calm shows the name and the railway, no badge", () => {
-  assert.deepEqual(tabState(N, 0, 0, 0, false), { title: `${N} · data railway`, badge: null });
-  assert.deepEqual(tabState(N, 3, 0, null, false), { title: `${N} · data railway`, badge: null }); // 3 min is not old yet
+  assert.deepEqual(tabState(N, 0, 0, false), { title: `${N} · data railway`, badge: null });
+  assert.deepEqual(tabState(N, 3, 0, false), { title: `${N} · data railway`, badge: null }); // 3 min is not old yet
 });
 
-test("tab title: cargo that waits, with a count badge (9+ above 9)", () => {
-  assert.deepEqual(tabState(N, 1, 0, 3, false), { title: `3 waiting · ${N}`, badge: "3" });
-  assert.equal(tabState(N, 1, 0, 9, false).badge, "9");
-  assert.equal(tabState(N, 1, 0, 10, false).badge, "9+");
-  assert.equal(tabState(N, 1, 0, 12, false).title, `12 waiting · ${N}`);
+test("tab title: a late line shows a red badge; the old board beats it", () => {
+  assert.deepEqual(tabState(N, 2, 1, false), { title: `1 line late · ${N}`, badge: "!" });
+  assert.equal(tabState(N, 2, 2, false).title, `2 lines late · ${N}`);
+  assert.deepEqual(tabState(N, 4, 2, false), { title: `Board 4 min old · ${N}`, badge: "old" }); // the header turns red at more than 3
 });
 
-test("tab title: a late line beats waiting cargo; the old board beats both", () => {
-  assert.deepEqual(tabState(N, 2, 1, 5, false), { title: `1 line late · ${N}`, badge: "!" });
-  assert.equal(tabState(N, 2, 2, 0, false).title, `2 lines late · ${N}`);
-  assert.deepEqual(tabState(N, 4, 2, 5, false), { title: `Board 4 min old · ${N}`, badge: "old" }); // the header turns red at more than 3
-});
-
-test("tab title: the hall puts its name in front and has no waiting count", () => {
-  assert.deepEqual(tabState(N, 0, 0, null, true), { title: `Departure hall · ${N} · data railway`, badge: null });
-  assert.equal(tabState(N, 12, 0, null, true).title, `Departure hall · Board 12 min old · ${N}`);
+test("tab title: the hall puts its name in front", () => {
+  assert.deepEqual(tabState(N, 0, 0, true), { title: `Departure hall · ${N} · data railway`, badge: null });
+  assert.equal(tabState(N, 12, 0, true).title, `Departure hall · Board 12 min old · ${N}`);
 });

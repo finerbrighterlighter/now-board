@@ -37,7 +37,7 @@ const HINT = {
   P: 'The city I am in. No fixed time.', X1: 'My papers and their citations. Every 6 h.', X2: 'My public code activity. Every 6 h.',
   J: 'Sealed: a name and a time only.',
 };
-const DUCK = { free: 'porter', new: 'porter-new-data', old: 'porter-old-data', snew: 'porter-sealed-new', sold: 'porter-sealed-old' };
+const DUCK = { free: 'porter', new: 'porter-new-data', snew: 'porter-sealed-new' }; // quiet station: delivered cargo has no duck (no old poses)
 const LIVERY = { 1: { body: '#00205B', stripe: '#FFDC00' }, 2: { body: '#BA0C2F', stripe: '#ffffff' }, 3: { body: '#e9e9e4', stripe: '#111111' } };
 const PLAT_NAME = { p1: 'htunteza.com', p2: 'Glance', p3: 'ink' };
 const PLAT_CODE = { p1: '1', p2: '2A', p3: '2B' }; // Glance and ink share platform 2; the hall uses the same codes
@@ -440,7 +440,7 @@ class Duck {
   }
 }
 // Quiet station (owner, 2026-12-19): a duck stands on a tile only while its cargo waits for its shuttle. Delivered cargo
-// leaves the tile empty: the tile's porter fades out there and stays hidden until the next cargo comes.
+// leaves the tile empty: the tile's porter (state free) fades out there and stays hidden until the next cargo comes.
 const waitsOn = sl => { const d = sl.duck; return !!d && d.slot === sl && !d.task && (d.state === 'new' || d.state === 'snew'); };
 const loading = d => d && (d.task === 'load' || d.task === 'put');
 // The card of a tile (a tap on the tile, or on its duck). d: the duck tapped (a carrier on its way has no slot yet).
@@ -842,7 +842,7 @@ function homeTile(d, sl) {
 }
 
 // ================= start state =================
-for (const sl of Object.values(SLOTS)) { const d = new Duck(sl.sealed ? 'sold' : 'old', sl.i, sl.j, sl.flow); d.slot = sl; d.hidden = true; sl.duck = d; } // the tiles start empty
+for (const sl of Object.values(SLOTS)) { const d = new Duck('free', sl.i, sl.j, sl.flow); d.slot = sl; d.hidden = true; sl.duck = d; } // the tiles start empty
 for (const pk of ['C', 'Y']) for (let k = 0; k < POOLS[pk].n; k++) { const [i, j] = POOLS[pk].spot(k); const d = new Duck('free', i, j, pk); d.home = true; POOLS[pk].list.push(d); }
 
 // ================= first load: the scene shows when its data is in =================
@@ -905,7 +905,7 @@ function initFromBoard(b) {
     }
     const isNew = arrived != null && (left == null || arrived > left);
     sl.refreshed = arrived; sl.taken = isNew ? null : left;
-    sl.duck.setState(sl.sealed ? (isNew ? 'snew' : 'sold') : (isNew ? 'new' : 'old')); sl.duck.hidden = !isNew;
+    sl.duck.setState(isNew ? (sl.sealed ? 'snew' : 'new') : 'free'); sl.duck.hidden = !isNew;
   }
 }
 function applyBoard(b) {
@@ -926,7 +926,8 @@ function applyBoard(b) {
 }
 let lastPoll = 0;
 async function poll() {
-  // A hidden tab polls once a minute (each 30 s while it shows): the tab title shows the board state (header script).
+  // A hidden tab polls once a minute (each 30 s while it shows), so the tab title can say when the board is old. Its scene
+  // stands still (rAF stops there) and goes on when the tab shows.
   if (document.hidden && BOARD && Date.now() - lastPoll < 55000) return;
   lastPoll = Date.now();
   try {
@@ -968,15 +969,6 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
-// A hidden tab gets no frames, but the tab title shows the cargo that waits (header script, PS.waiting). So the cargo
-// work goes on without drawing: each wake-up (the browser allows about one a second, later one a minute) catches up in
-// 0.1 s steps, at most 5 min. The visitors, crows and the janitor wait for the tab to show.
-setInterval(() => {
-  if (!document.hidden) return;
-  const n = performance.now(), end = Date.now(), k = Math.min(3000, Math.floor((n - last) / 100));
-  for (let s_ = k; s_ > 0; s_--) { NOW = end - (s_ - 1) * 100; work(0.1); }
-  last = n; NOW = end;
-}, 1000);
 
 // ================= hints, taps, zoom =================
 const tip = document.getElementById('tip');
@@ -2486,7 +2478,7 @@ if (document.fonts) document.fonts.ready.then(() => { if (!touched) firstView();
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
 window.PS = {
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
-  remaining, departure, yardArrival, lineArrival, setZoom, waiting: () => Object.values(SLOTS).filter(waitsOn).length, centerOn, wrap, get BOARD() { return BOARD; },
+  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
     ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,
     overlay: wxc.width * wxc.height * 4, variants: variantBytes(), textures: 4 * 256 * 256 * 4 + 2 * 64 * 64 * 4 }) };

@@ -23,17 +23,16 @@ Both pages have the same header: the owner's house-style mark (it links to htunt
 
 #### The tab title
 
-The tab title and the tab icon show the state of the railway, also while the tab is not in view (calm technology). One rule in the header script (`tabState` in `header.tmpl.html`) serves both pages. The worst state wins:
+The tab title and the tab icon show a problem at a glance, also while the tab is not in view. They are quiet otherwise (calm technology). One rule in the header script (`tabState` in `header.tmpl.html`) serves both pages. The worst state wins:
 
 | State | Title | Icon badge |
 |---|---|---|
 | The board is more than 3 min old (the header is red) | Board 12 min old · name | Grey dot |
 | A line is late | 1 line late · name (2 lines late · name) | Red "!" |
-| Cargo waits for its shuttle | 3 waiting · name | Yellow count (9+ above 9) |
 | Calm | name · data railway | None (the plain `duck.svg`) |
 
 The hall puts "Departure hall · " in front of the title. The name is the station name from `board.json`.
-"Waiting" is the count of ducks that stand on tiles (`PS.waiting()` in `station.js`). The hall has no scene, so it shows the board states only (old, late, calm).
+The title does not count waiting cargo. Glance cargo waits up to 60 min by design, so the count is almost never 0, and a signal that is always on teaches the reader to ignore it. The scene shows waiting cargo as ducks on tiles.
 The badge icon is the duck on a 64 px canvas with the badge at the bottom right. The cap and the eye stay clear at 16 px. The title changes at most once in 4 s.
 The header is 56 px tall on a phone on both pages, so it stays still in the move between them. Both pages use the same status words ("board live", "board N min old"), and the header turns red on both when the board is more than 3 min old.
 The zoom buttons (+, −, Fit) stand in a small column at the top right of the scene. A tap on a duck, a tile, a train or the sky opens a ticket card.
@@ -109,7 +108,7 @@ Motion shows real work. A duck stands on a tile only while its cargo waits for i
 | Out | The porter carries the parcel to the shuttle door |
 | At the door | It puts the parcel in (0.6 s); `t.pending` goes down by 1 |
 | Back | It walks back to its tile with no cargo |
-| On the tile | It fades out (0.4 s; no fade with reduced motion). It stays hidden on the tile |
+| On the tile | It fades out (0.4 s; no fade with reduced motion). It stays hidden on the tile. The duck bundle has no "old cargo" poses |
 | The next cargo comes | The hidden porter fades in and walks back to its pool, as before. The carrier stays on the tile |
 
 Each walk is a one-way loop: out on one lane, back on another, so two porters never meet head-on. The lane tags let a porter wait behind a porter that walks the same way (`Duck.ahead`).
@@ -146,9 +145,8 @@ The motion is a cross-document view transition (`@view-transition`, in `header.t
 The hall was a frame on the station page before 2026-12-18. iOS Safari cannot use the scroll of a fixed frame as the page scroll, so the end of the hall stayed under the tab bar.
 
 On the first load the page shows the field colour until `board.json`, `now.json` and the duck bundle are in (2.5 s at most). Then the scene fades in.
-A hidden tab draws nothing, but the tab title must stay true. So a hidden tab polls `board.json` once a minute (not `now.json`).
-The cargo work (trains, the crossroads lock, the porters) also goes on without drawing. Each time the browser lets the page run, the work catches up in 0.1 s steps, at most 5 min.
-The visitors, the crows and the janitor wait until the tab shows again.
+A hidden tab draws nothing, but the tab title must stay true. So a hidden tab polls `board.json` once a minute (not `now.json`), and "Board N min old" stays true.
+The scene stands still in a hidden tab (the browser gives it no frames). It goes on when the tab shows again.
 
 After the scene is up and the browser is idle, the station fetches `hall.html`, `app.js` and `app.css` into the browser cache, so the hall opens at once.
 It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answers a request with `Sec-Purpose: prefetch` from its cache only, and gives HTTP 503 when the file is not in its cache. `hall.html` has `no-cache`, so it is never in that cache.

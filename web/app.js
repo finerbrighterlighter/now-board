@@ -370,8 +370,7 @@
       if (failed) text("#countdown", "–:––");
       return;
     }
-    // the tab title (header script): the hall has no scene, so it shows the board states only (old, late), no waiting count
-    if (window.nowTab) nowTab(board, mins, null);
+    if (window.nowTab) nowTab(board, mins); // the tab title (header script): the same rule as the station
     try {
       const now = serverNow();
       board.lines.forEach(l => { marks[l.id] = track(marks[l.id], l.last_run, l.next_run, now); });
