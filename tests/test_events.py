@@ -37,7 +37,8 @@ def test_append_kinds_and_shape(tmp_path):
 
 def test_yard_cargo_uses_the_wagon_name_for_sealed_stops(tmp_path):
     inp = full_inputs()
-    inp.feed_ages = {"F05": 120.0, "J03": 60.0}
+    inp.registry["mlb"] = {"limit": 7200, "age": 120.0}
+    inp.registry["usage"]["age"] = 60.0
     p = tmp_path / "events.jsonl"
     run(p, inp=inp)
     cargo = {e["id"]: e for e in lines(p) if e["kind"] == "cargo"}
@@ -139,7 +140,7 @@ def test_cli_writes_events_and_survives_a_bad_state_dir(tmp_path):
     spec.loader.exec_module(cli)
     args = ["--network", str(ROOT / "network.json"), "--feeds", str(tmp_path / "feeds"),
             "--now-json", str(tmp_path / "none.json"), "--place", str(tmp_path / "none2.json"),
-            "--registry", str(tmp_path / "none3.json"), "--out", str(tmp_path / "out" / "board.json")]
+            "--out", str(tmp_path / "out" / "board.json")]
     assert cli.main(args + ["--state", str(tmp_path / "st")]) == 0
     assert any(e["kind"] == "state" for e in lines(tmp_path / "logs" / "events.jsonl"))  # beside st/
     assert not (tmp_path / "st" / "events.jsonl").exists()

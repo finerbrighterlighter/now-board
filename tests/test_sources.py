@@ -1,7 +1,7 @@
 import json
 import os
 import subprocess
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from board import sources as s
@@ -14,27 +14,53 @@ def load(name):
     return json.loads((FX / name).read_text())
 
 
-def test_feed_age_missing_is_none(tmp_path):
-    assert s.feed_age(str(tmp_path), "nope.json", NOW) is None
+# ---- feeds status.json (format v1, owned by feeds; this is the contract test) ----
+STATUS_KEYS = {"v", "built_at", "sources", "jobs"}
+SOURCE_KEYS = {"state", "age_s", "max_age_s", "updated_at", "readers"}
+STATES = {"fresh", "old", "missing", "bad"}
+AT = datetime(2026, 12, 8, 9, 0, 30, tzinfo=timezone.utc)  # board.py runs at :30, status.py at :20
 
 
-def test_feed_age_present(tmp_path):
-    f = tmp_path / "a.json"
-    f.write_text("{}")
-    t = NOW.timestamp() - 90
-    os.utime(f, (t, t))
-    assert s.feed_age(str(tmp_path), "a.json", NOW) == 90
+def test_status_fixture_contract():
+    d = load("status.json")
+    assert set(d) == STATUS_KEYS and d["v"] == s.STATUS_V == 1
+    assert s._parse_iso(d["built_at"])
+    for e in d["sources"].values():
+        assert set(e) == SOURCE_KEYS and e["state"] in STATES
+        assert isinstance(e["max_age_s"], int) and (e["age_s"] is None or isinstance(e["age_s"], int))
+        assert e["updated_at"] is None or s._parse_iso(e["updated_at"])
+        assert isinstance(e["readers"], list) and all(isinstance(r, str) for r in e["readers"])
+    for host, j in d["jobs"].items():
+        assert host in ("oslo", "fib") and set(j) == {"ok", "fail", "at"}
+        assert isinstance(j["ok"], int) and isinstance(j["fail"], int) and s._parse_iso(j["at"])
+    text = json.dumps(d)  # public by design: no file paths, URLs or file names
+    assert "/" not in text and ".json" not in text
 
 
-def test_registry_limits_ok():
-    assert s.registry_limits(str(FX / "registry.json")) == {"weather": 7200, "github": 21600}
+def test_feed_status_reads_ages_limits_and_bad():
+    got = s.feed_status(str(FX / "status.json"), AT)
+    assert got["weather"] == {"limit": 7200, "age": 350.0, "ok": None}  # from updated_at, at the board's time
+    assert got["github"]["age"] == 25070.0 and got["github"]["limit"] == 21600
+    assert got["mlb"] == {"limit": 7200, "age": None, "ok": None}
+    assert got["usage"]["ok"] is False
 
 
-def test_registry_limits_bad_json_is_empty(tmp_path):
-    p = tmp_path / "r.json"
+def test_feed_status_old_file_gives_unknown_ages():
+    got = s.feed_status(str(FX / "status.json"), AT + timedelta(seconds=111))  # built 181 s before
+    assert set(got) == {"weather", "github", "mlb", "usage"}
+    assert all(v["age"] is None for v in got.values()) and got["weather"]["limit"] == 7200
+    assert s.feed_status(str(FX / "status.json"), AT + timedelta(seconds=110))["weather"]["age"] is not None
+
+
+def test_feed_status_missing_bad_or_other_version_is_empty(tmp_path):
+    assert s.feed_status(str(tmp_path / "none.json"), AT) == {}
+    p = tmp_path / "status.json"
     p.write_text("{nope")
-    assert s.registry_limits(str(p)) == {}
-    assert s.registry_limits(str(tmp_path / "missing.json")) == {}
+    assert s.feed_status(str(p), AT) == {}
+    d = load("status.json")
+    d["v"] = 2
+    p.write_text(json.dumps(d))
+    assert s.feed_status(str(p), AT) == {}
 
 
 def test_section_info_plain():

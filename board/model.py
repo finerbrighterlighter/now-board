@@ -56,7 +56,6 @@ class Station:
     kind: str = "stop"
     label: str = "below"
     feed: str | None = None
-    file: str | None = None
     section: str | None = None
     source: str | None = None
     job: str | None = None  # cron_watch job name (host says which status file)

@@ -12,7 +12,7 @@ All host names, paths and the time zone live in `.env`. Git ignores `.env`.
 | Key | Used by |
 |---|---|
 | `NOW_BOARD_REMOTE`, `NOW_BOARD_DIR` | `ops/deploy.sh`, the systemd service |
-| `NOW_BOARD_FEEDS`, `NOW_BOARD_NOW_JSON`, `NOW_BOARD_PLACE`, `NOW_BOARD_REGISTRY` | `board.py` input paths |
+| `NOW_BOARD_FEEDS`, `NOW_BOARD_NOW_JSON`, `NOW_BOARD_PLACE` | `board.py` input paths. `board.py` reads feed ages from `<NOW_BOARD_FEEDS>/status.json` (written by feeds) |
 | `NOW_BOARD_LAPTOP_HOST` | `board.py`: the tailnet node that opens the laptop depot |
 | `TZ` | the systemd service and `board.py`: the zone of the remote's cron daemon |
 | `NOW_BOARD_FONTS_SRC` | `tools/subset_fonts.sh` |

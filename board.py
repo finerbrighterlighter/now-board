@@ -45,7 +45,6 @@ def main(argv=None):
     p.add_argument("--feeds", default=env_path("NOW_BOARD_FEEDS", "~/feeds"))
     p.add_argument("--now-json", default=env_path("NOW_BOARD_NOW_JSON", "~/duck_now/public/now.json"))
     p.add_argument("--place", default=env_path("NOW_BOARD_PLACE", "~/duck_now/cache/place.json"))
-    p.add_argument("--registry", default=env_path("NOW_BOARD_REGISTRY", "~/feeds/registry.json"))
     p.add_argument("--passengers", default=None, help="default: <feeds>/cloudflare/now_host.json")
     p.add_argument("--state", default="state/")
     p.add_argument("--out", default="www/board.json")
@@ -55,7 +54,7 @@ def main(argv=None):
     net = load_network(a.network)
     pax = a.passengers or os.path.join(a.feeds, "cloudflare", "now_host.json")
     try:
-        inp = build.read_inputs(net, a.feeds, a.now_json, a.place, a.registry, pax, now, warn)
+        inp = build.read_inputs(net, a.feeds, a.now_json, a.place, pax, now, warn)
     except Exception as e:  # never fail the run on a bad input
         warn(f"read_inputs failed: {e!r}")
         inp = build.Inputs()

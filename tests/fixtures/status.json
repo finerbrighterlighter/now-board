@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "built_at": "2026-12-08T08:59:20Z",
+  "sources": {
+    "weather": {"state": "fresh", "age_s": 280, "max_age_s": 7200,
+                "updated_at": "2026-12-08T08:54:40Z", "readers": ["now_board", "site"]},
+    "github":  {"state": "old", "age_s": 25000, "max_age_s": 21600,
+                "updated_at": "2026-12-08T02:02:40Z", "readers": ["now_board", "site"]},
+    "mlb":     {"state": "missing", "age_s": null, "max_age_s": 7200,
+                "updated_at": null, "readers": ["now_board", "site"]},
+    "usage":   {"state": "bad", "age_s": 40, "max_age_s": 3600,
+                "updated_at": "2026-12-08T08:58:40Z", "readers": ["glance", "now_board"]}
+  },
+  "jobs": {"oslo": {"ok": 41, "fail": 0, "at": "2026-12-08T08:59:00Z"},
+           "fib": {"ok": 12, "fail": 1, "at": "2026-12-08T08:32:00Z"}}
+}

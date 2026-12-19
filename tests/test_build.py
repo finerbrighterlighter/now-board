@@ -140,7 +140,7 @@ def test_cli_dry_run_never_raises(tmp_path):
     out = tmp_path / "out" / "board.json"
     rc = cli.main(["--network", str(ROOT / "network.json"), "--feeds", str(tmp_path / "feeds"),
                    "--now-json", str(tmp_path / "none.json"), "--place", str(tmp_path / "none2.json"),
-                   "--registry", str(tmp_path / "none3.json"), "--state", str(tmp_path / "st"), "--out", str(out)])
+                   "--state", str(tmp_path / "st"), "--out", str(out)])
     assert rc == 0 and json.loads(out.read_text())["version"] == 1
 
 
@@ -157,19 +157,51 @@ def test_public_outputs_found_beside_now_json(tmp_path):
     (tmp_path / "now.json").write_text("{}")
     (tmp_path / "openalex.json").write_text("[1,2,3]")
     inp = b.read_inputs(NET, str(tmp_path / "feeds"), str(tmp_path / "now.json"), str(tmp_path / "p"),
-                        str(tmp_path / "r"), str(tmp_path / "x"), datetime.now(timezone.utc))
+                        str(tmp_path / "x"), datetime.now(timezone.utc))
     assert inp.files["openalex.json"]["bytes"] == 7 and "github.json" not in inp.files
 
 
-def test_unknown_registry_source_warns_with_label_and_key(tmp_path):
-    reg = json.loads((FX / "registry.json").read_text())
-    reg["sources"]["newthing"] = {"max_age_h": 1, "files": ["newthing/x.json"]}
-    (tmp_path / "r.json").write_text(json.dumps(reg))
+def _status_feeds(tmp_path, built_at, **extra):
+    d = json.loads((FX / "status.json").read_text())
+    d["built_at"] = built_at
+    d["sources"].update(extra)
+    (tmp_path / "feeds").mkdir()
+    (tmp_path / "feeds" / "status.json").write_text(json.dumps(d))
+    return str(tmp_path / "feeds")
+
+
+def test_unknown_feeds_source_warns_with_label_and_key(tmp_path):
+    feeds = _status_feeds(tmp_path, "2026-12-08T08:59:20Z", newthing={
+        "state": "fresh", "age_s": 5, "max_age_s": 3600, "updated_at": "2026-12-08T08:59:15Z", "readers": []})
     msgs = []
-    b.read_inputs(NET, str(tmp_path / "feeds"), str(tmp_path / "now.json"), str(tmp_path / "p"),
-                  str(tmp_path / "r.json"), str(tmp_path / "x"), datetime.now(timezone.utc), msgs.append)
-    hits = [m for m in msgs if "unknown registry source" in m]
+    inp = b.read_inputs(NET, feeds, str(tmp_path / "now.json"), str(tmp_path / "p"), str(tmp_path / "x"),
+                        NOW + timedelta(seconds=30), msgs.append)
+    hits = [m for m in msgs if "unknown feeds source" in m]
     assert len(hits) == 1 and "'newthing'" in hits[0] and "UNMARKED-1" in hits[0]
+    assert inp.registry["weather"] == {"limit": 7200, "age": 350.0, "ok": None}
+    assert not any("older than" in m or "unreadable or empty" in m for m in msgs)
+
+
+def test_old_or_missing_feeds_status_marks_feed_stations_unknown(tmp_path):
+    msgs = []
+    feeds = _status_feeds(tmp_path, "2026-12-08T08:56:59Z")  # 181 s before NOW
+    inp = b.read_inputs(NET, feeds, str(tmp_path / "now.json"), str(tmp_path / "p"), str(tmp_path / "x"),
+                        NOW, msgs.append)
+    assert any("older than 180 s" in m for m in msgs)
+    board = b.build_board(NET, inp, NOW)
+    feed_ids = {st.id for st in NET.stations.values() if st.feed and not st.sealed}
+    assert feed_ids and all(s["state"] == "unknown" for s in board["stations"] if s["id"] in feed_ids)
+    msgs.clear()
+    inp = b.read_inputs(NET, str(tmp_path / "nofeeds"), str(tmp_path / "now.json"), str(tmp_path / "p"),
+                        str(tmp_path / "x"), NOW, msgs.append)
+    assert inp.registry == {} and any("feeds status unreadable" in m for m in msgs)
+
+
+def test_bad_feed_file_is_late():
+    inp = full_inputs()
+    inp.registry["weather"]["ok"] = False
+    board = b.build_board(NET, inp, NOW)
+    assert {s["id"]: s["state"] for s in board["stations"]}["F01"] == "late"
 
 
 # ---- job stations (R2) ----

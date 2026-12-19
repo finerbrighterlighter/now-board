@@ -452,7 +452,6 @@
    "y": 330,
    "label": "right",
    "feed": "mlb",
-   "file": null,
    "subtitle": "baseball",
    "refresh_s": 300,
    "loading": "collector"
@@ -466,7 +465,6 @@
    "y": 300,
    "label": "right",
    "feed": "cloudflare",
-   "file": null,
    "subtitle": "bots blocked",
    "refresh_s": 900,
    "loading": "collector"
@@ -480,7 +478,6 @@
    "y": 270,
    "label": "right",
    "feed": "air",
-   "file": null,
    "subtitle": "air quality",
    "refresh_s": 900,
    "loading": "collector"
@@ -494,7 +491,6 @@
    "y": 240,
    "label": "right",
    "feed": "weather",
-   "file": "weather/weather.json",
    "subtitle": "weather",
    "refresh_s": 1200,
    "loading": "collector"
@@ -508,7 +504,6 @@
    "y": 210,
    "label": "right",
    "feed": "weather",
-   "file": "weather/trondheim.json",
    "subtitle": "Trondheim weather",
    "refresh_s": 1800,
    "loading": "collector"
@@ -522,7 +517,6 @@
    "y": 180,
    "label": "right",
    "feed": "f1",
-   "file": null,
    "subtitle": "Formula 1",
    "refresh_s": 3600,
    "loading": "collector"
@@ -536,7 +530,6 @@
    "y": 150,
    "label": "right",
    "feed": "research",
-   "file": null,
    "subtitle": "papers",
    "refresh_s": 10800,
    "loading": "collector"
@@ -550,7 +543,6 @@
    "y": 120,
    "label": "right",
    "feed": "nok",
-   "file": null,
    "subtitle": "krone rate",
    "refresh_s": 21600,
    "loading": "collector"
@@ -564,7 +556,6 @@
    "y": 210,
    "label": "right",
    "feed": "aurora",
-   "file": "aurora/aurora.json",
    "refresh_s": 900,
    "loading": "collector"
   },

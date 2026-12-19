@@ -92,3 +92,19 @@ Three rules follow for the stops and the wagons:
 | `ON TIME`, `DELAYED` | The line runs on time, or it is late |
 | `TOMORROW`, `CLOSED`, `MAINTENANCE`, `NO DATA` | No train today, the laptop is off, a job failed, no data |
 | "arrived", "loaded", "pushed" | Other services: the data reached Central, stays in a hub, or came from fib |
+
+## Feed ages (2026-12-19)
+
+The feeds project owns the freshness rule. `board.py` does not read file times.
+
+| Item | Rule |
+|---|---|
+| Source | `<feeds>/status.json`, format version 1 (`board/sources.py` `feed_status`). The feeds cron writes it every minute at :20. `board.py` runs at :30. |
+| Age of a feed stop | Now minus `updated_at` of its source. A source with more files takes its worst file (feeds rule). All stops of one source show the same age. |
+| Limit | `max_age_s` of the source. The board keeps its own states: fresh (age ≤ limit), stale (age < 2 × limit), late. |
+| `state: bad` | The stop is late. |
+| `state: missing` | No age. The stop is unknown. |
+| Old status | `built_at` more than 180 s ago: every feed stop is unknown. There is no second freshness rule. |
+| Missing status | No feed sources. Every feed stop is unknown. |
+| Job stops (W, Y) | Not from `status.json`: it is public and has job counts only. `board.py` reads the cron_watch files for the job names (`job_status`). |
+| Contract | `tests/fixtures/status.json` is a copy of the format. `tests/test_sources.py` checks its keys, types and version. |

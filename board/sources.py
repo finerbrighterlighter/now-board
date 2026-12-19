@@ -23,20 +23,31 @@ def _parse_iso(s):
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
-def feed_age(feeds_dir, rel_file, now):
-    try:
-        mtime = os.stat(os.path.join(feeds_dir, rel_file)).st_mtime
-    except OSError:
-        return None
-    return now.timestamp() - mtime
+STATUS_V = 1  # feeds status.json format version (owner: feeds; contract test on tests/fixtures/status.json)
+STATUS_MAX_LAG_S = 180  # status.json is written every minute; older than this, every feed age is unknown
 
 
-def registry_limits(path):
+def feed_status(path, now):
+    """feeds status.json -> {source: {"limit": s, "age": s|None, "ok": bool|None}}.
+
+    The feeds project owns the freshness rule; this reads its result. A missing, bad or other-version file gives {}.
+    A file older than STATUS_MAX_LAG_S keeps the source names and limits, but every age is None (state unknown).
+    State "bad" (the file does not parse) gives ok False."""
     data = _load(path)
-    try:
-        return {k: v["max_age_h"] * 3600 for k, v in data["sources"].items()}
-    except (TypeError, KeyError, AttributeError):
+    if not isinstance(data, dict) or data.get("v") != STATUS_V or not isinstance(data.get("sources"), dict):
         return {}
+    built = _parse_iso(data.get("built_at"))
+    live = built is not None and (now - built).total_seconds() <= STATUS_MAX_LAG_S
+    out = {}
+    for name, e in data["sources"].items():
+        if not isinstance(e, dict):
+            continue
+        at = _parse_iso(e.get("updated_at")) if live else None
+        lim = e.get("max_age_s")
+        out[name] = {"limit": lim if isinstance(lim, (int, float)) and not isinstance(lim, bool) else None,
+                     "age": (now - at).total_seconds() if at else None,
+                     "ok": False if e.get("state") == "bad" else None}
+    return out
 
 
 def section_info(now_json, section, source, now):

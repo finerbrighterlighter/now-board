@@ -29,8 +29,7 @@ class Inputs:
     now_json: dict | None = None
     timers: dict = field(default_factory=dict)  # line id -> {"last","next","result"}
     crons: dict = field(default_factory=dict)  # line id -> (last, next)
-    feed_ages: dict = field(default_factory=dict)  # station id -> age_s | None
-    registry: dict = field(default_factory=dict)  # feed -> {"limit": s, "age": s|None}
+    registry: dict = field(default_factory=dict)  # feeds source -> {"limit": s, "age": s|None, "ok"} (status.json)
     place: dict = field(default_factory=lambda: dict(DEFAULT_PLACE))
     fib: bool | None = None
     passengers: dict | None = None  # "/now.json" -> count
@@ -101,10 +100,8 @@ def _notes(now_json, zone, now):
 def _station_age_state(net, st, inp, now):
     line = net.lines[st.line]
     if st.feed:
-        age = inp.feed_ages.get(st.id)
-        if age is None and not st.file:
-            age = _get(inp.registry, st.feed, "age")
-        return age, state_for(age, _get(inp.registry, st.feed, "limit"), None)
+        age = _get(inp.registry, st.feed, "age")
+        return age, state_for(age, _get(inp.registry, st.feed, "limit"), _get(inp.registry, st.feed, "ok"))
     if st.section:
         age, ok = src.section_info(inp.now_json, st.section, st.source, now)
         limit = 2 * (line.every_s or DEFAULT_SECTION_EVERY_S)
@@ -245,7 +242,7 @@ def build_board(net: Network, inp: Inputs, now) -> dict:
         age = r.get("age")
         sealed.append({"station": label, "wagon": label,
                        "age_s": None if age is None else round(age),
-                       "state": state_for(age, r.get("limit"), None)})
+                       "state": state_for(age, r.get("limit"), r.get("ok"))})
 
     lines = [_line_entry(net, ln, inp, now, per_line.get(ln.id, []), now_age)
              for ln in net.lines.values()]
@@ -350,32 +347,20 @@ def _load(path):
         return None
 
 
-def read_inputs(net, feeds, now_json_path, place_path, registry_path, passengers_path, now, warn=lambda m: None):
+def read_inputs(net, feeds, now_json_path, place_path, passengers_path, now, warn=lambda m: None):
     """All I/O. Every reader failure becomes a warning and an empty value."""
     inp = Inputs()
     inp.now_json = _load(now_json_path)
     if inp.now_json is None:
         warn(f"now.json unreadable: {now_json_path}")
-    reg = _load(registry_path)
-    reg = reg.get("sources", {}) if isinstance(reg, dict) else {}
-    if not reg:
-        warn(f"registry unreadable or empty: {registry_path}")
-    limits = src.registry_limits(registry_path)
-
-    def first_file(feed):
-        try:
-            return reg[feed]["files"][0]
-        except (KeyError, IndexError, TypeError):
-            return None
-
-    for feed, lim in limits.items():
-        rel = first_file(feed)
-        inp.registry[feed] = {"limit": lim, "age": src.feed_age(feeds, rel, now) if rel else None}
-    for st in net.stations.values():
-        if st.feed and st.file:
-            inp.feed_ages[st.id] = src.feed_age(feeds, st.file, now)
+    status_path = os.path.join(feeds, "status.json")
+    inp.registry = src.feed_status(status_path, now)
+    if not inp.registry:
+        warn(f"feeds status unreadable or empty: {status_path}")
+    elif all(r["age"] is None for r in inp.registry.values()):
+        warn(f"feeds status older than {src.STATUS_MAX_LAG_S} s or has no times: {status_path}")
     for label, feed in unmarked(net, inp.registry):
-        warn(f"unknown registry source {feed!r} shown as {label}; add it to network.json")
+        warn(f"unknown feeds source {feed!r} shown as {label}; add it to network.json")
     for ln in net.lines.values():
         if ln.timer:
             inp.timers[ln.id] = src.timer_state(ln.timer)

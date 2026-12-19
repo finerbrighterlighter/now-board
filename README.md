@@ -62,7 +62,7 @@ flowchart LR
 | Part | What it does |
 |---|---|
 | `network.json` | The map model: lines, stations, hubs, termini and links |
-| `board.py` | Reads the feed ages, timers, cron status and visitor count, then writes `board.json` |
+| `board.py` | Reads the feed ages (feeds `status.json`), timers, cron status and visitor count, then writes `board.json` |
 | `gen/gen_map.py` | Draws the map, writes `web/hall.html` and `web/index.html` from their templates, and minifies `station/station.js` |
 | `station/` | The station source (Canvas2D, no libraries) and the list of kit ducks it uses |
 | `web/` | The two pages: plain HTML, CSS and JavaScript, subset fonts, the duck bundle |
@@ -87,7 +87,7 @@ network.json          map model: lines, stations, hubs, termini, links
 board.py              CLI: reads the remote state, writes www/board.json (timer, every minute)
 board/
 ├── model.py          loads and checks network.json
-├── sources.py        readers: feed ages, timers, cron, place, passengers
+├── sources.py        readers: feeds status.json, timers, cron, place, passengers
 ├── build.py          builds board.json (build_board is pure; read_inputs does the I/O)
 └── surface.py        wet, snow and frost on the station ground, from 24 h of weather (state/wx_history.json)
 gen/gen_map.py        writes web/map-wide.svg, web/strip.html, web/hall.html, web/station.js, web/index.html
