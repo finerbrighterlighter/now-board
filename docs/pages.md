@@ -64,7 +64,7 @@ Only one train at a time crosses the traverser pit. A line train waits out on th
 
 The departures panel (bottom right; a pill on a phone) ends with the link "Departure hall".
 The link opens `hall.html`, a separate page with its own scroll. On a phone, Safari shows the hall under its bars and scrolls the end of the hall above the tab bar.
-In the hall, the header says "departure hall" and shows a "Station" button.
+In the hall, the header says "departure hall" and shows a "Station" button. On a phone the hall header shows the logo, the Station button and the clock on one line; it does not show the station name.
 
 | Action | Result |
 |---|---|
@@ -82,6 +82,8 @@ The motion is a cross-document view transition (`@view-transition`, in `header.t
 4. The header, the logo, the clock and the duck have their own `view-transition-name`, so they stay still.
 
 The hall was a frame on the station page before 2026-12-18. iOS Safari cannot use the scroll of a fixed frame as the page scroll, so the end of the hall stayed under the tab bar.
+
+On the first load the page shows the field colour until `board.json`, `now.json` and the duck bundle are in (2.5 s at most). Then the scene fades in. A hidden tab does not poll; it polls again when it shows.
 
 After the scene is up and the browser is idle, the station fetches `hall.html`, `app.js` and `app.css` into the browser cache, so the hall opens at once.
 It uses a plain `fetch`, not `<link rel=prefetch>`. Cloudflare Speed Brain answers a request with `Sec-Purpose: prefetch` from its cache only, and gives HTTP 503 when the file is not in its cache. `hall.html` has `no-cache`, so it is never in that cache.
