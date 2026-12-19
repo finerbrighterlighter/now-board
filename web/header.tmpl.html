@@ -11,6 +11,7 @@
 .top .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 .top .title{min-width:0}
 .top .eyebrow{margin:0;color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.top h1.wait{visibility:hidden} /* until the board gives the station name (3 s at most): no "Central" flash */
 .top h1{margin:4px 0 0;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
 .top .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
 #duck-status svg{display:none;width:46px;height:auto}
@@ -46,6 +47,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
    page that comes next clips the hall to that rectangle: the hall grows out of it, or shrinks back into it. */
 (() => {
   const root = document.documentElement, K = "now:dep", hall = root.dataset.page === "hall";
+  setTimeout(() => { const t = document.getElementById("title"); if (t) t.classList.remove("wait"); }, 3000); // no board: show the default name
   const panel = () => { const d = document.getElementById("dep"), r = d && d.getBoundingClientRect(); return r && r.width ? r : null; };
   addEventListener("pageswap", e => { const r = !hall && e.viewTransition && panel(); if (r) try { sessionStorage.setItem(K, JSON.stringify(r)); } catch (x) {} });
   addEventListener("pagereveal", e => {
@@ -68,7 +70,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 <div class="logo" aria-hidden="true">now</div>
 <div class="title">
 <p class="eyebrow">now.htunteza.com · <!--PLACE--></p>
-<h1 id="title">Central</h1>
+<h1 id="title" class="wait">Central</h1>
 </div>
 <!--BACK-->
 <div class="clk">

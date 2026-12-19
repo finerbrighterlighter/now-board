@@ -294,6 +294,7 @@
     if ((c.zone || "UTC") !== fmt.z) zone(c.zone || "UTC");
     if (c.name) {
       $("#title").textContent = c.name;
+      $("#title").classList.remove("wait");
       document.title = c.name + " · data railway";
     }
     oldest = {};

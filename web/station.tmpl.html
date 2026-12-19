@@ -153,6 +153,7 @@ p,h1{margin:0}
     if (b && b.central) {
       if (b.central.zone !== zone) { zone = b.central.zone; try { fmt = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { fmt = null; } }
       if ($("#title").textContent !== b.central.name) $("#title").textContent = b.central.name;
+      $("#title").classList.remove("wait");
       const st = duckState(b);
       if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
     }

@@ -23,6 +23,7 @@ if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace(
 .top .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 .top .title{min-width:0}
 .top .eyebrow{margin:0;color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.top h1.wait{visibility:hidden} /* until the board gives the station name (3 s at most): no "Central" flash */
 .top h1{margin:4px 0 0;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
 .top .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
 #duck-status svg{display:none;width:46px;height:auto}
@@ -58,6 +59,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
    page that comes next clips the hall to that rectangle: the hall grows out of it, or shrinks back into it. */
 (() => {
   const root = document.documentElement, K = "now:dep", hall = root.dataset.page === "hall";
+  setTimeout(() => { const t = document.getElementById("title"); if (t) t.classList.remove("wait"); }, 3000); // no board: show the default name
   const panel = () => { const d = document.getElementById("dep"), r = d && d.getBoundingClientRect(); return r && r.width ? r : null; };
   addEventListener("pageswap", e => { const r = !hall && e.viewTransition && panel(); if (r) try { sessionStorage.setItem(K, JSON.stringify(r)); } catch (x) {} });
   addEventListener("pagereveal", e => {
@@ -180,7 +182,7 @@ p,h1{margin:0}
 <div class="logo" aria-hidden="true">now</div>
 <div class="title">
 <p class="eyebrow">now.htunteza.com · data railway</p>
-<h1 id="title">Central</h1>
+<h1 id="title" class="wait">Central</h1>
 </div>
 <div class="clk">
 <span id="duck-status" data-state="on-time" role="img" aria-label="Status duck">
@@ -237,6 +239,7 @@ p,h1{margin:0}
     if (b && b.central) {
       if (b.central.zone !== zone) { zone = b.central.zone; try { fmt = new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }); } catch (e) { fmt = null; } }
       if ($("#title").textContent !== b.central.name) $("#title").textContent = b.central.name;
+      $("#title").classList.remove("wait");
       const st = duckState(b);
       if ($("#duck-status").dataset.state !== st) $("#duck-status").dataset.state = st;
     }
@@ -260,7 +263,7 @@ p,h1{margin:0}
   // The scene animates every frame, so an idle slot may never come: the timeout makes sure the fetch happens.
   // A plain fetch, not <link rel=prefetch>: Cloudflare (Speed Brain) answers a request with "Sec-Purpose: prefetch"
   // from its cache only and gives 503 for the rest, and hall.html (no-cache) is never in its cache.
-  const HALL_ASSETS = ["hall.html", "app.css?v=536fb6c2", "app.js?v=4bc7a199"];
+  const HALL_ASSETS = ["hall.html", "app.css?v=536fb6c2", "app.js?v=8f1608ee"];
   const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
   addEventListener("load", () => setTimeout(() => idle(() => {
     for (const u of HALL_ASSETS) fetch(u, { priority: "low" }).then(r => r.arrayBuffer()).catch(() => {});

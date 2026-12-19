@@ -21,6 +21,7 @@
 .top .logo::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--red)}
 .top .title{min-width:0}
 .top .eyebrow{margin:0;color:var(--dim);font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.top h1.wait{visibility:hidden} /* until the board gives the station name (3 s at most): no "Central" flash */
 .top h1{margin:4px 0 0;font:700 26px/1.15 var(--sans);letter-spacing:.005em;overflow-wrap:anywhere} /* a label: it wraps, never an ellipsis (duck_station "Text fits the box") */
 .top .clk{margin-left:auto;display:flex;align-items:center;gap:14px;text-align:right}
 #duck-status svg{display:none;width:46px;height:auto}
@@ -56,6 +57,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
    page that comes next clips the hall to that rectangle: the hall grows out of it, or shrinks back into it. */
 (() => {
   const root = document.documentElement, K = "now:dep", hall = root.dataset.page === "hall";
+  setTimeout(() => { const t = document.getElementById("title"); if (t) t.classList.remove("wait"); }, 3000); // no board: show the default name
   const panel = () => { const d = document.getElementById("dep"), r = d && d.getBoundingClientRect(); return r && r.width ? r : null; };
   addEventListener("pageswap", e => { const r = !hall && e.viewTransition && panel(); if (r) try { sessionStorage.setItem(K, JSON.stringify(r)); } catch (x) {} });
   addEventListener("pagereveal", e => {
@@ -75,7 +77,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 </script>
 <link rel="stylesheet" href="app.css?v=536fb6c2">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
-<script src="app.js?v=4bc7a199" defer></script>
+<script src="app.js?v=8f1608ee" defer></script>
 <link rel="expect" href="#departures" blocking="render">
 </head>
 <body>
@@ -92,7 +94,7 @@ html.vt-clip[data-page=station]::view-transition-old(root){z-index:1} /* back to
 <div class="logo" aria-hidden="true">now</div>
 <div class="title">
 <p class="eyebrow">now.htunteza.com · departure hall</p>
-<h1 id="title">Central</h1>
+<h1 id="title" class="wait">Central</h1>
 </div>
 <a id="tostation" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H5M12 5l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>Station</a>
 <div class="clk">
