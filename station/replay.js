@@ -1,7 +1,7 @@
 /* now_board replay (docs/pages.md "Replay"): the tape deck of the station and the replay of the departure hall.
    The pages load this module only when the visitor opens the replay (the Replay button, or a link with ?at=); it fetches
    events.json then. Never on the first paint. gen/gen_map.py minifies it into web/replay.js and fills in NET.
-   The pure part (load, boardAt, wxAt, prevEvent, nextEvent, lastEvent) has no DOM: tests/replay.test.mjs runs it. */
+   The pure part (load, boardAt, wxAt, prevEvent, lastEvent) has no DOM: tests/replay.test.mjs runs it. */
 const NET = __NET__; // from network.json: j (sealed collector stop id -> station name), l (station key -> line)
 const M = 60000, H = 60 * M, LEAD = 15000; // an event jump lands 15 s before the event: the train comes in on screen
 export const SPEEDS = [1, 60, 600];
@@ -73,9 +73,8 @@ export function wxAt(E, T) {
   const w = last(E.w, T);
   return w && { cond: w[1], t: w[2], wind: w[3], band: w[4], aqi: null, wet: w[5], snow: w[6], frost: w[7], wAge: 0 };
 }
-// the jump targets of "Last event" and "Next event": LEAD before the event; null when there is none
+// the jump target of "Last event": LEAD before the event; null when there is none
 export function prevEvent(E, T) { let o = null; for (const t of E.times) { if (t - LEAD >= T - 1000) break; o = t; } return o == null ? null : Math.max(E.from, o - LEAD); }
-export function nextEvent(E, T) { for (const t of E.times) if (t - LEAD > T + 1000) return Math.min(E.to, t - LEAD); return null; }
 // the newest train or drop at or before T: { t, line, text }
 export function lastEvent(E, T) {
   const a = last(E.a, T), c = last(E.c, T), r = a && (!c || a[0] >= c[0]) ? a : c;
@@ -102,25 +101,25 @@ function fmt(zone) {
 }
 const ago = ms => { const m = Math.max(0, Math.round(ms / M)); return m < 1 ? 'now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
 const atParam = T => iso(T);
-// Keys of both pages (docs/pages.md "Replay"): Space play or pause (station), Left and Right 1 min, Shift with them 1 h,
-// [ and ] the last and the next event, L live. Space on a focused button is the button's own key.
+// Keys of both pages (docs/pages.md "Replay"): Space play or pause (station), Left and Right 1 min, Shift+Left 1 h back,
+// [ the last event, L live. There is no jump forward: a drag on the track and 600x do that. Space on a focused button is the button's own key.
 function keys(act) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || !act.on()) return;
     const k = e.key, btn = /^(BUTTON|A)$/.test(e.target.tagName);
     if (k === ' ' && !btn && act.toggle) act.toggle();
-    else if (k === 'ArrowLeft' || k === 'ArrowRight') act.step((k === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? H : M));
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') act.step(k === 'ArrowLeft' ? -(e.shiftKey ? H : M) : M);
     else if (k === '[') act.prev();
-    else if (k === ']') act.next();
     else if (k === 'l' || k === 'L') act.live();
     else return;
     e.preventDefault();
   });
 }
 const ICON = { // 24 px, fill currentColor: as the Sound icon of the zoom column
-  back: '<path d="M11 5v14L3 12zM21 5v14l-8-7z"/>', fwd: '<path d="M3 5l8 7-8 7zM13 5l8 7-8 7z"/>',
-  prev: '<path d="M4 5h3v14H4zM20 5v14L9 12z"/>', next: '<path d="M17 5h3v14h-3zM4 5l11 7-11 7z"/>',
+  back: '<path d="M11 5v14L3 12zM21 5v14l-8-7z"/>', prev: '<path d="M4 5h3v14H4zM20 5v14L9 12z"/>',
   play: '<path d="M6 4l14 8-14 8z"/>', pause: '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>',
+  // Live: the REC dot (red, ringed as in the Camera lost caption) with two waves; the strokes of the Replay clock (2.2)
+  live: '<circle cx="12" cy="12" r="3.6" fill="#BA0C2F" stroke="currentColor" stroke-width="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2.2"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICON[k]}</svg>`;
 function css(text) { const s = document.createElement('style'); s.textContent = text; document.head.appendChild(s); }
@@ -141,20 +140,24 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck{position:absolute;z-index:8;right:calc(28px + 270px + var(--sar));bottom:calc(12px + var(--bb));width:440px;padding:9px 14px 11px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);touch-action:none}
 #deck .dh{display:flex;justify-content:space-between;gap:8px;margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
 #deck .dh span{font-weight:400;letter-spacing:0;text-transform:none}
-#deck .g{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:center;margin-top:10px}
+#deck #rpwh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#deck .g{display:grid;grid-template-columns:repeat(6,1fr);gap:12px 10px;align-items:center;margin-top:10px}
 #deck .sp,#deck .tp{display:contents}
 #deck .g .rb{width:auto;padding:0 4px}
-#deck .fl{grid-column:1/3;display:inline-flex;gap:3px}
-#deck .fl b{position:relative;width:26px;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
+#deck .tp .rb{grid-column:span 2}
+#deck .fl{grid-column:1/4;display:flex;gap:3px;min-width:0}
+#deck .fl b{position:relative;flex:0 1 26px;min-width:0;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
 #deck .fl b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
 #deck .tk{position:relative;height:42px;margin-top:12px;cursor:pointer;touch-action:none}
 #deck .tk canvas{position:absolute;inset:0;width:100%;height:100%}
 #deck .tk:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 #deck .ev{margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #deck .ev b{margin-right:8px;font:700 14px var(--mono);color:var(--dim)}
-@media (max-width:999px){#deck{right:calc(12px + var(--sar));bottom:calc(24px + var(--bb) + var(--deph,200px));width:min(440px,calc(100vw - 24px))}}
+#deck .wx{display:none}
+@media (min-width:601px) and (max-width:999px){#deck{right:auto;left:calc(12px + var(--sal));width:min(440px,calc(100vw - 306px - var(--sal) - var(--sar)))}
+  html.rp .wxbox{display:none}#deck .rw{display:none}#deck .wx{display:inline}}
 @media (max-width:600px){#deck{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;bottom:calc(16px + var(--bb) + var(--barh,64px));padding:8px 10px 9px}
-  #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0;gap:10px 8px}#deck .fl{gap:2px}#deck .fl b{width:18px;height:28px;font:700 18px/28px var(--mono)}
+  #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0;gap:10px 8px}
   #deck .tk{margin-top:8px}#rpcam p{font-size:12px;top:10px;left:calc(10px + var(--sal))}}
 @media (prefers-reduced-motion:reduce){#rpcam i{animation:none}}
 `;
@@ -178,13 +181,14 @@ function deck(api) {
   const sp = SPEEDS.map(s => `<button class="rb tx" type="button" data-s="${s}" aria-pressed="false">${s}x</button>`).join('');
   const tb = (id, k, label, key) => `<button class="rb" type="button" id="${id}" aria-label="${label}" title="${label} (${key})">${svg(k)}</button>`;
   const D = el(`<section id="deck" aria-label="Replay of the last 24 hours">
-    <p class="dh"><span id="rpwh"></span><span id="rpago"></span></p>
+    <p class="dh"><span id="rpwh"><span class="rw">Replay · </span><span></span><span class="wx"></span></span><span id="rpago"></span></p>
     <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span><span class="sp" role="group" aria-label="Speed">${sp}</span>
-    <span class="tp" role="group" aria-label="Tape">${tb('rpb', 'back', 'Back 1 hour', 'Shift+Left')}${tb('rpp', 'prev', 'Last event', '[')}${tb('rpg', 'play', 'Play', 'Space')}${tb('rpn', 'next', 'Next event', ']')}${tb('rpf', 'fwd', 'Forward 1 hour', 'Shift+Right')}</span></div>
+    <span class="tp" role="group" aria-label="Tape">${tb('rpb', 'back', 'Back 1 hour', 'Shift+Left')}${tb('rpp', 'prev', 'Last event', '[')}${tb('rpg', 'play', 'Play', 'Space')}</span></div>
     <div class="tk" id="rptk" role="slider" tabindex="0" aria-label="Tape time"><canvas></canvas></div>
     <p class="ev" id="rpev" aria-live="polite"></p></section>`);
   const tk = D.querySelector('.tk'), cv = tk.querySelector('canvas'), osd = cam.querySelectorAll('p span');
-  const B = { b: D.querySelector('#rpb'), p: D.querySelector('#rpp'), g: D.querySelector('#rpg'), n: D.querySelector('#rpn'), f: D.querySelector('#rpf') };
+  const B = { b: D.querySelector('#rpb'), p: D.querySelector('#rpp'), g: D.querySelector('#rpg') };
+  const wh = D.querySelectorAll('#rpwh span');
   // ---- the clock: T runs at the speed while playing; reduced motion: a jump each second (nothing moves) ----
   function clock() {
     if (playing) {
@@ -237,18 +241,19 @@ function deck(api) {
   let shown = '';
   function ui() {
     if (!open) return;
-    const t = clock(), hm = F.hm(t), pv = prevEvent(E, t), nx = nextEvent(E, t), e = lastEvent(E, t);
-    const state = [hm, F.full(t), playing, speed, pv, nx, e && e.t, t >= E.to, t <= E.from].join('|');
+    const t = clock(), hm = F.hm(t), pv = prevEvent(E, t), e = lastEvent(E, t);
+    const wt = (wxb.querySelector('.now') || {}).textContent || ''; // the weather of the tape time: in the caption where the weather box hides
+    const state = [hm, F.full(t), playing, speed, pv, e && e.t, t >= E.to, t <= E.from, wt].join('|');
     draw();
     if (state === shown) return;
     shown = state;
     const fl = D.querySelector('#rpfl'); [...hm].forEach((ch, i) => { if (fl.children[i].textContent !== ch) fl.children[i].textContent = ch; });
     fl.setAttribute('aria-label', 'Tape time ' + hm);
-    D.querySelector('#rpwh').textContent = `Replay · ${F.day(t)}`;
+    wh[1].textContent = F.day(t); wh[2].textContent = wt && ' · ' + wt;
     D.querySelector('#rpago').textContent = t < E.first ? 'no record yet' : ago(E.to - t);
     D.querySelector('#rpev').innerHTML = e ? `<b>${F.hm(e.t)}</b>` : 'No train or drop yet';
     if (e) D.querySelector('#rpev').append(e.text);
-    B.b.disabled = t <= E.from; B.f.disabled = t >= E.to; B.p.disabled = pv == null; B.n.disabled = nx == null;
+    B.b.disabled = t <= E.from; B.p.disabled = pv == null;
     B.g.disabled = !playing && t >= E.to;
     B.g.innerHTML = svg(playing ? 'pause' : 'play'); B.g.setAttribute('aria-label', playing ? 'Pause' : 'Play'); B.g.title = (playing ? 'Pause' : 'Play') + ' (Space)';
     for (const b of D.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(+b.dataset.s === speed));
@@ -258,28 +263,27 @@ function deck(api) {
     osd[1].innerHTML = playing ? `${svg('play')}PLAYBACK · ${speed}x` : `${svg('pause')}PAUSED`;
     api.dep.href = 'hall.html?at=' + atParam(t);
   }
-  // ---- the bottom panels: the deck sits above them (phones and mid widths) ----
+  // ---- the bottom panels: on a phone the deck sits above them ----
   const dep = $('dep'), wxb = $('wxbox');
-  const room = () => { D.style.setProperty('--deph', dep.offsetHeight + 'px'); D.style.setProperty('--barh', Math.max(dep.offsetHeight, wxb.hidden ? 0 : wxb.offsetHeight) + 'px'); marks = null; draw(); };
+  const room = () => { D.style.setProperty('--barh', Math.max(dep.offsetHeight, wxb.hidden ? 0 : wxb.offsetHeight) + 'px'); marks = null; draw(); };
   const ro = new ResizeObserver(room);
   // ---- input ----
   D.querySelector('.sp').onclick = e => { const s = +(e.target.closest('[data-s]') || {}).dataset?.s; if (s) { clock(); speed = s; anchor(); ui(); } };
-  B.b.onclick = () => seek(T - H); B.f.onclick = () => seek(T + H);
+  B.b.onclick = () => seek(T - H);
   B.p.onclick = () => { const t = prevEvent(E, clock()); if (t != null) seek(t); };
-  B.n.onclick = () => { const t = nextEvent(E, clock()); if (t != null) seek(t); };
   B.g.onclick = () => play(!playing);
   let drag = null;
   const at = e => { const r = tk.getBoundingClientRect(); return E.from + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (E.to - E.from); };
   tk.onpointerdown = e => { drag = { was: playing }; playing = false; tk.setPointerCapture(e.pointerId); seek(at(e)); };
   tk.onpointermove = e => { if (drag && !drag.raf) drag.raf = requestAnimationFrame(() => { if (drag) { drag.raf = 0; seek(at(e)); } }); };
   tk.onpointerup = tk.onpointercancel = () => { if (drag) { const w = drag.was; drag = null; play(w); } };
-  keys({ on: () => open, toggle: () => play(!playing), step: d => seek(clock() + d), prev: () => B.p.onclick(), next: () => B.n.onclick(), live: () => hide() });
+  keys({ on: () => open, toggle: () => play(!playing), step: d => seek(clock() + d), prev: () => B.p.onclick(), live: () => hide() });
   api.dep.addEventListener('click', () => { if (open) history.replaceState(null, '', '?at=' + atParam(clock())); }); // back from the hall: the same tape time
   let iv = 0;
   function show(e, t) {
     E = e; base = api.base; marks = null; open = true; root.classList.add('rp');
     view.append(cam, D); ro.observe(dep); ro.observe(wxb);
-    btn.innerHTML = 'LIVE'; btn.classList.add('tx'); btn.setAttribute('aria-label', 'Live'); btn.title = 'Live: the station now (L)'; btn.onclick = hide;
+    btn.innerHTML = svg('live'); btn.setAttribute('aria-label', 'Live'); btn.title = 'Live: the station now (L)'; btn.onclick = hide;
     const p = Date.parse(t || '');
     T = isNaN(p) ? E.to - H : Math.max(E.from, Math.min(E.to, p)); anchor(); lastB = -1; wxk = '';
     api.start(clock); feed(true); playing = isNaN(p) && !RED; anchor();
@@ -290,7 +294,7 @@ function deck(api) {
     if (!open) return;
     open = false; playing = false; clearInterval(iv); ro.disconnect();
     cam.remove(); D.remove(); root.classList.remove('rp');
-    btn.innerHTML = zrp; btn.classList.remove('tx'); btn.setAttribute('aria-label', 'Replay'); btn.title = 'Replay the last 24 h'; btn.onclick = api.open;
+    btn.innerHTML = zrp; btn.setAttribute('aria-label', 'Replay'); btn.title = 'Replay the last 24 h'; btn.onclick = api.open;
     api.dep.href = 'hall.html'; api.stop();
     if (location.search.includes('at=')) history.replaceState(null, '', location.pathname);
     btn.focus({ preventScroll: true });
@@ -302,8 +306,8 @@ function deck(api) {
 const HALL_CSS = `
 .rpb{position:relative;display:flex;align-items:center;gap:14px;max-width:1180px;margin:12px auto 0;padding:8px 12px 8px 14px;border-left:4px solid var(--yellow);background:var(--navy);color:#fff;font:400 15px/1.35 var(--sans);box-shadow:4px 4px 0 rgba(0,0,0,.18)}
 .rpb p{flex:1;margin:0}.rpb b{font-weight:700}
-.rpb .rb{flex:none;width:auto;padding:0 12px}
-#arr-rows li.at{outline:3px solid #fff;outline-offset:-3px;background:#1D4DA3}
+.rpb .rb{flex:none}
+#arr-rows li.at{margin:0 -8px;padding-left:8px;padding-right:8px;outline:3px solid #fff;outline-offset:-3px;background:#1D4DA3}
 @media (max-width:1203px){.rpb{margin:12px 12px 0}}
 @media (max-width:600px){.rpb{font-size:14px;margin:8px 8px 0;padding:6px 8px 6px 10px}}
 `;
@@ -314,7 +318,7 @@ export async function hall({ at, base, show }) {
   css(HALL_CSS);
   const top = $('top'), bar = document.createElement('div');
   bar.className = 'rpb'; bar.setAttribute('role', 'status');
-  bar.innerHTML = '<p></p><a class="rb tx" href="hall.html" aria-label="Live" title="Live: the hall now (L)">LIVE</a>';
+  bar.innerHTML = '<p></p><a class="rb" href="hall.html" aria-label="Live" title="Live: the hall now (L)">' + svg('live') + '</a>';
   top.after(bar);
   const arrv = $('arrivals'); if (arrv) arrv.open = true; // the row at the tape time shows on a phone too
   function go(t) {
@@ -327,7 +331,7 @@ export async function hall({ at, base, show }) {
     const back = $('tostation'); if (back) back.href = './?at=' + atParam(T);
     show(boardAt(E, T, base), T);
   }
-  keys({ on: () => true, step: d => go(T + d), prev: () => { const t = prevEvent(E, T); if (t != null) go(t); }, next: () => { const t = nextEvent(E, T); if (t != null) go(t); },
+  keys({ on: () => true, step: d => go(T + d), prev: () => { const t = prevEvent(E, T); if (t != null) go(t); },
     live: () => { location.href = 'hall.html'; } });
   go(T);
 }

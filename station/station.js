@@ -1964,7 +1964,8 @@ function placeTags() {
   const vx0 = wrap.scrollLeft - padX, vx1 = vx0 + wrap.clientWidth;
   for (const it of on) if (it.x + it.w / 2 > vx0 && it.x - it.w / 2 < vx1) it.x = clamp(it.x, vx0 + it.w / 2 + 6, Math.max(vx0 + it.w / 2 + 6, vx1 - it.w / 2 - 6));
   on.sort((a, b) => b.y - a.y || trains.indexOf(a.t) - trains.indexOf(b.t)); // y is the tag's bottom edge
-  const done = [];
+  const done = [], dk = byId('deck'); // the replay deck: a tag under it moves up above it, as above a lower tag
+  if (dk) { const r = dk.getBoundingClientRect(), w = wrap.getBoundingClientRect(); done.push({ x: vx0 + (r.left + r.right) / 2 - w.left, y: wrap.scrollTop - padY + r.bottom - w.top, w: r.width, h: r.height }); }
   for (const it of on) {
     for (let k = 0; k < 8; k++) {
       const o = done.find(o => Math.abs(o.x - it.x) < (o.w + it.w) / 2 + TAG_GAP && it.y - it.h < o.y + TAG_GAP && it.y + TAG_GAP > o.y - o.h);

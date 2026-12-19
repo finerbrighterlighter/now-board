@@ -163,13 +163,13 @@ const SCEN = {
   'hall-offline-503': { ...D, ...PH, page: 'hall', mode: '503', secs: 10 },
   // replay (the tape deck): open, every control and key, a drag on the track, the way to the hall, Live, open again
   replay: { ...D, secs: 90, at: { 2: click('#zrp'), 2.5: wait('#deck'), 6: click('#rpg'), 7: key('ArrowLeft'), 8: skey('ArrowLeft'), 9: key('['),
-    10: key(']'), 11: click('#rpp'), 12: click('#rpn'), 13: click('#rpb'), 14: click('#rpf'), 15: click('[data-s="600"]'), 15.5: ev('document.activeElement.blur()'), 16: key(' '),
-    30: click('#rpf'), 31: drag, 33: toHall, 34: key('Escape'), 36: click('[data-s="1"]'), 40: key('l'), 44: click('#zrp'), 44.5: wait('#deck'), 60: click('#zrp') } },
+    10: key('ArrowRight'), 11: click('#rpp'), 13: click('#rpb'), 15: click('[data-s="600"]'), 15.5: ev('document.activeElement.blur()'), 16: key(' '),
+    31: drag, 33: toHall, 34: key('Escape'), 36: click('[data-s="1"]'), 40: key('l'), 44: click('#zrp'), 44.5: wait('#deck'), 60: click('#zrp') } },
   'replay-393': { ...D, ...PH, secs: 40, at: { 2: click('#zrp'), 2.5: wait('#deck'), 5: click('#dephd'), 20: key('L') } },
   'replay-noev': { ...D, mode: 'noev', secs: 10, at: { 2: click('#zrp') } },
   'replay-at': { ...D, qs: 'at=' + TAPE, secs: 30, at: { 4: wait('#deck') } },
   'hall-replay': { ...D, ...PH, page: 'hall', qs: 'at=' + TAPE, secs: 20, stay: true, at: { 2: wait('.rpb'), 3: key('ArrowRight'), 4: skey('ArrowLeft'),
-    5: key('['), 6: key(']'), 8: key('l') } },
+    5: key('['), 8: key('l') } },
 };
 
 // ---- run ----

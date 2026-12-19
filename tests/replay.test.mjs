@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { load, boardAt, wxAt, prevEvent, nextEvent, lastEvent, SPEEDS } from "../web/replay.js";
+import { load, boardAt, wxAt, prevEvent, lastEvent, SPEEDS } from "../web/replay.js";
 
 const ev = JSON.parse(readFileSync(new URL("fixtures/events.json", import.meta.url), "utf8"));
 const base = JSON.parse(readFileSync(new URL("fixtures/browser_board.json", import.meta.url), "utf8"));
@@ -80,14 +80,11 @@ test("wxAt: the weather row at T; none before the first; no air number", () => {
   assert.deepEqual(boardAt(E, T, base).surface, { wet: 0, snow: 0, frost: 0 });
 });
 
-test("event jumps: 15 s before the event; symmetric; none past the ends", () => {
-  const n = nextEvent(E, T), p = prevEvent(E, T);
-  assert.equal(new Date(n).toISOString(), "2026-12-19T08:00:14.000Z");
+test("Last event: 15 s before the last event; none at the start", () => {
+  const p = prevEvent(E, T);
   assert.equal(new Date(p).toISOString(), "2026-12-19T07:59:54.000Z");
-  assert.equal(prevEvent(E, n), p); // back from the next target lands on the last target
-  assert.equal(nextEvent(E, p), n);
+  assert.ok(prevEvent(E, p) < p); // again: the event before
   assert.equal(prevEvent(E, E.from), null);
-  assert.equal(nextEvent(E, E.to), null);
 });
 
 test("lastEvent: the newest train or drop at T, in words", () => {
