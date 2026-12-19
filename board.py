@@ -6,7 +6,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from board import build, surface
+from board import build, events, surface
 from board.model import load_network
 
 
@@ -71,6 +71,10 @@ def main(argv=None):
         board["surface"] = surface.update(os.path.join(a.state, "wx_history.json"), inp.now_json, now.timestamp())
     except Exception as e:
         warn(f"surface failed: {e!r}")
+    try:  # new arrivals, yard drops, state and passenger changes, for a later day replay (never served)
+        events.update(os.path.join(a.state, "events.jsonl"), net, inp, board, now)
+    except Exception as e:
+        warn(f"events failed: {e!r}")
     build.write_atomic(a.out, board)
     return 0
 
