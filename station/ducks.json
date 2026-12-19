@@ -28,15 +28,18 @@
     "sunglasses",
     "windy",
     "station-master",
-    "delayed",
-    "maintenance",
-    "on-time",
     "signal-stop",
     "signal-go",
     "coffee",
     "ticket-inspector",
     "janitor"
   ],
+  "header": [
+    "on-time",
+    "departed",
+    "maintenance",
+    "delayed"
+  ],
   "k": 2,
-  "_doc": "Station ducks: tools/sync_ducks.py copies these kit variants, trims them (tools/make_duck.py, k=2, full 256 box) and writes the bundle web/ducks.json."
+  "_doc": "Station ducks: tools/sync_ducks.py copies these kit variants and trims them (tools/make_duck.py, k=2, no shadow). used: the bundle web/ducks.json (the full 256 box). header: web/ducks/<name>.svg (the tight box); gen/gen_map.py puts them inline in the page header, and station.js draws the header ducks from there (the full box again), so they come once."
 }

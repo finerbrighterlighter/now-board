@@ -3,7 +3,8 @@
 Usage: python3 tools/make_duck.py SRC DST [DROP]
 DROP is a regex of group ids to remove. The default removes the shadow only.
 web/duck.svg (favicon): train-spotter.svg with DROP "shadow|locomotive".
-web/ducks/*.svg: on-time, departed, maintenance, delayed and train-spotter with the default DROP."""
+web/ducks/train-spotter.svg (the hall) with the default DROP. tools/sync_ducks.py writes the header ducks
+web/ducks/{on-time,departed,maintenance,delayed}.svg with trim(src, "shadow", 2) (k=2, the tight box)."""
 import re, sys
 
 K = 4

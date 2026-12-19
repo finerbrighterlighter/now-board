@@ -1894,10 +1894,14 @@ const glow = document.createElement('canvas'); glow.width = glow.height = 64;
 const glowAt = (i, j, z, r, a) => { const [x, y] = P(i, j, z); g.globalAlpha = a; g.drawImage(glow, x - r * U, y - r * U * 0.6, 2 * r * U, 1.2 * r * U); };
 // duck images, rasterised once per zoom with a mirrored copy; at night they get half the scene tint
 const duckImg = {};
-// The ducks come in one bundle (name -> SVG text); each one becomes a blob URL once.
+// The ducks come in one bundle (name -> SVG text); each one becomes a blob URL once. The status ducks (on-time,
+// maintenance, delayed) are not in the bundle: the page header has them inline (the tight box), so they come once;
+// here they get the full kit box back (256 at k = 2), the same box as a bundle duck.
 let duckSrc = null; const duckWait = [];
+const duckBlob = svg => URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
 fetch('ducks.json?v=__DUCKS_V__').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(m => {
-  duckSrc = {}; for (const [n, svg] of Object.entries(m)) duckSrc[n] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  duckSrc = {}; for (const [n, svg] of Object.entries(m)) duckSrc[n] = duckBlob(svg);
+  for (const el of document.querySelectorAll('#duck-status svg')) duckSrc[el.dataset.duck] = duckBlob('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">' + el.innerHTML + '</svg>');
   duckWait.splice(0).forEach(f => f());
   Promise.all(Object.values(duckImg).map(im => (im.decode ? im.decode().catch(() => {}) : 0))).then(() => reveal('ducks'));
 }).catch(() => reveal('ducks')); // no ducks: the scene runs without them

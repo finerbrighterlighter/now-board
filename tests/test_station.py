@@ -106,11 +106,21 @@ def test_duck_bundle_matches_the_manifest_and_the_lock():
     assert sorted(bundle) == sorted(conf["used"])
     assert {"cargo-new", "cargo-new-sealed", "cargo-old", "cargo-old-sealed"} <= set(bundle)  # the tile cargo
     assert lock["format"] == "stamp/1" and lock["source"] == "duck-mascot"
-    assert all(n in lock["items"] for n in conf["used"])
+    assert all(n in lock["items"] for n in conf["used"] + conf["header"])
+    k = conf["k"]
     for name, svg in bundle.items():  # trimmed: no shadow, the kit's full square box at 1/k size
-        k = conf["k"]
         assert svg.startswith(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {512 // k} {512 // k}">'), name
         assert "shadow" not in svg and "<polygon" not in svg and "z" not in svg.split(">", 1)[1], name  # m pairs, no z
+    # the status ducks come once: inline in the header (the tight box), and station.js draws the scene copy from there
+    assert conf["header"] == ["on-time", "departed", "maintenance", "delayed"]
+    assert not set(conf["header"]) & set(bundle)
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    for name in conf["header"]:
+        svg = (WEB / "ducks" / f"{name}.svg").read_text()
+        assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="') and "<polygon" not in svg, name
+        assert svg.split(">", 1)[1] in page, name  # the same paths inline
+    src = (ROOT / "station" / "station.js").read_text(encoding="utf-8")
+    assert f'viewBox="0 0 {512 // k} {512 // k}">\' + el.innerHTML' in src  # the full box again, as in the bundle
 
 
 def test_duck_sync_check_is_clean_when_the_kit_is_here():
