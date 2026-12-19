@@ -435,14 +435,27 @@ class Duck {
     }
   }
   hint() {
-    if (this.state === 'free') return `<b>Free porter</b> · ${this.pool === 'C' ? 'Central pool' : 'Yard pool'}<br>Carries nothing. ${this.task === 'return' ? 'Walks back to the pool.' : this.task ? 'Walks to the train door.' : 'Waits in the pool for the next arrival.'}`;
-    const sl = this.slot || (this.cargo && SLOTS[this.cargo.slotKey]);
-    const isNew = this.state === 'new' || this.state === 'snew', plat = PLAT_NAME[sl.pid];
-    let t = `<b>${sl.label === NAME[sl.line] ? sl.label : NAME[sl.line] + ' · ' + sl.label}</b><br>Carries: ${sl.carry}${sl.sealed ? ' (sealed)' : ''}<br>Refreshed ${ago(this.cargo ? this.cargo.at : sl.refreshed)}<br>`;
-    if (!this.slot) t += `Walks to platform ${PLAT_CODE[sl.pid]} (${plat}).`;
-    else t += isNew ? `<b>New</b>: no ${plat} train has taken it yet.` : `<b>Old</b>: taken by the ${plat} train ${ago(sl.taken)}.`;
-    return t + `<br>Next ${plat} train: ${nextDeparture(sl.pid)}<br><small>${HINT[sl.line]}</small>`;
+    if (this.state === 'free' || !(this.slot || this.cargo)) return `<b>Free porter</b> · ${this.pool === 'C' ? 'Central pool' : 'Yard pool'}<br>Carries nothing. ${this.task === 'return' ? 'Walks back to the pool.' : this.task === 'back' ? 'Put its cargo on the train; walks back to its tile.' : this.task ? 'Walks to the train door.' : 'Waits in the pool for the next arrival.'}`;
+    return slotHint(this.slot || SLOTS[this.cargo.slotKey], this);
   }
+}
+// Quiet station (owner, 2026-12-19): a duck stands on a tile only while its cargo waits for its shuttle. Delivered cargo
+// leaves the tile empty: the tile's porter fades out there and stays hidden until the next cargo comes.
+const waitsOn = sl => { const d = sl.duck; return !!d && d.slot === sl && !d.task && (d.state === 'new' || d.state === 'snew'); };
+const loading = d => d && (d.task === 'load' || d.task === 'put');
+// The card of a tile (a tap on the tile, or on its duck). d: the duck tapped (a carrier on its way has no slot yet).
+function slotHint(sl, d) {
+  const plat = PLAT_NAME[sl.pid];
+  let t = `<b>${sl.label === NAME[sl.line] ? sl.label : NAME[sl.line] + ' · ' + sl.label}</b><br>Carries: ${sl.carry}${sl.sealed ? ' (sealed)' : ''}<br>Refreshed ${ago(d && d.cargo && !d.slot ? d.cargo.at : sl.refreshed)}<br>`;
+  if (d && !d.slot) t += `Walks to platform ${PLAT_CODE[sl.pid]} (${plat}).`;
+  else if (loading(sl.duck)) t += `<b>Loading</b>: a porter carries it to the ${plat} train.`;
+  else if (waitsOn(sl)) t += `<b>New</b>: waits for the next ${plat} train.`;
+  else t += sl.refreshed == null ? 'No cargo yet.' : `<b>Delivered</b>: ${sl.taken ? `the ${plat} train took it ${ago(sl.taken)}` : `the ${plat} train has it`}.`;
+  return t + `<br>Next ${plat} train: ${nextDeparture(sl.pid)}<br><small>${HINT[sl.line]}</small>`;
+}
+const FADE_MS = 400;
+function fade(d, out) { // a short fade on the spot (none with reduced motion)
+  d.hidden = out; d.fade = REDUCED_M ? null : { t: NOW, out }; dirty = true;
 }
 // ---- the crossroads box: a FIFO lock. A carrier may follow its own flow only while no carrier of the other flow
 // waits, at most 2 in a row; returners enter only when no carrier waits. Ducks of one flow share the box. ----
@@ -552,7 +565,9 @@ function deliver(d, sl) {
   STATS.carries++; STATS.maxLoadedSkew = Math.max(STATS.maxLoadedSkew, d.skewNow);
   const old = sl.duck;
   sl.duck = d; d.slot = sl; sl.refreshed = d.cargo.at; d.cargo = null; d.task = null; sl.taken = null;
-  if (old && old !== d) joinQueue(old, sl.flow, qs => returnPath(sl, qs));
+  if (!old || old === d || old.task) return; // a porter on its load walk goes to its pool when it is back (homeTile)
+  if (old.hidden) fade(old, false); // the hidden porter of the tile shows again and walks back to its pool, as before
+  joinQueue(old, sl.flow, qs => returnPath(sl, qs));
 }
 
 // ================= trains =================
@@ -570,7 +585,7 @@ function deliver(d, sl) {
 // Hooks (each optional): go(t) wait -> in; blocked(t) stays in 'in'; arrive(t) at the stop; busy(t) work left at the stop,
 //          the dwell counts only when there is none; free(t) may leave now; leave(t) after the dwell; gone(t) past the end;
 //          step(t, dt) the other states.
-// Carry and clear (planned): a shuttle's arrive hook gives each porter load to the door and counts it in t.pending; the
+// Carry and clear: a shuttle's arrive hook (loadShuttle) sends each porter load to the door and counts it in t.pending; the
 // shuttle busy hook (t.pending > 0) keeps it at the platform until the loads are in, then it waits its dwell and leaves.
 const hud = document.getElementById('hud');
 const trains = []; // every vehicle set on screen: Central (band 1), goods (band 1), shuttles (band 3)
@@ -752,7 +767,7 @@ for (const [pid, stop] of [['p1', 2.1], ['p2', 7.4], ['p3', 2.9]]) {
   SHUTTLE_CFG[pid] = { kind: 'S', band: 3, axis: one ? 'j' : 'i', c: one ? SITE_I : GI_J, z: CUT_Z, start: 17.6, stop, end: 17.6, vin: 5, ain: 2.2, vout: 6, aout: 2, dwell: 3,
     lo: -1e9, hi: one ? PLAZA.j1 : PLAZA.i1, seen: one ? PLAZA.j0 : PLAZA.i0, front: true,
     go: t => SH.two.find(x => x.state === 'wait') === t && twoFree(t), // the first held shuttle goes when its sector and the way to it are free
-    arrive: loadShuttle, busy: t => t.pending > 0, free: t => one || twoFree(t),
+    arrive: loadShuttle, busy: t => t.pending > 0 && NOW - t.loadAt < 90000, free: t => one || twoFree(t), // loads in (90 s at most: never stuck)
     gone: t => { if (one) SH.site = null; else SH.two.splice(SH.two.indexOf(t), 1); } };
 }
 function shuttle(pid) {
@@ -770,18 +785,64 @@ function departure(pid) {
 }
 function loadShuttle(t) {
   const pid = t.pid;
+  t.pending = 0; t.loadAt = NOW;
   for (const sl of Object.values(SLOTS)) {
     if (sl.pid !== pid || !sl.duck) continue;
     if (pid === 'p2') { if (NOW - (sl.checked || 0) < sl.cache * 60000 - 1000) continue; sl.checked = NOW; } // Glance: only widgets whose cache expired
     if (pid === 'p1' && sl.refreshed != null && (siteTaken(sl) || 0) < sl.refreshed) continue; // the site file is older than this cargo
-    if (sl.duck.state === 'new') { sl.duck.setState('old'); sl.taken = NOW; t.took.push(sl.label); }
-    if (sl.duck.state === 'snew') { sl.duck.setState('sold'); sl.taken = NOW; t.took.push(sl.label + ' (sealed)'); }
+    if (!waitsOn(sl)) continue;
+    sl.taken = NOW; t.took.push(sl.label + (sl.sealed ? ' (sealed)' : '')); carryOut(t, sl);
   }
   t.loaded = true; renderTag(t);
 }
+// ---- Carry and clear (owner, 2026-12-19): the porter on the tile carries its cargo to the shuttle door, puts it in and
+// walks back; the shuttle leaves when all its loads are in (busy hook: t.pending). Each walk is a one-way loop: out on one
+// lane, back on another, so no two porters meet head-on. Lane tags are shared with the porters that walk the same way.
+// Platform 1 (door side i = 13.45): out along the lane between rows B and A (i = 11.2) to j = 3.4 and across to the door;
+// back along the platform edge, then into the tile (row A) or through the gap above the tile in row A (row B).
+// Platform 2: a front-row porter walks straight to the edge at its tile (along the edge to the end of the shuttle when its
+// tile is past it). A store porter leaves the store by the return walkway on the aisle side, goes up the Yard carrier lane
+// and along the front-row carrier walkway (j = 11.9) to an out gap between front tiles; back through the next gap, the
+// front-row return walkway (j = 12.45), the Yard return lane and its store row's carrier walkway.
+const EDGE_I = 13.45, EDGE_J = 14.05, P1_LANE = 11.2, P1_X = 3.4, GAPS = { p3: [5.0, 6.6], p2: [8.2, 9.8] };
+function loadWalk(t, sl) { // [out, back]: the points to the door, and from the door back to the tile
+  const tile = [sl.i, sl.j];
+  if (t.pid === 'p1') {
+    const out = [[P1_LANE, sl.j], [P1_LANE, P1_X, 'P1o'], [EDGE_I, P1_X, 'P1x']];
+    if (sl.row === 'A') return [out, [[EDGE_I, sl.j, 'P1e'], tile]];
+    const g = sl.tj + 0.8; // the gap in row A next to this row B tile
+    return [out, [[EDGE_I, g, 'P1e'], [sl.i, g, 'P1g' + g.toFixed(1)], tile]];
+  }
+  if (sl.row === 'front') { // its own column: straight to the edge; along it when the tile is past the shuttle
+    const di = clamp(sl.i, t.cfg.stop + 0.3, t.cfg.stop + t.len - 0.3), out = [[sl.i, EDGE_J]];
+    if (Math.abs(di - sl.i) > 0.01) out.push([di, EDGE_J]);
+    return [out, [...out.slice(0, -1).reverse(), tile]];
+  }
+  const [go, gb] = GAPS[t.pid], wr = sl.tj - 0.95, wc = sl.tj - 1.45;
+  return [[[sl.i, wr], [YC, wr, 'R' + wr.toFixed(2)], [YC, 11.9, 'Yc'], [go, 11.9, 'W11.90'], [go, EDGE_J, 'G' + go]],
+    [[gb, EDGE_J, 'E' + t.pid], [gb, 12.45, 'G' + gb], [YR, 12.45, 'R12.45'], [YR, wc, 'Yr'], [sl.i, wc, 'W' + wc.toFixed(2)], tile]];
+}
+function carryOut(t, sl) {
+  const d = sl.duck, [out, back] = loadWalk(t, sl);
+  t.pending++; d.task = 'load'; d.cargo = { slotKey: sl.key, at: sl.refreshed }; d.skewNow = 0; d.g = null;
+  d.go(out, () => { d.task = 'put'; d.pickT = 0; d.lane = (out[out.length - 1][2]) || null; d.put = { t, back }; }); // stands at the door; followers queue behind
+}
+function putTick(dt) { // a porter at the door puts its cargo in (0.6 s, as a pick-up), then walks back to its tile
+  for (const d of ducks) {
+    if (d.task !== 'put' || (d.pickT += dt) < 0.6) continue;
+    const { t, back } = d.put, sl = SLOTS[d.cargo.slotKey]; d.put = null;
+    t.pending--; d.cargo = null; d.task = 'back'; d.setState('free');
+    d.go(back, () => homeTile(d, sl));
+  }
+}
+function homeTile(d, sl) {
+  d.task = null;
+  if (sl.duck !== d) return joinQueue(d, sl.flow, qs => returnPath(sl, qs)); // new cargo came while it was away: its porter stands here now
+  d.flip = false; fade(d, true); // delivered: the porter (no cargo) fades out and the tile is empty
+}
 
 // ================= start state =================
-for (const sl of Object.values(SLOTS)) { const d = new Duck(sl.sealed ? 'sold' : 'old', sl.i, sl.j, sl.flow); d.slot = sl; sl.duck = d; }
+for (const sl of Object.values(SLOTS)) { const d = new Duck(sl.sealed ? 'sold' : 'old', sl.i, sl.j, sl.flow); d.slot = sl; d.hidden = true; sl.duck = d; } // the tiles start empty
 for (const pk of ['C', 'Y']) for (let k = 0; k < POOLS[pk].n; k++) { const [i, j] = POOLS[pk].spot(k); const d = new Duck('free', i, j, pk); d.home = true; POOLS[pk].list.push(d); }
 
 // ================= first load: the scene shows when its data is in =================
@@ -844,7 +905,7 @@ function initFromBoard(b) {
     }
     const isNew = arrived != null && (left == null || arrived > left);
     sl.refreshed = arrived; sl.taken = isNew ? null : left;
-    sl.duck.setState(sl.sealed ? (isNew ? 'snew' : 'sold') : (isNew ? 'new' : 'old'));
+    sl.duck.setState(sl.sealed ? (isNew ? 'snew' : 'sold') : (isNew ? 'new' : 'old')); sl.duck.hidden = !isNew;
   }
 }
 function applyBoard(b) {
@@ -863,8 +924,11 @@ function applyBoard(b) {
   for (const [id, t] of Object.entries(outTimes(b))) { if (outSeen[id] != null && t > outSeen[id] + 20000) siteLeft = true; outSeen[id] = t; }
   if (siteLeft) departure('p1');
 }
+let lastPoll = 0;
 async function poll() {
-  if (document.hidden && BOARD) return; // a hidden tab does not poll (rAF stops there too); it polls again when it shows
+  // A hidden tab polls once a minute (each 30 s while it shows): the tab title shows the board state (header script).
+  if (document.hidden && BOARD && Date.now() - lastPoll < 55000) return;
+  lastPoll = Date.now();
   try {
     const r = await fetch('board.json', { cache: 'no-store' });
     if (!r.ok) throw new Error(r.status);
@@ -888,18 +952,31 @@ function nextDeparture(pid) {
 
 // ================= main loop =================
 let last = performance.now();
-function tick(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = Date.now();
+function work(dt) { // the cargo work: trains, the crossroads lock, the porters
   while (nextMinute <= NOW) { wallMinute(nextMinute); nextMinute += 60000; }
   trainTick(dt);
   lockTick();
+  for (const d of ducks) { d.step(dt); if (d.fade && NOW - d.fade.t > FADE_MS) { d.fade = null; dirty = true; } }
+  doorTick('C', dt); doorTick('Y', dt); putTick(dt);
+}
+function tick(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = Date.now();
+  work(dt);
   visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
-  for (const d of ducks) { d.step(dt); if (!d.path.length && !d.slot && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } } // idle ducks look around
-  doorTick('C', dt); doorTick('Y', dt);
+  for (const d of ducks) if (!d.path.length && !d.slot && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } // idle ducks look around
   render(now);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+// A hidden tab gets no frames, but the tab title shows the cargo that waits (header script, PS.waiting). So the cargo
+// work goes on without drawing: each wake-up (the browser allows about one a second, later one a minute) catches up in
+// 0.1 s steps, at most 5 min. The visitors, crows and the janitor wait for the tab to show.
+setInterval(() => {
+  if (!document.hidden) return;
+  const n = performance.now(), end = Date.now(), k = Math.min(3000, Math.floor((n - last) / 100));
+  for (let s_ = k; s_ > 0; s_--) { NOW = end - (s_ - 1) * 100; work(0.1); }
+  last = n; NOW = end;
+}, 1000);
 
 // ================= hints, taps, zoom =================
 const tip = document.getElementById('tip');
@@ -909,7 +986,7 @@ function toWorld(cx, cy) { const r = wrap.getBoundingClientRect(); return [(cx -
 function floorAt(wx, wy, z = 0) { const x = wx - OX, y = wy - OY + z * U, a = x / (C30 * U), b = y / (S30 * U); return [(a + b) / 2, (b - a) / 2]; }
 function hitDuck(wx, wy) {
   const w = 1.9 * U; let best = null;
-  for (const d of ducks) if (wx > d.x - w * 0.3 && wx < d.x + w * 0.3 && wy > d.y - w * 0.85 && wy < d.y + w * 0.08 && (!best || d.key > best.key)) best = d;
+  for (const d of ducks) if (!d.hidden && wx > d.x - w * 0.3 && wx < d.x + w * 0.3 && wy > d.y - w * 0.85 && wy < d.y + w * 0.08 && (!best || d.key > best.key)) best = d;
   return best;
 }
 function hitTile(wx, wy) { const [i, j] = floorAt(wx, wy); return Object.values(SLOTS).find(sl => Math.abs(i - sl.ti) < 0.7 && Math.abs(j - sl.tj) < 0.7) || null; }
@@ -960,7 +1037,7 @@ function weatherHint() {
 }
 function ticket(x) {
   let code = '', colour = NAVY, ink = YELLOW, html = '';
-  if (x._duck) { const d = x._duck, sl = d.slot || (d.cargo && SLOTS[d.cargo.slotKey]); html = d.hint(); if (sl) { code = sl.line; colour = COL[sl.line]; ink = '#fff'; } }
+  if (x._duck || x._tile) { const d = x._duck, sl = x._tile || d.slot || (d.cargo && SLOTS[d.cargo.slotKey]); html = d ? d.hint() : slotHint(sl); if (sl) { code = sl.line; colour = COL[sl.line]; ink = '#fff'; } }
   else if (x._train) { const m = x._train.meta; html = trainHint(x._train); code = m.code; colour = m.colour; ink = m.ink || '#fff'; }
   else if (x._board) { html = x._board.hint(); code = x._board.code; }
   else if (x._staff) { html = staffHint(x._staff); code = 'S'; }
@@ -978,7 +1055,7 @@ function show(e) {
     const d = hitDuck(wx, wy), sl = d ? null : hitTile(wx, wy), t = d || sl ? null : hitTrain(wx, wy), bd = d || sl || t ? null : hitBoard(wx, wy);
     const vi = d ? null : hitVisitor(wx, wy), st = d || vi ? null : hitStaff(wx, wy), cr = d || vi || st ? null : hitCrows(wx, wy);
     const wh = d || sl || t || bd || vi || cr || st ? null : hitWeather(wx_, wy_);
-    hit = vi ? { _vis: vi } : st ? { _staff: st } : cr ? { _crow: true } : d ? { _duck: d } : sl && sl.duck ? { _duck: sl.duck } : t ? { _train: t } : bd ? { _board: bd } : wh ? { _wx: true } : null;
+    hit = vi ? { _vis: vi } : st ? { _staff: st } : cr ? { _crow: true } : d ? { _duck: d } : sl ? { _tile: sl } : t ? { _train: t } : bd ? { _board: bd } : wh ? { _wx: true } : null;
   }
   tipFor = hit;
   window.PS && (PS.lastHit = hit ? Object.keys(hit)[0] : null);
@@ -1800,7 +1877,7 @@ function placeTags() {
 }
 function lampAt(c, i, j, z, colr) { const [x, y] = P(i, j, z); c.fillStyle = colr; c.beginPath(); c.arc(x, y, U * 0.07, 0, Math.PI * 2); c.fill(); }
 let lastFrame = 0;
-const anyMoving = () => ducks.some(d => d.walk) || steamActive() || VISITORS.some(v => v.on && v.state !== 'wait') || crowsActive() || gesturesActive() || particlesActive() || DECK.moving || trains.some(t => (t.v || 0) > 0 || ['in', 'out', 'toDeck', 'back', 'fetch'].includes(t.state));
+const anyMoving = () => ducks.some(d => d.walk || d.fade) || steamActive() || VISITORS.some(v => v.on && v.state !== 'wait') || crowsActive() || gesturesActive() || particlesActive() || DECK.moving || trains.some(t => (t.v || 0) > 0 || ['in', 'out', 'toDeck', 'back', 'fetch'].includes(t.state));
 function render(now) {
   if (!shown) return; // first load: nothing to draw before the data is in
   const moving = anyMoving();
@@ -1837,7 +1914,7 @@ function render(now) {
   // ---- floor decals: new-data tiles get lit yellow front edges (design 3.5) ----
   g.fillStyle = YELLOW;
   for (const sl of Object.values(SLOTS)) {
-    if (!sl.duck || sl.duck.slot !== sl || !(sl.duck.state === 'new' || sl.duck.state === 'snew')) continue;
+    if (!waitsOn(sl)) continue;
     const { ti, tj } = sl, h = 0.7, e = 0.12;
     for (const pts of [[[ti + h - e, tj - h], [ti + h, tj - h], [ti + h, tj + h], [ti + h - e, tj + h]], [[ti - h, tj + h - e], [ti + h, tj + h - e], [ti + h, tj + h], [ti - h, tj + h]]]) {
       g.beginPath(); pts.forEach(([i, j], n) => { const [x, y] = P(i, j, 0.035); n ? g.lineTo(x, y) : g.moveTo(x, y); }); g.fill();
@@ -1850,7 +1927,7 @@ function render(now) {
   const pad = 2 * U, items = [];
   for (const gr of GRILLES) items.push(gr);
   const dw = 1.9 * U;
-  for (const d of ducks) if (d.x > v.vx - dw && d.x < v.vx + v.vw + dw && d.y > v.vy - dw && d.y < v.vy + v.vh + dw * 1.2) items.push({ key: d.key, duck: d });
+  for (const d of ducks) if ((!d.hidden || d.fade) && d.x > v.vx - dw && d.x < v.vx + v.vw + dw && d.y > v.vy - dw && d.y < v.vy + v.vh + dw * 1.2) items.push({ key: d.key, duck: d });
   items.push({ key: (JANITOR.i + JANITOR.j) * 1000 + JANITOR.i, jan: true });
   items.sort((a, b) => a.key - b.key);
   drawFootprints(g);
@@ -1859,6 +1936,7 @@ function render(now) {
     if (it.jan) { const [x, y] = P(JANITOR.i, JANITOR.j, 0); drawKit(g, 'janitor', x, y, 0.85, JANITOR.flip, 1, JANITOR.mode === 'sweep' && !REDUCED_M ? c_ => c_.rotate(Math.sin(now / 160) * 4 * RAD) : null); continue; }
     if (!it.duck) { drawOps(g, it.ops); if (WX.snow > 0.05 && it.top) { g.strokeStyle = rgba(col('#f4f7fa'), Math.min(1, WX.snow)); g.lineWidth = 0.05 * U; g.stroke(it.top); } continue; }
     const d = it.duck, ras = duckRaster && duckRaster[d.state]; if (!ras) continue;
+    const fa = d.fade ? clamp((NOW - d.fade.t) / FADE_MS, 0, 1) : 1; g.globalAlpha = d.fade && d.fade.out ? 1 - fa : fa; // a fade on the tile
     g.fillStyle = 'rgba(0,32,91,.3)'; g.beginPath(); g.ellipse(d.x, d.y + U * 0.02, U * 0.42, U * 0.21, 0, 0, Math.PI * 2); g.fill();
     if (SUN) {
       const sl = Math.min(1.2, 1.4 / Math.max(0.01, Math.hypot(SUN.di, SUN.dj))), [sx, sy] = PR(SUN.di * sl, SUN.dj * sl, 0), ang = Math.atan2(sy, sx), ln = Math.hypot(sx, sy);
@@ -1869,7 +1947,7 @@ function render(now) {
     g.save(); g.translate(d.x, d.y);
     if (d.walk && !d.blockT) { g.rotate([-6, 0, 6, 0][step] * Math.PI / 180); if (step % 2) g.translate(0, -2 / Z); }
     else gestureTransform(g, d, now);
-    g.drawImage(im, -w / 2, -h * 0.89, w, h); g.restore();
+    g.drawImage(im, -w / 2, -h * 0.89, w, h); g.restore(); g.globalAlpha = 1;
   }
   // ---- band 3: in front of the floor ----
   const b3 = trains.filter(t => t.cfg.band > 2).sort((a, b) => trainKey(a) - trainKey(b));
@@ -1893,7 +1971,7 @@ function render(now) {
   if (NIGHT > 0) {
     for (const [i, j] of FLOOR_LIGHTS) glowAt(i, j, 0, 0.55, 0.8 * NIGHT);
     for (const [i, j] of BOLLARDS) glowAt(i, j, 0.7, 0.7, 0.8 * NIGHT);
-    for (const sl of Object.values(SLOTS)) if (sl.duck && sl.duck.slot === sl && (sl.duck.state === 'new' || sl.duck.state === 'snew')) glowAt(sl.ti + 0.4, sl.tj + 0.4, 0, 0.9, 0.7 * NIGHT);
+    for (const sl of Object.values(SLOTS)) if (waitsOn(sl)) glowAt(sl.ti + 0.4, sl.tj + 0.4, 0, 0.9, 0.7 * NIGHT);
     for (const [i, j] of [[HB, -3.55], [HB, -2.55], [-3.55, HB], [-2.55, HB]]) glowAt(i, j, 0.9, 1.0, 0.5 * NIGHT);
     g.globalAlpha = 1;
   }
@@ -2146,7 +2224,7 @@ const GESTURES = ['hop', 'turn', 'look', 'lift'];
 function gestureTick(now) {
   if (REDUCED_M) return;
   for (const d of ducks) {
-    if (!d.slot || d.task || d.path.length) { d.g = null; continue; }
+    if (!d.slot || d.task || d.path.length || d.hidden) { d.g = null; continue; }
     if (!d.gNext) d.gNext = now + 5000 + Math.random() * 55000;
     if (d.g && now - d.g0 > d.gLen) { d.g = null; dirty = true; }
     if (!d.g && now >= d.gNext) {
@@ -2408,7 +2486,7 @@ if (document.fonts) document.fonts.ready.then(() => { if (!touched) firstView();
 if (q.has('visitors')) setTimeout(() => { VIS.left += +q.get('visitors') || 4; VIS.step = 2000; VIS.next = NOW; }, 2500); // preview only: N visitors 2 s apart
 window.PS = {
   VIS, VISITORS, CROWS, PUFFS, SPARKS, crowCount, ducks, SLOTS, POOLS, trains, LOCK, DECK, SID, CEN, YRD, SH, STATS, P, get Z() { return Z; }, get padX() { return padX; }, get padY() { return padY; },
-  remaining, departure, yardArrival, lineArrival, setZoom, centerOn, wrap, get BOARD() { return BOARD; },
+  remaining, departure, yardArrival, lineArrival, setZoom, waiting: () => Object.values(SLOTS).filter(waitsOn).length, centerOn, wrap, get BOARD() { return BOARD; },
   mem: () => ({ view: cv.width * cv.height * 4, cache: sc.width * sc.height * 4,
     ducks: duckRaster ? Object.values(duckRaster).reduce((n, pr) => n + pr.reduce((m, c) => m + c.width * c.height * 4, 0), 0) : 0, glow: 64 * 64 * 4,
     overlay: wxc.width * wxc.height * 4, variants: variantBytes(), textures: 4 * 256 * 256 * 4 + 2 * 64 * 64 * 4 }) };
