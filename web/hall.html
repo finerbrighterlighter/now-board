@@ -38,7 +38,9 @@
   [data-page=hall] #duck-status{display:none}
   .top .bar{min-height:56px}} /* one height on both pages (56 px): with or without the duck (the hall hides it on a phone), with the name
      on two lines, and with the 44 px Station button (6 + 44 + 6). A taller hall header twitches in the move between the pages. */
-@media (max-width:389px){[data-page=hall] .top h1{display:none}} /* the hall on a narrow phone: the name would take three lines; the station shows it */
+/* the hall on a phone: the name would wrap beside the Station button, so the bar is the logo, the Station button and the
+   clock on one line. The station page shows the name. */
+@media (max-width:600px){[data-page=hall] .top .title{display:none}[data-page=hall] #tostation{margin-left:0}[data-page=hall] #tostation+.clk{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
    into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
