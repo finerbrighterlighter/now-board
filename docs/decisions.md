@@ -4,6 +4,7 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-20 | The `mockups/` folder left the repo (80 files). Docs that cite a mockup say that it is in the git history. | Owner: "Delete the committed mockups too. It is okay if they remain in history". No code or test used them. |
 | 2026-12-20 | The replay deck adds text only as text nodes, and the event line is the last step of each deck update. The temporary caption diagnostic is gone. | An iPhone Safari extension threw on `append(string)`, so each update stopped: counter at 060, fader without effect, blank caption. A test page that wraps `append` the same way: the old build failed, the new build passes. Owner: "Works now". |
 | 2026-12-20 | The speed is a varispeed fader (cassette look: ribbed cap in a slot, marks 1 10 60 600) with a 3-digit tape counter, 1x to 600x on a log scale. It replaces the three speed buttons. | Owner asked for a slider and "casette inspired ui"; mockups varispeed, detent and cassette varispeed; owner: "Sure go" to the cassette varispeed. |
 | 2026-12-20 | A pinch anywhere zooms the scene; the station cancels Safari's `gesturestart`/`gesturechange`, so a pinch never zooms the page. Cost: no page zoom on the station page (the scene has its own zoom). | Owner: the pinch "at times" zoomed the whole page. Safari owns a pinch that starts on a panel or during a native scroll. |

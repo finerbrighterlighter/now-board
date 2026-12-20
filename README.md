@@ -101,7 +101,6 @@ cf/                   the Cloudflare Worker for the edge (preview now-edge.htunt
 tools/                weight.py (page budgets), coverage.mjs (never-run JS functions), subset_fonts.sh, make_duck.py, sync_ducks.py, stamp.py, STAMP.md
 tests/                pytest tests and node tests (logic.test.mjs, worker.test.mjs)
 docs/                 model.md, pages.md, operations.md, decisions.md, the design spec and evaluation
-mockups/              visual mockups (v2/A4 is the live design)
 media/                README images
 .env.example          settings template (copy to .env, which git ignores)
 ```
@@ -128,7 +127,7 @@ media/                README images
 | Part | Licence |
 |---|---|
 | Code: `board.py`, `board/`, `gen/`, `station/station.js`, `web/` (code), `tools/`, `ops/`, `tests/` | MIT, see `LICENSE` (scope in `NOTICE`) |
-| Artwork: the ducks in `web/` (also in `web/ducks.json`) and `media/`, the mockups and the screenshots | CC BY 4.0, see `LICENSE-ART` |
-| Fonts in `web/fonts/` and `mockups/` | SIL OFL 1.1, see the `*-OFL.txt` files next to them |
+| Artwork: the ducks in `web/` (also in `web/ducks.json`) and `media/`, and the screenshots | CC BY 4.0, see `LICENSE-ART` |
+| Fonts in `web/fonts/` | SIL OFL 1.1, see the `*-OFL.txt` files next to them |
 
 For the ducks, give credit: "Duck mascot by Htun Teza, CC BY 4.0", with a link to the kit repository.

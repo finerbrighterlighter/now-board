@@ -55,7 +55,7 @@ The header is 56 px tall on a phone on both pages, so it stays still in the move
 
 #### Offline: Camera lost (station)
 
-The station shows a lost security camera (mockup `mockups/offline-2026-12-19/camera-lost-*`).
+The station shows a lost security camera (mockup `camera-lost-*` of 2026-12-19, in the git history: the mockups left the repo on 2026-12-20).
 
 | Part | Offline |
 |---|---|
@@ -380,7 +380,7 @@ Only these fields leave the server (an allow list in `_row`). Names are cut at 4
 
 ### Replay (the tape deck)
 
-The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; mockup `mockups/scrubber-2026-12-20/`, final rules in its `plan.md`). The page fetches `replay.js` and `events.json` only when the visitor opens the replay.
+The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; mockup `scrubber-2026-12-20`, in the git history; the rules in this section are the current ones). The page fetches `replay.js` and `events.json` only when the visitor opens the replay.
 
 | Part | Rule |
 |---|---|
@@ -471,7 +471,7 @@ Each duck comes once. The scene draws `on-time`, `maintenance` and `delayed` fro
 
 ## The departure hall (hall.html)
 
-The live design is mockup `mockups/v2/A4` (the departure hall). One DOM serves the desktop and the phone (switch at 760 px).
+The live design came from mockup `v2/A4` (the departure hall; in the git history). One DOM serves the desktop and the phone (switch at 760 px).
 
 | Part | Content |
 |---|---|
