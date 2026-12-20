@@ -400,7 +400,7 @@ Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-s
 |---|---|---|---|---|---|
 | Replay (top of the zoom column, live) | clock with a back arrow | Replay | none | always | Opens the deck 1 h before the end of the tape and plays at 60x |
 | Live (the same place, replay) | red dot with two waves (the strokes of the Replay clock) | Live | L | always | Closes the deck; the scene is live again |
-| Speed | text | 1x, 60x, 600x | none | always | Sets the tape speed (the same three on every width) |
+| Speed | text | 1x, 60x, 600x | none | always | Sets the tape speed (the same three on every width). The scene runs at the tape speed: at 60x the ducks and trains move 60 times as fast; paused, they stand still. At most 1 s of scene time a frame (in steps of 0.1 s), so at 600x the moves fall behind the clock; smoke, crows and weather stay at real time |
 | Play | triangle | Play | Space | not at the end | A held key: pressed in (white fill) while the tape runs; a second press releases it and pauses |
 | Track | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
 | Live (hall banner) | the same Live icon, no text | Live | L | always | Opens the live hall |

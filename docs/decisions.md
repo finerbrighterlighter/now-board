@@ -4,6 +4,7 @@ One row per decision, newest first. Search this file for the topic you change. T
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-20 | In the replay the scene runs at the tape speed (`sim()` in steps of 0.1 s, at most 1 s of scene time a frame); a paused tape stands still. Looks (smoke, crows, weather) stay at real time. | Owner: at 60x or 600x the ducks should be "speeding (like fast forwarded)". The cap keeps a frame short on a phone. |
 | 2026-12-20 | Sound becomes Mute: the sound is on by default, the button is raised while the sound plays and pressed when muted. New key `station2-mute`, so the old default (off) does not carry over. | Owner: "flip the sound button as press to mute; so when sound is on by default, it is raised". |
 | 2026-12-20 | `#view` is page content (`position:absolute` in `#wrap`), and `place()` moves it to the scroll position once a frame, cut to the page end. It is not sticky. | Owner's iPhone screenshot (11:49): the sticky scene still stopped at the tab bar. Safari 26 clips fixed and sticky content at the bar and fills the strip under it with one colour (WebKit bugs 297779, 301756). Normal page content runs under the bar. |
 | 2026-12-20 | On a phone the station scene is as tall as the physical screen (`max(100lvh, --sh)`, `--sh` from `screen` for the orientation), so it runs to the bottom edge under the glass tab bar. Desktop and tablets keep `100lvh`. | The owner's iPhone screenshot (07:25): `100lvh` stopped at the top of the tab bar and left a band of page colour under it. |

@@ -943,13 +943,20 @@ function work(dt) { // the cargo work: trains, the crossroads lock, the porters
   for (const d of ducks) d.step(dt);
   doorTick('C', dt); doorTick('Y', dt); crewTick(dt);
 }
+function sim(dt) { work(dt); folTick(dt); visitorTick(dt); locoTick(dt); janitorTick(dt); } // the moves that run on scene time
 function tick(now) {
-  const dt = Math.min(0.1, (now - last) / 1000); last = now; NOW = RP ? RP() : Date.now();
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
   camera(!RP && NB.age().state === 'offline'); // the replay has its own picture (PLAYBACK), never Camera lost
-  if (OFF) { if (dirty) render(now); requestAnimationFrame(tick); return; } // Camera lost: the still picture
-  work(dt); folTick(dt);
-  visitorTick(dt); crowTick(dt); locoTick(dt); gestureTick(now); staffTick(); janitorTick(dt); truckTick();
-  for (const d of ducks) if (!d.path.length && !d.task && Math.random() < dt / 12) { d.flip = !d.flip; dirty = true; } // idle ducks look around
+  if (OFF) { NOW = RP ? RP() : Date.now(); if (dirty) render(now); requestAnimationFrame(tick); return; } // Camera lost: the still picture
+  let sd = dt; // scene seconds in this frame
+  if (RP) { // replay: the scene runs at the tape speed (60x: the ducks run 60 times as fast; a tape that stands: so does the scene), in
+    // steps of 0.1 s, at most 1 s of scene time a frame; past that cap the moves fall behind but the clock keeps up
+    const T = RP(); sd = 0;
+    for (let left = Math.min(1, (T - NOW) / 1000); left > 1e-3; left -= 0.1) { const s_ = Math.min(0.1, left); NOW += s_ * 1000; sim(s_); sd += s_; }
+    NOW = T;
+  } else { NOW = Date.now(); sim(dt); }
+  crowTick(dt); gestureTick(now); staffTick(); truckTick(); // looks only: real time
+  for (const d of ducks) if (!d.path.length && !d.task && Math.random() < sd / 12) { d.flip = !d.flip; dirty = true; } // idle ducks look around
   render(now);
   if (!duckMore && STATS.frames) moreDucks(); // after the first draw
   requestAnimationFrame(tick);
