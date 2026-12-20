@@ -88,7 +88,7 @@ Every card and label goes through `safe()` in `station.js`. It keeps only a few 
 Since 2026-12-20 the station is a normal scrolling page (owner: "I rather go native compliant since this will continue to bug me").
 A pan is the browser's own scroll of the document, in both directions. So iOS Safari 26 does its own work: momentum, the rubber band, the tab bar that gets smaller during a scroll, and the place of fixed elements above the tab bar.
 
-> **Not confirmed on an iPhone.** The 2026-12-20 layout passed in headless Chromium only (430 x 932, 393 x 852, 656 x 1000, 1440 x 900). Headless Chromium has no glass tab bar. Only a screenshot from an iPhone with iOS Safari 26 can confirm: (1) the weather box and the departures panel sit just above the tab bar; (2) the strip under the tab bar has the ground colour; (3) the status bar is navy; (4) a scroll and a pinch feel native.
+> **iPhone check (iOS Safari 26).** The owner's iPhone screenshots of 2026-12-20 confirm: (1) the weather box and the departures panel sit just above the tab bar; (2) the strip under the tab bar has the ground colour (no band, since `#view` is page content); (3) the status bar is navy. **Not confirmed:** (4) a pinch zooms only the scene and never the page (the fix of 2026-12-20 cancels the Safari gesture events).
 
 | Part | How the page handles it |
 |---|---|
@@ -414,6 +414,8 @@ Keys: the same on both pages where they apply (the hall has no Space). Space, Le
 Deck rows, the same order on every width: the caption line (not on a phone), one control row, the 24 h track, the event line (not on a phone). The control row is the flap clock, then one grid of 4 equal columns: Play (one column, at least 44 px), then the speed fader and its tape counter (three columns). From 601 to 759 px the clock cells shrink to 20 px.
 
 Place of the deck: 1000 px and wider, in the bottom band left of the departures panel; 601 to 999 px, in the bottom-left corner in place of the weather box (hidden in replay there; the caption line shows the tape weather, "Sun 20 Dec · 27° Partly cloudy", instead of "Replay"); 600 px or less, full width above the weather box and the folded departures panel. The scene centre stays clear. The DEPARTURE HALL box stays visible in each layout.
+
+Text into the deck goes in as text nodes (`textContent`, `createTextNode`), never as a plain string to `append`. A Safari web extension on the owner's iPhone wraps the DOM insert methods and throws on a string ("element.nodeName.toLowerCase"); the deck update then stopped at that step: the counter kept 060, the fader did not set the speed and the caption stayed blank (2026-12-20). The event line is the last step of the update, so a failure there cannot stop the other steps.
 
 No element covers or shows through the deck: a train tag that would sit under the deck moves up above it (`placeTags` in `station/station.js`, the same rule as two tags that meet).
 
