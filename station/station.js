@@ -961,7 +961,7 @@ const tip = byId('tip');
 // The page scrolls as a document (SC): #wrap carries the scroll range, #view (page content, moved by place()) holds the canvases.
 const wrap = byId('wrap'), sizer = byId('sizer'), zl = byId('zl'), VIEWE = byId('view'), SC = document.scrollingElement;
 history.scrollRestoration = 'manual'; // the first view sets the scroll position
-let tipFor = null, Z = 1, padX = 0, padY = 0, DOCW = 0, DOCH = 0, PL = -1, PT = -1; // DOCW, DOCH: the page size (applyPad); PL, PT: where #view is (place())
+let tipFor = null, Z = 1, padX = 0, padY = 0, DOCW = 0, DOCH = 0, PL = -1, PT = -1, jump = false; // jump: a zoom; draw the next frame without the 30 fps cap. DOCW, DOCH: the page size (applyPad); PL, PT: where #view is (place())
 function toWorld(cx, cy) { return [(cx + SC.scrollLeft - padX) / Z, (cy + SC.scrollTop - padY) / Z]; }
 function floorAt(wx, wy, z = 0) { const x = wx - OX, y = wy - OY + z * U, a = x / (C30 * U), b = y / (S30 * U); return [(a + b) / 2, (b - a) / 2]; }
 function hitDuck(wx, wy) {
@@ -1173,11 +1173,12 @@ function setZoom(z, cx = VW / 2, cy = INSET.t + freeH() / 2, save = true) {
   Z = z; applyPad();
   dirty = true; duckRaster = null;
   SC.scrollLeft = wx * Z - cx + padX; SC.scrollTop = wy * Z - cy + padY;
+  place(); jump = true; // the picture stays on the screen until the next frame draws the new zoom (no slide with the page)
   zl.textContent = Math.round(Z * 100) + '%';
   if (save) try { localStorage.setItem(ZKEY, String(Z)); } catch (e) { /* private mode */ }
   tip.hidden = true;
 }
-function centerOn(wx, wy) { SC.scrollLeft = wx * Z + padX - VW / 2; SC.scrollTop = wy * Z + padY - (INSET.t + freeH() / 2); }
+function centerOn(wx, wy) { SC.scrollLeft = wx * Z + padX - VW / 2; SC.scrollTop = wy * Z + padY - (INSET.t + freeH() / 2); place(); dirty = true; }
 const fitZ = () => Math.min(VW / WW, freeH() / WH);
 byId('zin').onclick = () => setZoom(Z * 1.25);
 byId('zout').onclick = () => setZoom(Z / 1.25);
@@ -2000,7 +2001,8 @@ function render(now) {
   const moving = anyMoving();
   const drift = (janitorMoving() && now - lastFrame > 125) || (WX.cond === 'partly' && now - lastFrame > 500) || (auroraStrength() > 0.02 && now - lastFrame > 250); // clouds at 2 fps, the aurora at 4 fps
   if (!dirty && !moving && !drift) return;  // nothing moves: skip the frame
-  if (now - lastFrame < 33) return;          // at most 30 frames a second
+  if (now - lastFrame < 33 && !jump) return; // at most 30 frames a second, except just after a zoom
+  jump = false;
   lastFrame = now; dirty = false; STATS.frames++;
   if (!VW) resize();
   if (!duckRaster) rasterDucks();
