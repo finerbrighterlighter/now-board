@@ -155,7 +155,10 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck .rl input::-moz-range-thumb{box-sizing:border-box;width:22px;height:28px;border:1px solid #1b2440;border-radius:0;box-shadow:0 2px 0 #000;background:linear-gradient(90deg,#0000 9px,var(--yellow) 9px 12px,#0000 12px),repeating-linear-gradient(90deg,#c9ccd3 0 2px,#8d929c 2px 4px)}
 #deck .rl input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 #deck .ct{display:flex;gap:1px;padding:3px;background:#000;border:1px solid #39415c}
-#deck .ct b{width:17px;height:30px;background:linear-gradient(#222,#0b0b0b 30% 70%,#222);color:#fff;font:700 19px/30px var(--mono);text-align:center}
+#deck .ct b{position:relative;width:17px;height:30px;background:linear-gradient(#222,#0b0b0b 30% 70%,#222);color:#fff;font:700 19px/30px var(--mono);text-align:center}
+#deck .ct b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
+#deck .ct b.f{animation:flipx .08s ease-out} /* flipx: the header clock's flap; none with reduced motion, as the clock */
+@media (prefers-reduced-motion:reduce){#deck .ct b.f{animation:none}}
 #deck .ct i{font:700 15px/30px var(--mono);font-style:normal;color:#fff;padding:0 2px 0 3px}
 #deck .fl{display:flex;gap:2px;min-width:0;margin-right:4px}
 #deck .fl b{position:relative;flex:0 1 26px;min-width:0;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
@@ -192,7 +195,7 @@ function deck(api) {
   const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
   const cam = el('<div id="rpcam" aria-hidden="true"><i></i><p>CAM 01 · CENTRAL<br><span></span><br><span></span></p></div>');
   // the varispeed fader (a ribbed cap in a slot, marks 1 10 60 600) and the tape counter that shows the speed
-  const sp = `<span class="cs"><span class="rl"><span class="sc">${MARKS.map(s => `<i class="tc" style="left:${fromSpeed(s)}%">${s}</i>`).join('')}</span><input type="range" id="rpsp" min="0" max="100" step="1" aria-label="Speed"></span><span class="ct" id="rpct" aria-hidden="true"><b></b><b></b><b></b><i>x</i></span></span>`;
+  const sp = `<span class="cs"><span class="rl"><span class="sc">${MARKS.map(s => `<i class="tc" style="left:${fromSpeed(s)}%">${s}</i>`).join('')}</span><input type="range" id="rpsp" min="0" max="100" step="1" value="${fromSpeed(60)}" aria-label="Speed"></span><span class="ct" id="rpct" aria-hidden="true"><b>0</b><b>6</b><b>0</b><i>x</i></span></span>`;
   const tb = (id, k, label, key) => `<button class="rb" type="button" id="${id}" aria-label="${label}" title="${label} (${key})">${svg(k)}</button>`;
   const D = el(`<section id="deck" aria-label="Replay of the last 24 hours">
     <p class="dh"><span id="rpwh"><span class="rw">Replay · </span><span></span><span class="wx"></span></span><span id="rpago"></span></p>
@@ -253,6 +256,16 @@ function deck(api) {
   }
   // ---- the deck text, the button states, the CCTV caption, the hall link ----
   let shown = '';
+  // the tape counter: each wheel steps through the digits between (0 to 6: 1 2 3 4 5 6), one flap each 70 ms
+  const cur = [0, 6, 0]; let tgt = cur.slice(), civ = 0;
+  function counter(s) {
+    tgt = [...String(s).padStart(3, '0')].map(Number);
+    civ = civ || setInterval(() => {
+      let on = false;
+      B.ct.forEach((b, k) => { if (cur[k] === tgt[k]) return; on = true; cur[k] += tgt[k] > cur[k] ? 1 : -1; b.textContent = cur[k]; b.classList.remove('f'); void b.offsetWidth; b.classList.add('f'); });
+      if (!on) { clearInterval(civ); civ = 0; }
+    }, 70);
+  }
   function ui() {
     if (!open) return;
     const t = clock(), hm = F.hm(t), e = lastEvent(E, t);
@@ -260,7 +273,6 @@ function deck(api) {
     const state = [hm, F.full(t), playing, speed, e && e.t, t >= E.to, t <= E.from, wt].join('|');
     draw();
     if (state === shown) return;
-    shown = state;
     const fl = D.querySelector('#rpfl'); [...hm].forEach((ch, i) => { if (fl.children[i].textContent !== ch) fl.children[i].textContent = ch; });
     fl.setAttribute('aria-label', 'Tape time ' + hm);
     wh[1].textContent = F.day(t); wh[2].textContent = wt && ' · ' + wt;
@@ -272,12 +284,13 @@ function deck(api) {
     B.g.setAttribute('aria-pressed', String(playing));
     if (toSpeed(+B.sp.value) !== speed) B.sp.value = fromSpeed(speed);
     B.sp.setAttribute('aria-valuetext', `${speed} times`);
-    [...String(speed).padStart(3, '0')].forEach((d, k) => { B.ct[k].textContent = d; });
+    counter(speed);
     tk.setAttribute('aria-valuemin', 0); tk.setAttribute('aria-valuemax', 1440); tk.setAttribute('aria-valuenow', Math.round((t - E.from) / M));
     tk.setAttribute('aria-valuetext', `${F.day(t)} ${hm}`);
     osd[0].textContent = F.full(t);
     osd[1].innerHTML = playing ? `${svg('play')}PLAYBACK · ${speed}x` : `${svg('pause')}PAUSED`;
     api.dep.href = 'hall.html?at=' + atParam(t);
+    shown = state; // last: a step that throws is tried again on the next tick (a blank deck on an iPhone, 2026-12-20)
   }
   // ---- the bottom panels: on a phone the deck sits above them ----
   const dep = $('dep'), wxb = $('wxbox');
