@@ -43,6 +43,7 @@
 .rb[aria-pressed=true]{background:#fff;color:var(--navy)} /* on: pressed in and lit (Sound on, the chosen speed) */
 .rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 #CFDBF2}
 .rb:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+.rb[aria-pressed=true]:focus-visible{background:#fff} /* a held button that is on stays white; focus shows as the ring */
 .rb.tx{font:700 14px/1 var(--mono);letter-spacing:.04em}
 .rb svg{width:22px;height:22px}
 @media (hover:hover){.rb:not(:disabled):hover{background:var(--yellow);color:var(--navy)}}
