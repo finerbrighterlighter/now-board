@@ -270,7 +270,9 @@ p,h1{margin:0}
 /* the picture of the scene: sticky at the top left, one large viewport (100lvh), with no room in the flow (the negative
    margin): #sizer, after it in #wrap, carries the scroll range and the train tags. The panels, the zoom and the ticket are
    fixed and come after #wrap. */
-#view{position:sticky;top:0;left:0;width:100vw;height:100vh;height:100lvh;margin-bottom:-100vh;margin-bottom:-100lvh;overflow:hidden;pointer-events:none}
+/* --sh: the height of the physical screen. On iOS Safari 26, 100lvh stops at the top of the glass tab bar, so a 100lvh
+   scene left a band of page colour under the bar (owner's iPhone screenshot, 2026-12-20). The scene is the taller of the two. */
+#view{position:sticky;top:0;left:0;width:100vw;height:100vh;height:max(100lvh,var(--sh,0px));margin-bottom:-100vh;margin-bottom:calc(-1 * max(100lvh,var(--sh,0px)));overflow:hidden;pointer-events:none}
 .top,.wxbox,.dep,.tip,.fol{touch-action:none} /* a swipe on them must not move the page (taps still work) */
 #cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
 /* first load: the scene fades in when its data is in (station.js adds .scene-on); until then the plain ground shows */
@@ -393,6 +395,11 @@ p,h1{margin:0}
   const top = $("#top");
   const hh = () => document.documentElement.style.setProperty("--hh", top.offsetHeight + "px");
   hh(); addEventListener("resize", hh); new ResizeObserver(hh).observe(top);
+  // --sh: on a phone (touch, short side 600 px or less) the physical screen height in CSS px for the current orientation
+  // (iOS keeps screen.width and height in portrait). Elsewhere 0: a desktop window is not the screen.
+  const phone = matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) <= 600;
+  const sh = () => document.documentElement.style.setProperty("--sh", (phone ? (innerWidth > innerHeight ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height)) : 0) + "px");
+  sh(); addEventListener("resize", sh);
   // The width of the folded departures panel: the weather box on a phone takes only the room left of it.
   const dep = $("#dep"), depw = () => { if (dep.classList.contains("folded")) document.documentElement.style.setProperty("--depw", dep.offsetWidth + "px"); };
   depw(); new ResizeObserver(depw).observe(dep);
