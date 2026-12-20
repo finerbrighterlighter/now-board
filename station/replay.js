@@ -206,9 +206,6 @@ function deck(api) {
   const tk = D.querySelector('.tk'), cv = tk.querySelector('canvas'), osd = cam.querySelectorAll('p span');
   const B = { g: D.querySelector('#rpg'), sp: D.querySelector('#rpsp'), ct: D.querySelectorAll('#rpct b') };
   const wh = D.querySelectorAll('#rpwh span');
-  // diagnostic (2026-12-20): an iPhone leaves the caption blank; show the first error there until it is found
-  const oops = e => { osd[1].textContent = 'ERR ' + String(e.message || e.reason || e).slice(0, 70) + ' :' + (e.lineno || ''); };
-  addEventListener('error', oops); addEventListener('unhandledrejection', oops);
   // ---- the clock: T runs at the speed while playing; reduced motion: a jump each second (nothing moves) ----
   function clock() {
     if (playing) {
@@ -280,8 +277,6 @@ function deck(api) {
     fl.setAttribute('aria-label', 'Tape time ' + hm);
     wh[1].textContent = F.day(t); wh[2].textContent = wt && ' · ' + wt;
     D.querySelector('#rpago').textContent = t < E.first ? 'no record yet' : ago(E.to - t);
-    D.querySelector('#rpev').innerHTML = e ? `<b>${F.hm(e.t)}</b>` : 'No train or drop yet';
-    if (e) D.querySelector('#rpev').append(e.text);
     B.g.disabled = !playing && t >= E.to;
     // Play is a held key (tape deck): it stays pressed in while the tape runs; a second press releases it (pause).
     B.g.setAttribute('aria-pressed', String(playing));
@@ -293,6 +288,9 @@ function deck(api) {
     osd[0].textContent = F.full(t);
     osd[1].innerHTML = playing ? `${svg('play')}PLAYBACK · ${speed}x` : `${svg('pause')}PAUSED`;
     api.dep.href = 'hall.html?at=' + atParam(t);
+    // the event line goes last, as a text node: a Safari extension that wraps DOM inserts throws on a plain string (owner's iPhone, 2026-12-20)
+    const ev = D.querySelector('#rpev'); ev.innerHTML = e ? `<b>${F.hm(e.t)}</b>` : 'No train or drop yet';
+    if (e) ev.appendChild(document.createTextNode(e.text));
     shown = state; // last: a step that throws is tried again on the next tick (a blank deck on an iPhone, 2026-12-20)
   }
   // ---- the bottom panels: on a phone the deck sits above them ----
