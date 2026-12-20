@@ -248,7 +248,8 @@ function deck(api) {
     D.querySelector('#rpev').innerHTML = e ? `<b>${F.hm(e.t)}</b>` : 'No train or drop yet';
     if (e) D.querySelector('#rpev').append(e.text);
     B.g.disabled = !playing && t >= E.to;
-    B.g.innerHTML = svg(playing ? 'pause' : 'play'); B.g.setAttribute('aria-label', playing ? 'Pause' : 'Play'); B.g.title = (playing ? 'Pause' : 'Play') + ' (Space)';
+    // Play is a held key (tape deck): it stays pressed in while the tape runs; a second press releases it (pause).
+    B.g.setAttribute('aria-pressed', String(playing));
     for (const b of D.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(+b.dataset.s === speed));
     tk.setAttribute('aria-valuemin', 0); tk.setAttribute('aria-valuemax', 1440); tk.setAttribute('aria-valuenow', Math.round((t - E.from) / M));
     tk.setAttribute('aria-valuetext', `${F.day(t)} ${hm}`);

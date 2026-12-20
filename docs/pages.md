@@ -394,14 +394,14 @@ The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; m
 | Hall | `hall.html?at=T`: a replay banner with LIVE under the header (in the page flow: it scrolls away and hides no content), the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
 | Link | `?at=` (UTC ISO time) on both pages opens the replay at that time, paused. The station writes it into its address when the visitor opens the hall from the replay |
 
-Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). An action button shows the action that it does; an option button shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a white fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
+Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-shot button (zoom, Fit, Replay/Live) acts once and never stays pressed; Replay/Live shows the action that it does. A held button (Play, the speeds, Sound) shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a white fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
 
 | Control | Icon | Label | Key | Enabled when | Does |
 |---|---|---|---|---|---|
 | Replay (top of the zoom column, live) | clock with a back arrow | Replay | none | always | Opens the deck 1 h before the end of the tape and plays at 60x |
 | Live (the same place, replay) | red dot with two waves (the strokes of the Replay clock) | Live | L | always | Closes the deck; the scene is live again |
 | Speed | text | 1x, 60x, 600x | none | always | Sets the tape speed (the same three on every width) |
-| Play / Pause | triangle / two bars | Play or Pause | Space | Play: not at the end | Starts or stops the tape clock |
+| Play | triangle | Play | Space | not at the end | A held key: pressed in (white fill) while the tape runs; a second press releases it and pauses |
 | Track | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
 | Live (hall banner) | the same Live icon, no text | Live | L | always | Opens the live hall |
 
