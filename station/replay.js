@@ -97,7 +97,7 @@ function fmt(zone) {
     day = new Intl.DateTimeFormat('en-GB', { ...o, weekday: 'short', day: 'numeric', month: 'short' });
     full = new Intl.DateTimeFormat('sv-SE', { ...o, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (e) { return fmt('UTC'); }
-  return { hm: t => hm.format(t), day: t => day.format(t), full: t => full.format(t) };
+  return { hm: t => hm.format(t).replace(/[^\d:]/g, ''), day: t => day.format(t), full: t => full.format(t) };
 }
 const ago = ms => { const m = Math.max(0, Math.round(ms / M)); return m < 1 ? 'now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
 const atParam = T => iso(T);
@@ -206,6 +206,9 @@ function deck(api) {
   const tk = D.querySelector('.tk'), cv = tk.querySelector('canvas'), osd = cam.querySelectorAll('p span');
   const B = { g: D.querySelector('#rpg'), sp: D.querySelector('#rpsp'), ct: D.querySelectorAll('#rpct b') };
   const wh = D.querySelectorAll('#rpwh span');
+  // diagnostic (2026-12-20): an iPhone leaves the caption blank; show the first error there until it is found
+  const oops = e => { osd[1].textContent = 'ERR ' + String(e.message || e.reason || e).slice(0, 70) + ' :' + (e.lineno || ''); };
+  addEventListener('error', oops); addEventListener('unhandledrejection', oops);
   // ---- the clock: T runs at the speed while playing; reduced motion: a jump each second (nothing moves) ----
   function clock() {
     if (playing) {
@@ -273,7 +276,7 @@ function deck(api) {
     const state = [hm, F.full(t), playing, speed, e && e.t, t >= E.to, t <= E.from, wt].join('|');
     draw();
     if (state === shown) return;
-    const fl = D.querySelector('#rpfl'); [...hm].forEach((ch, i) => { if (fl.children[i].textContent !== ch) fl.children[i].textContent = ch; });
+    const fl = D.querySelector('#rpfl'); [...hm].forEach((ch, i) => { if (fl.children[i] && fl.children[i].textContent !== ch) fl.children[i].textContent = ch; });
     fl.setAttribute('aria-label', 'Tape time ' + hm);
     wh[1].textContent = F.day(t); wh[2].textContent = wt && ' · ' + wt;
     D.querySelector('#rpago').textContent = t < E.first ? 'no record yet' : ago(E.to - t);

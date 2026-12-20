@@ -148,5 +148,10 @@
   "file": "header.tmpl.html (inline)",
   "fn": "(top)/() => root.classList.remove(",
   "reason": "End of the view transition."
+ },
+ {
+  "file": "replay.js",
+  "fn": "oops",
+  "reason": "Temporary diagnostic (2026-12-20): writes an uncaught error into the camera caption; runs only when a page error happens."
  }
 ]
