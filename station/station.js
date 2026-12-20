@@ -958,10 +958,10 @@ requestAnimationFrame(tick);
 
 // ================= hints, taps, zoom =================
 const tip = byId('tip');
-// The page scrolls as a document (SC): #wrap carries the scroll range, #view (sticky) holds the canvases.
+// The page scrolls as a document (SC): #wrap carries the scroll range, #view (page content, moved by place()) holds the canvases.
 const wrap = byId('wrap'), sizer = byId('sizer'), zl = byId('zl'), VIEWE = byId('view'), SC = document.scrollingElement;
 history.scrollRestoration = 'manual'; // the first view sets the scroll position
-let tipFor = null, Z = 1, padX = 0, padY = 0;
+let tipFor = null, Z = 1, padX = 0, padY = 0, DOCW = 0, DOCH = 0, PL = -1, PT = -1; // DOCW, DOCH: the page size (applyPad); PL, PT: where #view is (place())
 function toWorld(cx, cy) { return [(cx + SC.scrollLeft - padX) / Z, (cy + SC.scrollTop - padY) / Z]; }
 function floorAt(wx, wy, z = 0) { const x = wx - OX, y = wy - OY + z * U, a = x / (C30 * U), b = y / (S30 * U); return [(a + b) / 2, (b - a) / 2]; }
 function hitDuck(wx, wy) {
@@ -1147,7 +1147,7 @@ const ZMIN = 0.25, ZMAX = 2.5, ZKEY = 'station2-zoom';
 // Measured at the start, on resize and when the fonts are in; never per frame (the panel text changes each second).
 const INSET = { t: 0, b: 0 };
 function measureInsets() {
-  const r = VIEWE.getBoundingClientRect(), top = byId('top'), dep = byId('dep'), wb = byId('wxbox');
+  const r = { top: 0 }, top = byId('top'), dep = byId('dep'), wb = byId('wxbox'); // insets from the top of the window
   INSET.t = top ? Math.max(0, top.getBoundingClientRect().bottom - r.top) + 8 : 0;
   const pr = [dep, wb].filter(e => e && !e.hidden && e.offsetWidth).map(e => e.getBoundingClientRect());
   const band = matchMedia('(max-width:600px)').matches && pr.length; // a bottom bar on a phone; corner boxes on a desktop
@@ -1161,6 +1161,7 @@ function applyPad() {
   const sizeH = fits ? ch - padY : sh + INSET.b;  // the bottom can pan up above the panel band
   sizer.style.width = sw + 'px'; sizer.style.height = sizeH + 'px';
   sizer.style.marginLeft = padX + 'px'; sizer.style.marginTop = padY + 'px';
+  DOCW = Math.max(cw, padX + sw); DOCH = Math.max(ch, padY + sizeH); PL = PT = -1; // place() moves #view again
   // a swipe scrolls the page only along an axis that can scroll; no browser pinch zoom on the scene (the header and the
   // panels never zoom). The scene's own pinch zoom is the touch handlers below.
   const ax = (sw > cw + 1 ? 'pan-x ' : '') + (padY + sizeH > ch + 1 ? 'pan-y' : '');
@@ -1184,12 +1185,12 @@ byId('zfit').onclick = () => { setZoom(fitZ()); centerOn(WW / 2, WH / 2); };
 // ---- Station sound (owner, 2026-12-19): off by default, remembered; Web Audio only, no files. A soft chime when a train
 // stops (a pitch per line, as Listen to Wikipedia: Yard, then the lines in the COL order on a pentatonic scale), two short
 // notes when a shuttle leaves. Low volume; nothing while the tab is hidden. Audio starts only after a tap (browser rule):
-// the toggle tap, or the first tap on the page when the sound was on at the last visit.
-const snd = byId('zsnd'), SKEY = 'station2-sound';
-let AC = null, SND = (() => { try { return localStorage.getItem(SKEY) === '1'; } catch (e) { return false; } })();
-snd.setAttribute('aria-pressed', SND);
+// the first tap on the page. The button is Mute (owner, 2026-12-20): sound is on by default; pressed = muted.
+const snd = byId('zsnd'), SKEY = 'station2-mute';
+let AC = null, SND = (() => { try { return localStorage.getItem(SKEY) !== '1'; } catch (e) { return true; } })();
+snd.setAttribute('aria-pressed', !SND);
 function unlock() { if (!SND) return; if (!AC) try { AC = new AudioContext(); } catch (e) { return; } if (AC.state === 'suspended') AC.resume(); }
-snd.onclick = () => { SND = !SND; snd.setAttribute('aria-pressed', SND); try { localStorage.setItem(SKEY, +SND); } catch (e) { /* private mode */ } if (SND) unlock(); else if (AC) AC.suspend(); };
+snd.onclick = () => { SND = !SND; snd.setAttribute('aria-pressed', !SND); try { localStorage.setItem(SKEY, +!SND); } catch (e) { /* private mode */ } if (SND) unlock(); else if (AC) AC.suspend(); };
 addEventListener('pointerup', unlock); addEventListener('keydown', unlock);
 function tone(f, at, d, v) {
   if (document.hidden || !SND || !AC || AC.state !== 'running') return;
@@ -1796,9 +1797,14 @@ function convexHull(pts) {
   for (const q_ of p_.reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q_) <= 0) up.pop(); up.push(q_); }
   return lo.slice(0, -1).concat(up.slice(0, -1));
 }
-// The picture's origin in the document: #view is sticky, so it is at the scroll position, except in the rubber band of a
-// scroll edge or when the large viewport is taller than the visible area; then it moves with the page, and so do the tags.
+// #view is page content. place() moves it to the scroll position, cut to the end of the page, once a frame just before
+// the draw; between two frames the page scroll carries the picture with the scene, so it stays in register.
+// The picture's origin in the document is where #view is now (view()).
 let OX0 = 0, OY0 = 0;
+function place() {
+  const L = Math.round(Math.max(0, Math.min(SC.scrollLeft, DOCW - VW))), T = Math.round(Math.max(0, Math.min(SC.scrollTop, DOCH - VH)));
+  if (L !== PL || T !== PT) { PL = L; PT = T; VIEWE.style.transform = `translate(${L}px,${T}px)`; }
+}
 const view = () => { const r = VIEWE.getBoundingClientRect(); OX0 = scrollX + r.left; OY0 = scrollY + r.top; return { vx: (OX0 - padX) / Z, vy: (OY0 - padY) / Z, vw: VW / Z, vh: VH / Z }; };
 function cacheRect(v) { // the view plus a quarter view of margin, cut to the scene box
   const mx = v.vw * 0.25, my = v.vh * 0.25;
@@ -1998,6 +2004,7 @@ function render(now) {
   lastFrame = now; dirty = false; STATS.frames++;
   if (!VW) resize();
   if (!duckRaster) rasterDucks();
+  place();
   const v = view();
   const [cx0, cy0, cw, ch] = cacheRect(v);
   const out = !cache || cx0 < cache.x0 - 0.5 || cy0 < cache.y0 - 0.5 || cx0 + cw > cache.x0 + cache.w + 0.5 || cy0 + ch > cache.y0 + cache.h + 0.5;

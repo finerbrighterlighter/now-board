@@ -234,7 +234,7 @@ window.NB = (() => {
   --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
 html{margin:0;height:100%;overscroll-behavior:contain;background:#9fbf7a;font:400 16px/1.45 var(--sans);color:var(--navy)}
 /* The page scrolls as a normal document: #wrap (in flow) is as large as the scene at the current zoom, and a pan is the
-   browser's own scroll. The canvases are in #view, sticky at the top left of #wrap: page content, so iOS Safari 26 draws
+   browser's own scroll. The canvases are in #view, page content that station.js keeps at the scroll position, so iOS Safari 26 draws
    the scene under its glass tab bar (it does not draw fixed content there; docs/pages.md, Research). In the rubber band
    the page background shows: station.js (rootGround) sets it to the ground colour at the bottom of the view. The fixed
    header at the top edge tints the status bar navy. html and body never get overflow:hidden. No page scrollbars: they
@@ -249,7 +249,7 @@ p,h1{margin:0}
 .zoom #zfit{text-transform:uppercase;color:var(--dim)}
 #folt:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
 /* Sound: raised when off; pressed (into its shadow, .rb[aria-pressed]) with the sound waves when on, as the exhibition's Sound control */
-#zsnd .w{opacity:0}#zsnd[aria-pressed=true] .w{opacity:1}
+#zsnd .x,#zsnd[aria-pressed=true] .w{opacity:0}#zsnd[aria-pressed=true] .x{opacity:1} /* Mute: raised = sound on (waves), pressed = muted (a cross) */
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
 .dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
@@ -268,12 +268,14 @@ p,h1{margin:0}
 @media (hover:hover){.dep .more:hover{text-decoration:underline}}
 @media (pointer:coarse){.dep .more{min-height:44px}}
 *{box-sizing:border-box}
-/* the picture of the scene: sticky at the top left, one large viewport (100lvh), with no room in the flow (the negative
-   margin): #sizer, after it in #wrap, carries the scroll range and the train tags. The panels, the zoom and the ticket are
+/* the picture of the scene: #view, absolute at the top left of #wrap and moved to the scroll position by station.js;
+   it takes no room in the flow: #sizer in #wrap carries the scroll range and the train tags. The panels, the zoom and the ticket are
    fixed and come after #wrap. */
-/* --sh: the height of the physical screen. On iOS Safari 26, 100lvh stops at the top of the glass tab bar, so a 100lvh
-   scene left a band of page colour under the bar (owner's iPhone screenshot, 2026-12-20). The scene is the taller of the two. */
-#view{position:sticky;top:0;left:0;width:100vw;height:100vh;height:max(100lvh,var(--sh,0px));margin-bottom:-100vh;margin-bottom:calc(-1 * max(100lvh,var(--sh,0px)));overflow:hidden;pointer-events:none}
+/* #view is page content, not sticky: station.js moves it to the scroll position each frame (place()). Safari 26 clips
+   fixed and sticky content at its glass tab bar and fills the strip under the bar with one sampled colour (WebKit bugs
+   297779, 301756); normal page content runs under the bar. --sh: on a phone, the height of the physical screen, so the
+   scene reaches the bottom edge (100lvh stops at the top of the bar). Owner's iPhone screenshots, 2026-12-20. */
+#view{position:absolute;top:0;left:0;width:100vw;height:100vh;height:max(100lvh,var(--sh,0px));overflow:hidden;pointer-events:none;will-change:transform}
 .top,.wxbox,.dep,.tip,.fol{touch-action:none} /* a swipe on them must not move the page (taps still work) */
 #cv,#wx{position:absolute;left:0;top:0;display:block;pointer-events:none}#wx{z-index:1}
 /* first load: the scene fades in when its data is in (station.js adds .scene-on); until then the plain ground shows */
@@ -349,7 +351,7 @@ p,h1{margin:0}
 #off .ns span{display:block;margin-top:10px;font:400 16px/1.35 var(--sans)}
 @media (prefers-reduced-motion:reduce){#off canvas{animation:none}}
 </style>
-<script src="station.js?v=2e395ea6" defer></script>
+<script src="station.js?v=20d1c4f1" defer></script>
 </head>
 <body>
 <header class="top" id="top" data-replay="replay.js?v=e3c42f87">
@@ -383,7 +385,7 @@ p,h1{margin:0}
 <a class="more" id="depmore" href="hall.html">Departure hall<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h16M12 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg></a></section>
 <script>matchMedia("(max-width:600px)").matches && document.getElementById("dep").classList.add("folded") /* a pill on a phone from the first paint; station.js keeps it */</script>
 <button class="wxbox" id="wxbox" type="button" aria-label="Weather at Central" hidden></button>
-<nav class="zoom" aria-label="Station controls"><button class="rb" id="zrp" type="button" aria-label="Replay" title="Replay the last 24 h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 3v6h6z" fill="currentColor"/></svg></button><button class="rb" id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button class="rb" id="zout" aria-label="Zoom out">−</button><button class="rb tx" id="zfit">Fit</button><button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
+<nav class="zoom" aria-label="Station controls"><button class="rb" id="zrp" type="button" aria-label="Replay" title="Replay the last 24 h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2-5M12 8v4l3 2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M3 3v6h6z" fill="currentColor"/></svg></button><button class="rb" id="zin" aria-label="Zoom in">+</button><span id="zl">100%</span><button class="rb" id="zout" aria-label="Zoom out">−</button><button class="rb tx" id="zfit">Fit</button><button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Mute" title="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M19 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2"/><path class="x" d="M15.5 9l6 6m0-6l-6 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button></nav>
 <div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button class="rb" id="fols" type="button">Stop</button></div>
 
 <div class="tip" id="tip" hidden></div>

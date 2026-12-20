@@ -64,7 +64,7 @@ The station shows a lost security camera (mockup `mockups/offline-2026-12-19/cam
 | Camera text (top left) | "CAM 01 · CENTRAL", the time of the last board in the Central zone, a stopped REC dot |
 | Plate (centre) | "NO SIGNAL" and "Last picture 16:24 · the station is offline". With no board: "No picture from the station" on the empty scene |
 | Departures panel | Each row "offline"; the pill "offline" |
-| Header, zoom, Sound, weather box, the hall link | Stay and work. Train tags and cards do not show |
+| Header, zoom, Mute, weather box, the hall link | Stay and work. Train tags and cards do not show |
 
 A live or old board brings the scene back where it stopped, and the overlay goes.
 
@@ -79,7 +79,7 @@ A live or old board brings the scene back where it stopped, and the overlay goes
 | Platform tiles | "No signal from the station" |
 | Status line (phone) | Red: "No signal from the station", "Last board 16:25" |
 | Information line | "The station sends no data. We wait for it." |
-The zoom buttons (+, −, Fit) and the Sound button stand in a small column at the top right of the scene. A tap on a duck, a tile, a train, a sign or the sky opens a ticket card. A tap on something that moves cargo also starts the follow mode (see below).
+The zoom buttons (+, −, Fit) and the Mute button stand in a small column at the top right of the scene. A tap on a duck, a tile, a train, a sign or the sky opens a ticket card. A tap on something that moves cargo also starts the follow mode (see below).
 Fit and the first view use the free area of the scene: below the header, and on a phone above the weather box and the departures panel. The station measures these parts at the start, on resize and when the fonts are in. The scene can pan its top clear of the header and its bottom above the panels.
 Every card and label goes through `safe()` in `station.js`. It keeps only a few text tags, and only `class` and `style`. So a preview parameter or a song title cannot inject markup.
 
@@ -300,14 +300,14 @@ The station finds a pan by the user when the scroll position is not the one that
 
 #### Station sound
 
-The Sound button (a speaker, `aria-pressed`) is off by default. The page keeps the choice in `localStorage` (`station2-sound`). It makes sound with Web Audio only; there are no audio files.
+The Mute button (a speaker) is raised while the sound is on, the default; pressed (`aria-pressed`, a cross on the speaker) means muted. The page keeps the choice in `localStorage` (`station2-mute`). It makes sound with Web Audio only; there are no audio files.
 
 | Event | Sound |
 |---|---|
 | A Yard or line train stops | A soft chime (1.8 s); a pitch per line on a pentatonic scale from C4 (Yard, then the lines in the `COL` order) |
 | A shuttle leaves | Two short notes (E5, C5) |
 
-The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the tap on the Sound button, or the first tap on the page when the sound was on at the last visit. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it has a white fill and shows the sound waves.
+The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the first tap on the page. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it has a white fill and shows the sound waves.
 
 #### Destination signs
 
@@ -394,7 +394,7 @@ The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; m
 | Hall | `hall.html?at=T`: a replay banner with LIVE under the header (in the page flow: it scrolls away and hides no content), the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
 | Link | `?at=` (UTC ISO time) on both pages opens the replay at that time, paused. The station writes it into its address when the visitor opens the hall from the replay |
 
-Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-shot button (zoom, Fit, Replay/Live) acts once and never stays pressed; Replay/Live shows the action that it does. A held button (Play, the speeds, Sound) shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a white fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
+Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-shot button (zoom, Fit, Replay/Live) acts once and never stays pressed; Replay/Live shows the action that it does. A held button (Play, the speeds, Mute) shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a white fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
 
 | Control | Icon | Label | Key | Enabled when | Does |
 |---|---|---|---|---|---|

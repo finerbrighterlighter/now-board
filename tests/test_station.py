@@ -220,9 +220,9 @@ def test_parcels_crew_follow_sound_and_signs_are_wired():
     # follow mode: the chip with the line code, one sentence and a raised Stop button; it is in the tab order
     assert '<div class="fol" id="fol" aria-live="polite" hidden><button id="folt" type="button"></button><button class="rb" id="fols" type="button">Stop</button></div>' in page
     assert "function folTick(dt)" in src and "work(dt); folTick(dt);" in src
-    # sound: off by default, a toggle in the zoom column, remembered; Web Audio only (no audio files), silent while hidden
-    assert '<button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Sound">' in page
-    assert "localStorage.getItem(SKEY) === '1'" in src and "if (document.hidden || !SND" in src
+    # sound: on by default; the Mute toggle in the zoom column (pressed = muted), remembered; Web Audio only (no audio files), silent while hidden
+    assert '<button class="rb" id="zsnd" type="button" aria-pressed="false" aria-label="Mute" title="Mute">' in page
+    assert "SKEY = 'station2-mute'" in src and "localStorage.getItem(SKEY) !== '1'" in src and "if (document.hidden || !SND" in src
     assert not re.search(r"\.(mp3|ogg|wav|m4a)\b", src + page)
     # destination signs: LED plates on the portal hoods, with cards (BOARDS entries)
     assert "{ id: 's1', plane: 'i', f: SITE_I" in src and "{ id: 's2', plane: 'j', f: GI_J" in src

@@ -149,7 +149,7 @@ const SCEN = {
     12: click('#fols'), 20: sweep, 24: click('#wxbox'), 25: click('#tip'), 26: click('#zin'), 27: click('#zout'), 28: click('#zfit'),
     29: key('+'), 30: key('-'), 31: key('Escape'), 32: click('#dephd'), 33: click('#dephd') } },
   'follow-393': { ...D, ...PH, secs: 50, at: { 1: arrive('F', 'Feeds Yard'), 3: click('.ttag'), 10: click('#fols'), 12: click('#dephd'), 14: click('#wxbox') } },
-  sound: { ...D, at: { 1: click('#zsnd'), 2: arrive('L', 'Koito'), 4: ev(`PS.departure('p1')`), 30: click('#zsnd') } },
+  sound: { ...D, at: { 1: click('#zsnd'), 2: click('#zsnd'), 3: arrive('L', 'Koito'), 4: ev(`PS.departure('p1')`), 30: click('#zsnd') } }, // Mute: on by default; mute, unmute, chimes, mute
   night: { ...D, qs: 'hour=22', secs: 60, at: { 3: drops(YARD5.slice(0, 2)) } },
   'night-393': { ...D, ...PH, qs: 'hour=22', secs: 40 },
   hall: { ...D, page: 'hall', secs: 70, stay: true, at: { 3: click('a[href="#platforms"]'), 5: click('a[href="#map"]'), 10: key('Tab'),
