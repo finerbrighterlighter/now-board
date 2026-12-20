@@ -111,7 +111,7 @@ function keys(act) {
   });
 }
 const ICON = { // 24 px, fill currentColor: as the Sound icon of the zoom column
-  play: '<path d="M6 4l14 8-14 8z"/>', pause: '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>',
+  play: '<path d="M6 4l14 8-14 8z"/>', pp: '<path d="M1.5 5l9.5 7-9.5 7zM14 5h3v14h-3zM19.5 5h3v14h-3z"/>', pause: '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>',
   // Live: the REC dot (red, ringed as in the Camera lost caption) with two waves; the strokes of the Replay clock (2.2)
   live: '<circle cx="12" cy="12" r="3.6" fill="#BA0C2F" stroke="currentColor" stroke-width="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2.2"/>',
 };
@@ -176,7 +176,7 @@ function deck(api) {
   const tb = (id, k, label, key) => `<button class="rb" type="button" id="${id}" aria-label="${label}" title="${label} (${key})">${svg(k)}</button>`;
   const D = el(`<section id="deck" aria-label="Replay of the last 24 hours">
     <p class="dh"><span id="rpwh"><span class="rw">Replay · </span><span></span><span class="wx"></span></span><span id="rpago"></span></p>
-    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span>${tb('rpg', 'play', 'Play', 'Space')}<span class="sp" role="group" aria-label="Speed">${sp}</span>
+    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span>${tb('rpg', 'pp', 'Play', 'Space')}<span class="sp" role="group" aria-label="Speed">${sp}</span>
     </div>
     <div class="tk" id="rptk" role="slider" tabindex="0" aria-label="Tape time"><canvas></canvas></div>
     <p class="ev" id="rpev" aria-live="polite"></p></section>`);
@@ -187,7 +187,7 @@ function deck(api) {
   function clock() {
     if (playing) {
       const real = performance.now() - p0;
-      T = Math.min(E.to, T0 + (RED ? Math.floor(real / 1000) * Math.max(M, speed * 1000) : real * speed));
+      T = Math.min(E.to, T0 + real * speed); // 1x is real time, also with reduced motion (the scene moves as the live one)
       if (T >= E.to) playing = false;
     }
     return T;
@@ -196,7 +196,7 @@ function deck(api) {
   // the scene: a jump (reset, as a fresh load at T) after a seek, else the board each 30 s of tape time (as the live poll)
   function feed(seek) {
     const t = clock();
-    if (seek || RED || t < lastB || t - lastB > 10 * M) { lastB = t; api.jump(t, boardAt(E, t, base)); }
+    if (seek || t < lastB || t - lastB > 10 * M) { lastB = t; api.jump(t, boardAt(E, t, base)); }
     else if (t - lastB >= 30000) { lastB = t; api.apply(boardAt(E, t, base)); }
     else return;
     const w = wxAt(E, t), k = JSON.stringify(w);

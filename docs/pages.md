@@ -390,7 +390,7 @@ The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; m
 | Header | Stays live: the live poll goes on (the age rule, the status, the tab title). The deck has its own split-flap counter |
 | Look | The CCTV caption "CAM 01 · CENTRAL", the tape date and time, "PLAYBACK · 60x" or "PAUSED"; scan lines, less colour, a tracking band (still with reduced motion). Camera lost never shows during a replay |
 | Offline | The tape plays on from the loaded data. LIVE then shows Camera lost as before |
-| Reduced motion | Play moves the tape 1 min (or the speed) each second, as a jump: nothing moves in the scene. The deck opens paused |
+| Reduced motion | The deck opens paused. Play runs as without reduced motion (1x is real time), because the live scene also moves with reduced motion |
 | Hall | `hall.html?at=T`: a replay banner with LIVE under the header (in the page flow: it scrolls away and hides no content), the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
 | Link | `?at=` (UTC ISO time) on both pages opens the replay at that time, paused. The station writes it into its address when the visitor opens the hall from the replay |
 
@@ -401,7 +401,7 @@ Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-s
 | Replay (top of the zoom column, live) | clock with a back arrow | Replay | none | always | Opens the deck 1 h before the end of the tape and plays at 60x |
 | Live (the same place, replay) | red dot with two waves (the strokes of the Replay clock) | Live | L | always | Closes the deck; the scene is live again |
 | Speed | text | 1x, 60x, 600x | none | always | Sets the tape speed (the same three on every width). The scene runs at the tape speed: at 60x the ducks and trains move 60 times as fast; paused, they stand still. At most 1 s of scene time a frame (in steps of 0.1 s), so at 600x the moves fall behind the clock; smoke, crows and weather stay at real time |
-| Play | triangle | Play | Space | not at the end | A held key: pressed in (white fill) while the tape runs; a second press releases it and pauses |
+| Play | triangle and two bars (a cassette player's play/pause key) | Play | Space | not at the end | A held key: pressed in (white fill) while the tape runs; a second press releases it and pauses |
 | Track | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
 | Live (hall banner) | the same Live icon, no text | Live | L | always | Opens the live hall |
 
