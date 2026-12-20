@@ -19,6 +19,7 @@
 now-board shows the data plumbing behind [htunteza.com](https://htunteza.com) as a railway station.
 Each line is a route, each stop is a data source, and each train is one run of a line.
 The front page is an animated pixel station. Its departures panel opens the departure hall: the board, the platforms and the network map.
+The Replay button plays the last 24 hours of the station from a tape deck: a play key, a speed fader from 1x to 600x and a track to move the tape. The station replays the trains and drops of that time (`events.json`).
 
 **See it live: [now.htunteza.com](https://now.htunteza.com/)**. The raw data is at [now.htunteza.com/board.json](https://now.htunteza.com/board.json).
 
@@ -63,7 +64,7 @@ flowchart LR
 |---|---|
 | `network.json` | The map model: lines, stations, hubs, termini and links |
 | `board.py` | Reads the feed ages (feeds `status.json`), timers, cron status and visitor count, then writes `board.json` |
-| `gen/gen_map.py` | Draws the map, writes `web/hall.html` and `web/index.html` from their templates, and minifies `station/station.js` |
+| `gen/gen_map.py` | Draws the map, writes `web/hall.html` and `web/index.html` from their templates, and minifies `station/station.js` and `station/replay.js` |
 | `station/` | The station source (Canvas2D, no libraries) and the list of kit ducks it uses |
 | `web/` | The two pages: plain HTML, CSS and JavaScript, subset fonts, the duck bundle |
 | `ops/` | `deploy.sh`, the systemd service template and the timer |
@@ -91,9 +92,9 @@ board/
 ├── build.py          builds board.json (build_board is pure; read_inputs does the I/O)
 └── surface.py        wet, snow and frost on the station ground, from 24 h of weather (state/wx_history.json)
 gen/gen_map.py        writes web/map-wide.svg, web/strip.html, web/hall.html, web/station.js, web/index.html
-station/              station.js (the source; web/station.js is its minified build), ducks.json (the ducks it uses)
+station/              station.js and replay.js (the sources; web/ has their minified builds), ducks.json (the ducks it uses)
 stamps/               duck-mascot.json: the stamp/1 lock of the duck kit
-web/                  station.tmpl.html -> index.html, hall.tmpl.html -> hall.html, station.js, ducks.json,
+web/                  station.tmpl.html -> index.html, hall.tmpl.html -> hall.html, station.js, replay.js, ducks.json,
                       ducks-core.json (built into station.js), app.js, app.css, duck.svg, ducks/ (status ducks), fonts/
 ops/                  deploy.sh, now-board.service.in, now-board.timer
 cf/                   the Cloudflare Worker for the edge (preview now-edge.htunteza.com; cf/README.md)
