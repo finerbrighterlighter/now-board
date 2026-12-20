@@ -54,7 +54,8 @@ def test_replay_loads_only_when_the_visitor_opens_it():
     # one button style: every control of the zoom column and the deck is Raised (.rb), in the shared header
     assert len(re.findall(r'<button class="rb', page)) == 6  # Replay, +, -, Fit, Sound, Stop
     rp = (ROOT / "station" / "replay.js").read_text()
-    assert rp.count('class="rb') == 3 and "<button" in rp  # speeds, transport (one template each), hall LIVE
+    assert rp.count('class="rb') == 2 and "<button" in rp  # transport (one template), hall LIVE; the speed is a fader
+    assert 'type="range" id="rpsp"' in rp and 'id="rpct"' in rp
 
 
 def test_station_js_parses():

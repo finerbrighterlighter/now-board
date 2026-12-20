@@ -1215,12 +1215,17 @@ wrap.addEventListener('wheel', e => {
 let pinch = null;
 const mid = t => [(t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
 const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-wrap.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: dist(e.touches), z: Z }; }, { passive: true });
-wrap.addEventListener('touchmove', e => {
+// A pinch anywhere zooms the scene, never the page. iOS Safari zooms the page when a pinch starts on a panel, or when the
+// second finger lands during a native scroll (the touchmove can no longer be cancelled then); its WebKit gesture events
+// can always be cancelled (owner, 2026-12-20: the pinch "at times" zoomed the whole page).
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchstart', e => { if (e.touches.length === 2) pinch = { d: dist(e.touches), z: Z }; }, { passive: true });
+document.addEventListener('touchmove', e => {
   if (!pinch || e.touches.length !== 2) return;
   e.preventDefault(); const [cx, cy] = mid(e.touches); setZoom(pinch.z * dist(e.touches) / pinch.d, cx, cy);
 }, { passive: false });
-wrap.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+document.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; });
+document.addEventListener('touchcancel', () => { pinch = null; });
 // first view (design 3.4): the stored zoom wins; else phone Z 0.55 on the cross; desktop: fit all, or floor plus pools
 // the first view runs at the end of this file, when the panels have their phone form (folded, filled)
 let touched = false;

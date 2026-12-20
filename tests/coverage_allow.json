@@ -91,6 +91,11 @@
  },
  {
   "file": "station.js",
+  "fn": "document.addEventListener.passive",
+  "reason": "Two-finger pinch zoom (anywhere on the page) and the cancelled Safari gesture events: the scenarios zoom with the buttons and keys."
+ },
+ {
+  "file": "station.js",
   "fn": "mid",
   "reason": "Two-finger pinch zoom."
  },

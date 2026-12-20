@@ -4,7 +4,11 @@
    The pure part (load, boardAt, wxAt, lastEvent) has no DOM: tests/replay.test.mjs runs it. */
 const NET = __NET__; // from network.json: j (sealed collector stop id -> station name), l (station key -> line)
 const M = 60000, H = 60 * M;
-export const SPEEDS = [1, 60, 600];
+// Speed: the varispeed fader (owner, 2026-12-20: "cassette inspired"). Fader value 0..100 on a log scale from 1x to 600x;
+// the speed is rounded to a counter value (whole numbers below 100, then 10s), so 10x, 60x and 600x sit on the marks.
+export const SMAX = 600, MARKS = [1, 10, 60, 600];
+export const toSpeed = v => { const s = SMAX ** (Math.min(100, Math.max(0, v)) / 100); return s < 99.5 ? Math.round(s) : Math.round(s / 10) * 10; };
+export const fromSpeed = s => Math.round(Math.log(s) / Math.log(SMAX) * 100);
 const OWN = { 'openalex.json': 'X1', 'github.json': 'X2' }; // these lines write their own file; the others now.json
 
 // ================= pure: the board at a tape time =================
@@ -98,7 +102,7 @@ function fmt(zone) {
 const ago = ms => { const m = Math.max(0, Math.round(ms / M)); return m < 1 ? 'now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`; };
 const atParam = T => iso(T);
 // Keys of both pages (docs/pages.md "Replay"): Space play or pause (station), Left and Right 1 min, L live. No skip
-// buttons or keys (owner, 2026-12-20): the track (a tap or a drag) and the speeds move the tape. Space on a focused button is the button's own key.
+// buttons or keys (owner, 2026-12-20): the track (a tap or a drag) moves the tape; the speed fader keeps its own arrow keys. Space on a focused button is the button's own key.
 function keys(act) {
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || !act.on()) return;
@@ -138,6 +142,21 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck .g{display:grid;grid-template-columns:auto repeat(4,minmax(44px,1fr));gap:8px;align-items:center;margin-top:10px}
 #deck .sp{display:contents}
 #deck .g .rb{width:auto;padding:0 4px}
+#deck .cs{grid-column:span 3;display:flex;align-items:center;gap:10px;min-width:0}
+#deck .rl{position:relative;flex:1;min-width:60px;height:44px}
+#deck .rl::before{content:"";position:absolute;left:0;right:0;top:12px;height:8px;background:#050c22;box-shadow:inset 0 2px 2px #000c,0 1px 0 #fff4}
+#deck .sc{position:absolute;left:11px;right:11px;top:34px}
+#deck .tc{position:absolute;font:700 9px/1 var(--mono);font-style:normal;color:var(--dim);transform:translateX(-50%)}
+#deck .tc::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:5px;background:var(--dim)}
+#deck .rl input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+#deck .rl input::-webkit-slider-runnable-track{height:44px;background:none}
+#deck .rl input::-moz-range-track{height:44px;background:none}
+#deck .rl input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:28px;margin-top:2px;border:1px solid #1b2440;box-shadow:0 2px 0 #000;background:linear-gradient(90deg,#0000 9px,var(--yellow) 9px 12px,#0000 12px),repeating-linear-gradient(90deg,#c9ccd3 0 2px,#8d929c 2px 4px)}
+#deck .rl input::-moz-range-thumb{box-sizing:border-box;width:22px;height:28px;border:1px solid #1b2440;border-radius:0;box-shadow:0 2px 0 #000;background:linear-gradient(90deg,#0000 9px,var(--yellow) 9px 12px,#0000 12px),repeating-linear-gradient(90deg,#c9ccd3 0 2px,#8d929c 2px 4px)}
+#deck .rl input:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+#deck .ct{display:flex;gap:1px;padding:3px;background:#000;border:1px solid #39415c}
+#deck .ct b{width:17px;height:30px;background:linear-gradient(#222,#0b0b0b 30% 70%,#222);color:#fff;font:700 19px/30px var(--mono);text-align:center}
+#deck .ct i{font:700 15px/30px var(--mono);font-style:normal;color:#fff;padding:0 2px 0 3px}
 #deck .fl{display:flex;gap:2px;min-width:0;margin-right:4px}
 #deck .fl b{position:relative;flex:0 1 26px;min-width:0;height:38px;background:var(--cell);color:var(--yellow);font:700 25px/38px var(--mono);text-align:center}
 #deck .fl b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
@@ -172,16 +191,17 @@ function deck(api) {
   let T = 0, T0 = 0, p0 = 0, playing = false, speed = 60, lastB = -1, wxk = '', open = false;
   const el = h => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
   const cam = el('<div id="rpcam" aria-hidden="true"><i></i><p>CAM 01 · CENTRAL<br><span></span><br><span></span></p></div>');
-  const sp = SPEEDS.map(s => `<button class="rb tx" type="button" data-s="${s}" aria-pressed="false">${s}x</button>`).join('');
+  // the varispeed fader (a ribbed cap in a slot, marks 1 10 60 600) and the tape counter that shows the speed
+  const sp = `<span class="cs"><span class="rl"><span class="sc">${MARKS.map(s => `<i class="tc" style="left:${fromSpeed(s)}%">${s}</i>`).join('')}</span><input type="range" id="rpsp" min="0" max="100" step="1" aria-label="Speed"></span><span class="ct" id="rpct" aria-hidden="true"><b></b><b></b><b></b><i>x</i></span></span>`;
   const tb = (id, k, label, key) => `<button class="rb" type="button" id="${id}" aria-label="${label}" title="${label} (${key})">${svg(k)}</button>`;
   const D = el(`<section id="deck" aria-label="Replay of the last 24 hours">
     <p class="dh"><span id="rpwh"><span class="rw">Replay · </span><span></span><span class="wx"></span></span><span id="rpago"></span></p>
-    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span>${tb('rpg', 'pp', 'Play', 'Space')}<span class="sp" role="group" aria-label="Speed">${sp}</span>
+    <div class="g"><span class="fl" id="rpfl" role="img"><b></b><b></b><b>:</b><b></b><b></b></span>${tb('rpg', 'pp', 'Play', 'Space')}${sp}
     </div>
     <div class="tk" id="rptk" role="slider" tabindex="0" aria-label="Tape time"><canvas></canvas></div>
     <p class="ev" id="rpev" aria-live="polite"></p></section>`);
   const tk = D.querySelector('.tk'), cv = tk.querySelector('canvas'), osd = cam.querySelectorAll('p span');
-  const B = { g: D.querySelector('#rpg') };
+  const B = { g: D.querySelector('#rpg'), sp: D.querySelector('#rpsp'), ct: D.querySelectorAll('#rpct b') };
   const wh = D.querySelectorAll('#rpwh span');
   // ---- the clock: T runs at the speed while playing; reduced motion: a jump each second (nothing moves) ----
   function clock() {
@@ -250,7 +270,9 @@ function deck(api) {
     B.g.disabled = !playing && t >= E.to;
     // Play is a held key (tape deck): it stays pressed in while the tape runs; a second press releases it (pause).
     B.g.setAttribute('aria-pressed', String(playing));
-    for (const b of D.querySelectorAll('[data-s]')) b.setAttribute('aria-pressed', String(+b.dataset.s === speed));
+    if (toSpeed(+B.sp.value) !== speed) B.sp.value = fromSpeed(speed);
+    B.sp.setAttribute('aria-valuetext', `${speed} times`);
+    [...String(speed).padStart(3, '0')].forEach((d, k) => { B.ct[k].textContent = d; });
     tk.setAttribute('aria-valuemin', 0); tk.setAttribute('aria-valuemax', 1440); tk.setAttribute('aria-valuenow', Math.round((t - E.from) / M));
     tk.setAttribute('aria-valuetext', `${F.day(t)} ${hm}`);
     osd[0].textContent = F.full(t);
@@ -262,7 +284,7 @@ function deck(api) {
   const room = () => { D.style.setProperty('--barh', Math.max(dep.offsetHeight, wxb.hidden ? 0 : wxb.offsetHeight) + 'px'); marks = null; draw(); };
   const ro = new ResizeObserver(room);
   // ---- input ----
-  D.querySelector('.sp').onclick = e => { const s = +(e.target.closest('[data-s]') || {}).dataset?.s; if (s) { clock(); speed = s; anchor(); ui(); } };
+  B.sp.oninput = () => { clock(); speed = toSpeed(+B.sp.value); anchor(); ui(); };
   B.g.onclick = () => play(!playing);
   let drag = null;
   const at = e => { const r = tk.getBoundingClientRect(); return E.from + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (E.to - E.from); };

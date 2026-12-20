@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { load, boardAt, wxAt, lastEvent, SPEEDS } from "../web/replay.js";
+import { load, boardAt, wxAt, lastEvent, toSpeed, fromSpeed, MARKS } from "../web/replay.js";
 
 const ev = JSON.parse(readFileSync(new URL("fixtures/events.json", import.meta.url), "utf8"));
 const base = JSON.parse(readFileSync(new URL("fixtures/browser_board.json", import.meta.url), "utf8"));
@@ -86,4 +86,8 @@ test("lastEvent: the newest train or drop at T, in words", () => {
   assert.equal(lastEvent(E, at("06:00:00")), null);
 });
 
-test("speeds: one set on every width", () => assert.deepEqual(SPEEDS, [1, 60, 600]));
+test("speed fader: log scale 1x to 600x, the marks round-trip", () => {
+  assert.equal(toSpeed(0), 1); assert.equal(toSpeed(100), 600); assert.equal(toSpeed(-5), 1); assert.equal(toSpeed(120), 600);
+  for (const s of MARKS) assert.equal(toSpeed(fromSpeed(s)), s, s);
+  for (let v = 0; v <= 100; v++) { const s = toSpeed(v); assert.equal(toSpeed(fromSpeed(s)), s, `v=${v}`); }
+});
