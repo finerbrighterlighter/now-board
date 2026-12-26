@@ -5,12 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Departure hall · Central · data railway</title>
 <meta name="description" content="The departure hall of Central: the data plumbing behind htunteza.com as a timetable. Not a serious page.">
-<meta name="theme-color" content="#00205B">
+<meta name="theme-color" content="#00205B" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D3F85" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="fonts/ahn.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="duck.svg?v=8daa8b3f" type="image/svg+xml">
 <style>
 /* The header of both pages (station and departure hall): one source, so the move between the pages shows one header that stays.
    gen/gen_map.py puts this style into both pages, the script into both heads, and the header into both bodies. */
+/* Metro (~/Sandbox/metro/METRO.md, variant "Station"): the values are from its tokens.css; both pages take them from here.
+   --navy and --red are blocks with light text, --title and --alert are text colours (--alert-on-navy on a navy block), --pale is the shadow and the quiet text
+   on navy. The scene (station.js), the split-flap cells and the LED colours are artwork: they do not follow the scheme. */
+:root{color-scheme:light dark;--navy:#00205B;--yellow:#FFDC00;--on-yellow:#00205B;--red:#BA0C2F;--pale:#BFD0F2;--dim:#BFD0F2;--panel:rgba(0,32,91,.9);
+  --page:#F2F2F2;--card:#FFF;--text:#000;--title:#00205B;--muted:#555;--line:#DDD;--alert:#BA0C2F;--alert-on-navy:#FF8593;--cell:#0A1638;
+  --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+@media screen and (prefers-color-scheme:dark){:root{--navy:#1D3F85;--yellow:#E9C400;--panel:rgba(29,63,133,.92);
+  --page:#0D121C;--card:#1A2231;--text:#E4E9F2;--title:#BFD0F2;--muted:#A9B4C6;--line:#36435C;--alert:#FF8593;--alert-on-navy:#FFA3AD}}
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 /* sticky on the hall; the station makes it fixed. The page runs under the status bar (viewport-fit=cover): the header pads
    for it, so Safari tints the status bar navy. The shadow paints navy above the page when it bounces at the top. */
@@ -22,6 +31,8 @@
    wherever it fits; the hall on a phone shows the logo duck alone, beside the Station button. gen/gen_map.py inlines the
    files from station/house-style/ (the server allowlist has no path for them); a test compares them with house_style. */
 .top .logo{flex:none;display:flex;align-items:center;padding:6px 0}
+.top .logo:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (pointer:coarse){.top .logo{min-width:44px;min-height:44px}}
 .top .logo svg{display:block;height:28px;width:auto}
 .top .logo .dk{display:none}
 .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -35,7 +46,7 @@
 #clock b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
 #clock b.f{animation:flipx .22s ease-out}
 @keyframes flipx{from{transform:rotateX(90deg)}}
-#status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+#status{margin:5px 0 0;font-size:14px;line-height:1.2;color:var(--pale);letter-spacing:.02em}
 @media (max-width:600px){.top .bar{gap:8px;padding:6px 16px}.top .logo svg{height:24px}
   #status{display:none}.top .clk{gap:12px}#duck-status svg{width:30px} /* 12 px: the dark sign plate of the duck must not run into the dark clock cell */
   #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
@@ -47,16 +58,15 @@
 @media (max-width:600px){[data-page=hall] .top .logo .lk{display:none}[data-page=hall] .top .logo .dk{display:block}[data-page=hall] #tostation{margin-left:0}[data-page=hall] #tostation+.clk{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
 /* Raised: the one button style of the station controls (zoom column, follow chip, replay deck) and of the LIVE button of the
-   hall replay banner. Pressed (into the shadow and white, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
-.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
+   hall replay banner. Pressed (into the shadow and yellow, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
+.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid var(--pale);border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 var(--pale)}
 .rb:active,.rb[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}
-.rb[aria-pressed=true]{background:#fff;color:var(--navy)} /* on: pressed in and lit (Sound on, the chosen speed) */
-.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 #CFDBF2}
-.rb:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
-.rb[aria-pressed=true]:focus-visible{background:#fff} /* a held button that is on stays white; focus shows as the ring */
+.rb[aria-pressed=true]{background:var(--yellow);color:var(--on-yellow);border-color:var(--yellow)} /* on: pressed in and lit */
+.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 var(--pale)}
+.rb:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .rb.tx{font:700 14px/1 var(--mono);letter-spacing:.04em}
 .rb svg{width:22px;height:22px}
-@media (hover:hover){.rb:not(:disabled):hover{background:var(--yellow);color:var(--navy)}}
+@media (hover:hover){.rb:not(:disabled,[aria-pressed=true]):hover{background:var(--pale);color:#00205B}}
 @media (pointer:coarse){.rb{height:44px}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
    into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */
@@ -225,7 +235,7 @@ window.NB = (() => {
   };
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=f041e6bd">
+<link rel="stylesheet" href="app.css?v=db8d569f">
 <style>[data-line="F"]{--c:#9F7102}[data-line="L"]{--c:#9A2A25}[data-line="H"]{--c:#1D4DA3}[data-line="A"]{--c:#0397BF}[data-line="D"]{--c:#8E2B6B}[data-line="P"]{--c:#2E7D4F}[data-line="X1"]{--c:#00205B}[data-line="X2"]{--c:#BC5B02}[data-line="J"]{--c:#767676}[data-line="W"]{--c:#000000}[data-line="Y"]{--c:#BA0C2F}</style>
 <script src="app.js?v=cd6d6701" defer></script>
 <link rel="expect" href="#departures" blocking="render">
@@ -239,7 +249,7 @@ window.NB = (() => {
 <symbol id="pi-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" fill="#fff"/><path d="M8 10V7a4 4 0 018 0v3" fill="none" stroke="#fff" stroke-width="2.4"/></symbol>
 <symbol id="pi-info" viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="2.2" fill="#fff"/><rect x="10" y="9.5" width="4" height="11" fill="#fff"/></symbol>
 </defs></svg>
-<header class="top" id="top" data-replay="replay.js?v=ba177705">
+<header class="top" id="top" data-replay="replay.js?v=2300d0ce">
 <div class="bar">
 <a class="logo" href="https://htunteza.com/" aria-label="htunteza.com"><svg class="lk" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4815.28 834.401"><g data-part="duck" transform="translate(0 0) scale(1.88778)"><rect x="0" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="114" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="228" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="0" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="114" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="228" width="100" height="100" fill="#FFFFFF"/><rect x="342" y="342" width="100" height="100" fill="#FFFFFF"/><rect x="456" y="114" width="100" height="100" fill="#FFDC00"/></g><g data-part="wordmark" data-source="single-navy.svg" transform="translate(1267.28 108.835)">
 <path fill="#FFFFFF" fill-rule="nonzero" d="M57 713Q113 713 113 654V439Q113 381 140 351.5Q167 322 210 322Q249 322 272 350.5Q294.89 378.86 295 435.5C295 458.05 296 480.65 296 503.2V594Q296 672 333.5 698Q371 724 442 724Q467 724 489.5 720.5Q512 717 526.5 705.5Q541 694 541 669Q541 638 522.5 630.5Q504 623 472 623Q441 623 424.5 611Q408 599 408 565V329H483Q541 329 541 280Q541 232 482 232H408V122Q408 63 353 63Q296 63 296 122V228.4Q269.41 220 238 220Q193 220 161 240.5Q129 261 113 289V59Q113 0 57 0Q0 0 0 59V654Q0 713 57 713ZM956 232Q900 232 900 291V506Q900 564 873 593.5Q846 623 803 623Q764 623 741 594.5Q718 566 718 509V291Q718 232 661 232Q605 232 605 291V536Q605 629 652.5 677Q700 725 775 725Q820 725 853 704.5Q886 684 906 656L909 687Q911 713 962 713Q1013 713 1013 654V291Q1013 232 956 232ZM1168 713Q1224 713 1224 654V439Q1224 381 1251 351.5Q1278 322 1321 322Q1360 322 1383 350.5Q1406 379 1406 436V654Q1406 713 1463 713Q1519 713 1519 654V409Q1519 316 1471.5 268Q1424 220 1349 220Q1304 220 1271 240.5Q1238 261 1218 289L1215 258Q1213 232 1162 232Q1111 232 1111 291V654Q1111 713 1168 713Z"/>

@@ -2,16 +2,22 @@
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800;font-display:swap}
 
 /* spacing: 4, 8, 12, 16, 24, 32, 48, 64 px. line-height: 1 (cells, chips, one-line labels), 1.2 (headings, data rows), 1.45 (prose) */
-:root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--off:#0F1A33;--rule:#2b4580;--dim:#aebbd8;
-  --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+/* the shared colours and fonts: header.tmpl.html. Here: the lamps, the dividers on navy, the reader code colour of ink */
+:root{--off:#0F1A33;--rule:#2b4580;--ink:#000}
+@media screen and (prefers-color-scheme:dark){:root{--rule:#6F83A8;--ink:#E4E9F2}
+  .poster{opacity:.88;border-color:var(--line)!important} /* the wall map is a printed poster: it stays light, a little dimmed */
+  .strips [data-line=X1]{--c:#8FA8E0}.strips [data-line=W]{--c:#E4E9F2}} /* navy and black lines do not show on a dark card */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--grey);color:#000;font:400 16px/1.45 var(--sans);letter-spacing:.008em;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--page);color:var(--text);font:400 16px/1.45 var(--sans);letter-spacing:.008em;font-variant-numeric:tabular-nums}
 p,h1,h2,h3,ol,ul{margin:0;padding:0}
 ol,ul{list-style:none}
-a{color:var(--navy)}
+a{color:var(--title)}
 em{font-style:normal}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+/* focus: a navy ring with a yellow outer ring; on a navy block a yellow ring */
+:focus-visible{outline:3px solid var(--title);outline-offset:0;box-shadow:0 0 0 6px var(--yellow)}
+.sign :focus-visible{outline-color:var(--on-yellow);box-shadow:none}
+.fold :focus-visible{outline-color:var(--yellow);outline-offset:-3px;box-shadow:none}
 .wrap{max-width:1328px;margin-inline:auto;padding-inline:max(24px,env(safe-area-inset-left,0px)) max(24px,env(safe-area-inset-right,0px))} /* landscape phone: clear of the notch */
 .vh,.pt,.pn{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .defs{position:absolute;width:0;height:0}
@@ -21,10 +27,10 @@ em{font-style:normal}
 
 /* shared parts: line bullet, reader tag, split-flap cells, platform lamps */
 .bul,.bullet{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#fff;
-  border:4px solid var(--c,#999);color:var(--navy);font:700 12px/1 var(--sans);letter-spacing:0}
+  border:4px solid var(--c,#999);color:#00205B;font:700 14px/1 var(--sans);letter-spacing:0}
 .bul:empty{visibility:hidden}
-.tg{display:inline-block;padding:0 5px;color:#fff;font:700 11px/16px var(--mono);letter-spacing:.04em}
-.tg-site{background:var(--red)}.tg-glance{background:var(--navy)}.tg-ink{background:#000}
+.tg{display:inline-block;padding:0 5px;color:#fff;font:700 14px/20px var(--mono)}
+.tg-site{background:var(--red)}.tg-glance{background:var(--navy)}.tg-ink{background:var(--ink);color:var(--card)}
 .flap{display:inline-flex;gap:2px}
 .flap b{flex:none;position:relative;width:20px;height:36px;background:var(--cell);color:#fff;font:700 19px/36px var(--mono);text-align:center}
 .flap b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
@@ -34,14 +40,14 @@ em{font-style:normal}
 @keyframes flip{from{transform:rotateX(90deg)}}
 .lamps{display:inline-flex;gap:4px}
 .lamps b{flex:none;width:30px;height:30px;display:grid;place-items:center;background:var(--off);color:#56678f;font:700 16px/1 var(--sans)}
-.lamps b.on{background:var(--yellow);color:var(--navy)}
-.lbl,.hd,.lb{font:700 14px/1.2 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+.lamps b.on{background:var(--yellow);color:var(--on-yellow)}
+.lbl,.hd,.lb{font:700 14px/1.2 var(--mono)}
 
 /* header: header.tmpl.html (the same header as the station). It is sticky; change scroll-padding-top with its height */
 html{scroll-padding-top:calc(96px + env(safe-area-inset-top,0px))}
 
 /* the hall: the way back to the station, a raised yellow control (4 px corners, hard shadow on navy; pressed, it moves into its shadow) */
-#tostation{flex:none;margin-left:auto;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:2px solid var(--yellow);border-radius:4px;background:var(--yellow);color:var(--navy);box-shadow:-4px 4px 0 #CFDBF2;font:700 14px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
+#tostation{flex:none;margin-left:auto;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px;border:2px solid var(--yellow);border-radius:4px;background:var(--yellow);color:var(--on-yellow);box-shadow:-4px 4px 0 var(--pale);font:700 16px/1 var(--sans);text-decoration:none}
 #tostation+.clk{margin-left:14px}
 #tostation:active{transform:translate(-4px,4px);box-shadow:none}
 #tostation svg{width:16px;height:16px}
@@ -52,7 +58,7 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 @media (pointer:coarse){#tostation{height:44px}}
 
 /* yellow sign band and the black information line */
-.sign{background:var(--yellow);color:var(--navy)}
+.sign{background:var(--yellow);color:var(--on-yellow)}
 .sign .wrap{display:flex;align-items:center;min-height:68px}
 .sign .it{display:flex;align-items:center;gap:12px;height:40px;padding-right:24px;margin-right:24px;border-right:3px solid;
   color:inherit;font:700 25px/1 var(--sans);letter-spacing:.01em;text-decoration:none}
@@ -62,13 +68,14 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 .sign .wrap>.it:last-of-type{border-right:0} /* a rule separates two links; no rule after the last */
 @media (max-width:1279px){.sign .here{display:none}} /* the place name only where the sign has room for it */
 @media (max-width:1023px){.pics{display:none}.sign .it{font-size:21px;white-space:nowrap;padding-right:16px;margin-right:16px}} /* the three links on one line */
+@media (pointer:coarse){.sign .it{height:44px}}
 .sign.thin{margin-top:24px}
 .sign.thin .wrap{min-height:56px}
 .sign.thin .it{border:0;font-size:21px}
 .info{background:#000;color:var(--yellow)}
 .info .wrap{display:flex;align-items:center;gap:16px;min-height:48px;padding-block:8px}
-.info .tag{display:flex;align-items:center;gap:10px;font:700 14px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase}
-.info .tag b{text-transform:none;width:28px;height:28px;display:grid;place-items:center;background:var(--yellow);color:#000;font:700 17px/1 var(--mono)}
+.info .tag{display:flex;align-items:center;gap:10px;font:700 14px/1 var(--mono)}
+.info .tag b{width:28px;height:28px;display:grid;place-items:center;background:var(--yellow);color:#000;font:700 17px/1 var(--mono)}
 #info.sw{animation:fade .5s ease-out}
 @keyframes fade{from{opacity:0}}
 #info{min-width:0;font:700 16px/1.45 var(--mono);letter-spacing:.02em;word-spacing:.08em}
@@ -83,23 +90,23 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 .hd{margin:24px 0 8px;color:var(--dim)}
 .row{padding:6px 0}
 .row.now{outline:2px solid var(--yellow);outline-offset:4px}
-.st{display:inline-block;width:100%;max-width:132px;padding:8px 0;border:2px solid var(--rule);color:#c8d2ea;
+.st{display:inline-block;width:100%;max-width:132px;padding:8px 0;border:2px solid var(--rule);color:var(--dim);
   font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-align:center}
 .st:empty{visibility:hidden}
 .st[data-s=BOARDING]{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
 .st[data-s=DELAYED]{background:var(--red);border-color:var(--red);color:#fff}
 .st[data-s=TOMORROW],.st[data-s=CLOSED]{border-style:dashed}
-.txt{font:400 14px/1.2 var(--mono);letter-spacing:.02em;color:#c8d2ea;white-space:nowrap}
+.txt{font:400 14px/1.2 var(--mono);letter-spacing:.02em;color:var(--dim);white-space:nowrap}
 .fold summary{list-style:none}
 .fold summary::-webkit-details-marker{display:none}
-.key{margin-top:16px;display:flex;gap:24px;align-items:center;font-size:14px;line-height:1.45;color:#c8d2ea}
+.key{margin-top:16px;display:flex;gap:24px;align-items:center;font-size:14px;line-height:1.45;color:var(--dim)}
 .key>span{display:inline-flex;align-items:center;gap:8px}
 .key b{width:18px;height:18px;background:var(--yellow)}
 .key b.off{background:var(--off)}
-.ar{display:grid;grid-template-columns:52px 24px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 0;
+.ar{display:grid;grid-template-columns:52px 28px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 0;
   border-bottom:1px solid var(--rule);font-size:15px}
 .ar b{font:700 15px/1 var(--mono);color:var(--yellow)}
-.ar .bul{width:24px;height:24px;border-width:3px;font-size:10px}
+.ar .bul{width:28px;height:28px;border-width:3px}
 .ar em{font:400 14px/1 var(--mono);letter-spacing:.06em;color:var(--dim)}
 .ar .or{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ar .or small{display:block;font:400 14px/1.45 var(--sans);color:var(--dim);overflow:hidden;text-overflow:ellipsis}
@@ -108,7 +115,7 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
   #other-rows .sl .rem{white-space:normal;line-height:1.2}
   .fold{margin-top:24px;padding-top:24px;border-top:2px solid var(--rule)}
   .fold summary{margin-bottom:8px;pointer-events:none;color:var(--dim);
-    font:700 14px/1 var(--mono);letter-spacing:.1em;word-spacing:.1em;text-transform:uppercase}
+    font:700 14px/1 var(--mono)}
   .fold summary b{font:inherit}
   .fold summary small,.fold .chev{display:none}
   #arrivals summary{color:var(--yellow)}
@@ -127,42 +134,40 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 
 /* platform tiles */
 .plats{display:grid;grid-template-rows:repeat(3,1fr);gap:24px}
-.plat{display:grid;grid-template-columns:92px minmax(0,1fr);background:#fff;border-top:8px solid var(--pc)}
-#plat-1{--pc:var(--red)}#plat-2{--pc:var(--navy)}#plat-3{--pc:#000}
+.plat{display:grid;grid-template-columns:92px minmax(0,1fr);background:var(--card);border-top:8px solid var(--pc)}
+#plat-1{--pc:var(--red)}#plat-2{--pc:var(--navy)}#plat-3{--pc:var(--ink)} /* the reader colours of the map */
 /* the number stands at the top, level with the name, not in the middle of an empty tile */
-.num{display:flex;flex-direction:column;align-items:center;padding-top:24px;background:var(--yellow);color:var(--navy);
+.num{display:flex;flex-direction:column;align-items:center;padding-top:24px;background:var(--yellow);color:var(--on-yellow);
   font:700 76px/1 var(--sans)}
-.num small{margin-bottom:8px;font:700 14px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.num small{margin-bottom:8px;font:700 14px/1 var(--mono);letter-spacing:0}
 .num b{font:inherit;white-space:nowrap}
 .bd{display:grid;align-content:start;padding:24px}
 .plat h3{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:700 25px/1.2 var(--sans);letter-spacing:.005em}
-.plat h3 .tg{padding:0 6px;font-size:12px;line-height:19px}
-.bd p{margin-top:4px;font-size:15px;line-height:1.45;color:#333}
-.bd .lb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:24px 0 8px;letter-spacing:.06em;color:#444}
+.bd p{margin-top:4px;font-size:15px;line-height:1.45;color:var(--muted)}
+.bd .lb{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:24px 0 8px;color:var(--muted)}
 /* the next shuttle: the station's words ("in 3 min", "when the site updates", "no cargo waits"); a countdown only with a time */
-.nx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;color:var(--navy);
+.nx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;align-items:center;color:var(--title);
   font:700 17px/1.2 var(--sans)}
 .nx .countdown{min-width:60px;padding:6px 8px;box-sizing:border-box;background:var(--navy);color:var(--yellow);font:700 15px/1 var(--mono);text-align:center}
-.calling{display:flex;flex-wrap:wrap;gap:4px}
-.calling .bul{width:24px;height:24px;border-width:3px;font-size:9.5px}
+.calling{display:flex;flex-wrap:wrap;gap:3px} /* nine bullets fit on one line */
+.calling .bul{width:26px;height:26px;border-width:3px}
 
 /* stat cards */
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
-.stat{padding:24px;background:#fff;color:var(--navy)}
+.stat{padding:24px;background:var(--card);color:var(--title)}
 .stat b{display:block;font:700 42px/1 var(--mono);letter-spacing:0}
-.stat>span{display:block;margin-top:8px;font-size:16px;line-height:1.45;color:#222}
-.stat.y{background:var(--yellow)}
-.stat.y>span{color:var(--navy)}
-.stat.r,.stat.r>span{background:var(--red);color:#fff}
+.stat>span{display:block;margin-top:8px;font-size:16px;line-height:1.45;color:var(--text)}
+.stat.y,.stat.y>span{background:var(--yellow);color:var(--on-yellow)}
+.stat.r,.stat.r>span{background:var(--navy);color:#fff}
 
 /* wall map: a framed poster; the train-spotter duck stands on the frame */
 .wall{margin-block:24px 48px}
 .spotwrap{position:relative}
 .spot{position:absolute;z-index:1;right:40px;top:-60px;width:66px;height:auto}
-.poster{background:#fff;border:10px solid #000;padding:24px 16px 16px}
+.poster{background:#fff;color:#000;border:10px solid #000;padding:24px 16px 16px}
 .ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;padding:0 8px}
 .ph b{font:700 26px/1.2 var(--sans);letter-spacing:.005em}
-.ph span{font-size:14px;color:#444}
+.ph span{font-size:14px;color:#555}
 #map{display:block;width:100%;height:auto}
 .train{transition:offset-distance 1s linear}
 #map .mark{transition:fill .3s}
@@ -185,7 +190,7 @@ html[data-kbd] #tostation:focus-visible{outline:3px solid var(--yellow);outline-
 #depot-fib[data-state=closed] .state{fill:var(--red);font-weight:700;letter-spacing:.06em}
 #depot-fib[data-state=closed] .s2{fill:#555;font-weight:400;letter-spacing:0}
 .status,.next,.then,.mh,.strips,.full{display:none}
-footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.875rem;line-height:1.45;color:#444} /* the end of the page scrolls above the phone's tab bar */
+footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.875rem;line-height:1.45;color:var(--muted)} /* the end of the page scrolls above the phone's tab bar */
 
 /* narrow desktop: the platform tiles go under the board */
 @media (min-width:761px) and (max-width:1180px){
@@ -220,7 +225,7 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   main>.wrap{width:100%}
   .hall,.board{display:contents}
   main>*,.hall>*,.board>*{order:8}
-  .status{order:1;display:block;padding:16px;background:var(--yellow);color:var(--navy)}
+  .status{order:1;display:block;padding:16px;background:var(--yellow);color:var(--on-yellow)}
   .status b{display:block;font:700 26px/1.2 var(--sans);letter-spacing:.005em}
   .status small{display:block;margin-top:4px;font-size:14px;line-height:1.45;letter-spacing:.01em}
   .lbl{color:var(--dim)}
@@ -231,22 +236,22 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .next .countdown{font:700 36px/1 var(--mono);color:var(--yellow)}
   .r2{display:flex;align-items:center;gap:12px;margin-top:12px}
   .next .next-time,.pt{font:700 16px/1 var(--mono);color:var(--yellow)}
-  .chip{padding:6px 8px;background:var(--yellow);color:var(--navy);font:700 14px/1 var(--mono);letter-spacing:.1em}
-  .plb{margin-left:auto;font:700 14px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+  .chip{padding:6px 8px;background:var(--yellow);color:var(--on-yellow);font:700 14px/1 var(--mono);letter-spacing:.1em}
+  .plb{margin-left:auto;font:700 14px/1 var(--mono);color:var(--dim)}
   .lamps{gap:3px}
-  .lamps b{width:19px;height:19px;font-size:11.5px}
+  .lamps b{width:22px;height:22px}
   .rows{order:3;padding:16px 16px 0;background:var(--navy);color:#fff;border-top:2px solid var(--rule)}
   .then{display:block;margin-bottom:8px}
-  .row{grid-template-columns:52px 24px minmax(0,1fr) auto auto;gap:0 8px;min-height:44px;padding:4px 0;border-top:1px solid var(--rule)}
+  .row{grid-template-columns:52px 28px minmax(0,1fr) auto auto;gap:0 8px;min-height:44px;padding:4px 0;border-top:1px solid var(--rule)}
   .row .flap{display:none}
   .pt,.pn{position:static;width:auto;height:auto;clip-path:none}
   .pt{white-space:nowrap}
   .pn{display:block;font:700 16px/1.2 var(--sans);letter-spacing:.01em;overflow-wrap:anywhere}
-  .row .bul,.ar .bul{width:24px;height:24px;border-width:3px;font-size:10px}
+  .row .bul{width:28px;height:28px;border-width:3px}
   .row .lamps{grid-area:1/5}
   .row .rem{grid-area:1/4}
   /* other services: no time cell, the remark sits under the name, lamps stay on the right */
-  #other-rows .row{grid-template-columns:24px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 12px;padding:8px 0}
+  #other-rows .row{grid-template-columns:28px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:0 12px;padding:8px 0}
   #other-rows .t{display:none}
   #other-rows .bul{grid-area:1/1/3/2}
   #other-rows .tr{grid-area:1/2}
@@ -258,21 +263,21 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .key b{width:12px;height:12px}
   .info{order:5}
   .info .wrap{gap:12px;min-height:0;padding:12px 16px}
-  .info .tag b{width:18px;height:18px;font-size:13px}
+  .info .tag b{width:20px;height:20px;font-size:14px}
   #info{font-size:14px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fold{margin:8px 16px 0;background:var(--navy);color:#fff}
   #other{order:6}
   #arrivals{order:7}
   .fold summary{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:16px;cursor:pointer}
   .fold summary b{font:700 17px/1.2 var(--sans)}
-  .fold summary small{font:400 14px/1 var(--mono);color:#c8d2ea;white-space:nowrap}
+  .fold summary small{font:400 14px/1 var(--mono);color:var(--dim);white-space:nowrap}
   .fold ol{padding:0 16px 8px}
-  .ar{grid-template-columns:52px 24px minmax(0,1fr) auto;gap:0 12px;min-height:44px;padding:4px 0;border-bottom:0;border-top:1px solid var(--rule)}
+  .ar{grid-template-columns:52px 28px minmax(0,1fr) auto;gap:0 12px;min-height:44px;padding:4px 0;border-bottom:0;border-top:1px solid var(--rule)}
   .ar span+span{font:700 16px/1.2 var(--sans)}
   .ar b{font-size:16px}
   .chev{width:9px;height:9px;border-right:3px solid;border-bottom:3px solid;transform:rotate(45deg);margin:-4px 4px 0 2px}
   details[open]>summary .chev{transform:rotate(-135deg);margin-top:4px}
-  .mh{display:flex;align-items:center;gap:12px;margin:32px 0 16px;padding:14px 16px;background:var(--yellow);color:var(--navy);
+  .mh{display:flex;align-items:center;gap:12px;margin:32px 0 16px;padding:14px 16px;background:var(--yellow);color:var(--on-yellow);
     font:700 20px/1 var(--sans);letter-spacing:.01em}
   .mh .ic{width:20px;height:20px}
 
@@ -284,7 +289,7 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .bd{display:flex;flex-direction:column;align-items:flex-start;padding:12px 8px 0 12px}
   .plat h3{display:contents;font:700 14px/1.2 var(--sans);letter-spacing:0}
   .bd p{order:1;margin:4px 0 8px;font-size:14px;line-height:1.2}
-  .plat h3 .tg{order:2;margin-bottom:8px;padding:0 5px;font:700 11px/16px var(--mono);letter-spacing:.04em}
+  .plat h3 .tg{order:2;margin-bottom:8px;padding:0 5px;font:700 14px/20px var(--mono)}
   .nx{order:3;display:block;font:700 14px/1.2 var(--sans)}
   .stats{grid-template-columns:1fr 1fr;gap:8px}
   .stat{padding:16px}
@@ -296,26 +301,26 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .strips{display:block}
   .leg{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px;font-size:14px;line-height:1.2}
   .leg span{display:inline-flex;align-items:center;gap:8px}
-  .line{background:#fff;margin-top:8px;border-left:8px solid var(--c)}
+  .line{background:var(--card);margin-top:8px;border-left:8px solid var(--c)}
   /* the count and age sit under the name (as the remark of an other service): a long name keeps one line at 375 px */
-  .line summary{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 12px;align-items:center;
+  .line summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;
     padding:12px 16px 12px 12px;list-style:none;cursor:pointer}
   .line summary .bullet{grid-area:1/1/3/2}
   .line summary .chev{grid-area:1/3/3/4}
   .line summary::-webkit-details-marker{display:none}
-  .bullet{width:24px;height:24px;border-width:3px;font-size:10px}
+  .bullet{width:28px;height:28px;border-width:3px}
   .line-name{font:700 17px/1.2 var(--sans);letter-spacing:.005em}
-  .sum{grid-area:2/2;font:400 14px/1.2 var(--mono);color:#444;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sum{grid-area:2/2;font:400 14px/1.2 var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .line[data-state] .sum::before{margin-right:8px;padding:3px 6px;font-weight:700;letter-spacing:.1em}
   .line[data-state=late] .sum::before{content:"DELAYED";background:var(--red);color:#fff}
   .line[data-state=closed] .sum::before{content:"CLOSED";background:#555;color:#fff}
-  .line[data-state=maintenance] .sum::before{content:"MAINTENANCE";display:block;width:max-content;margin:0 0 4px;padding:1px 4px;border:2px solid var(--navy);color:var(--navy);letter-spacing:.04em}
+  .line[data-state=maintenance] .sum::before{content:"MAINTENANCE";display:block;width:max-content;margin:0 0 4px;padding:1px 4px;border:2px solid var(--title);color:var(--title);letter-spacing:.04em}
   .line[data-state=closed]{border-left-style:dashed;border-left-color:#999}
   .line[data-state=closed] .bullet{border-style:dashed;border-color:#999;color:#555}
-  .lcap{padding:0 16px 8px 48px;font-size:14px;line-height:1.45;color:#444}
+  .lcap{padding:0 16px 8px 52px;font-size:14px;line-height:1.45;color:var(--muted)}
   .lcap[data-wagon]::after{content:" · now loading: " attr(data-wagon);font:700 .875rem/1.3 var(--mono)}
-  .line li{display:grid;grid-template-columns:24px minmax(0,1fr) auto 30px;gap:0 12px;align-items:center;
-    padding:8px 16px 8px 12px;border-top:1px solid #e3e3e3;font-size:15px;line-height:1.2}
+  .line li{display:grid;grid-template-columns:28px minmax(0,1fr) auto 30px;gap:0 12px;align-items:center;
+    padding:8px 16px 8px 12px;border-top:1px solid var(--line);font-size:15px;line-height:1.2}
   .mk{justify-self:center;width:9px;height:6px;background:var(--c)}
   .transfer .mk{width:15px;height:15px;border:3px solid #000;border-radius:50%;background:#fff}
   .sealed .mk,.mk.seal{width:15px;height:15px;border:1.5px solid #555;border-radius:50%;
@@ -323,24 +328,27 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
   .line li.ind .nm{padding-left:14px}
   .line li[data-state=stale] .mk{background:#fff;outline:2px solid #000;outline-offset:-2px}
   .line li[data-state=unknown]:not(.sealed) .mk{background:#fff;outline:2px solid #767676;outline-offset:-2px}
-  .line li[data-state=unknown] .age{color:#767676}
+  .line li[data-state=unknown] .age{color:var(--muted)}
   .line li[data-state=late] .mk{background:var(--red);border-color:var(--red)}
-  .line li[data-state=late] .age{color:var(--red);font-weight:700}
+  .line li[data-state=late] .age{color:var(--alert);font-weight:700}
   .line li[data-state=maintenance] .mk{border:3px solid var(--navy);background:#fff}
-  .line li[data-state=maintenance] .tgs::after{content:"MAINTENANCE";padding:1px 4px;border:2px solid var(--navy);
-    color:var(--navy);font:700 .875rem/1 var(--mono)}
-  .line li[data-state=closed]{color:#555}
+  .line li[data-state=maintenance] .tgs::after{content:"MAINTENANCE";padding:1px 4px;border:2px solid var(--title);
+    color:var(--title);font:700 .875rem/1 var(--mono)}
+  .line li[data-state=closed]{color:var(--muted)}
   .line li[data-state=closed] .mk{border-color:#999;opacity:.6}
   .name{font-weight:700}
-  .nm[data-note]::after{content:attr(data-note);display:block;font-size:.875rem;color:#444}
-  .line .sb,.line .on{margin-left:8px;font-size:14px;color:#555}
+  .nm[data-note]::after{content:attr(data-note);display:block;font-size:.875rem;color:var(--muted)}
+  .line .name{margin-right:8px}
+  .line .sb,.line .on{font-size:14px;color:var(--muted)}
   .tgs{display:inline-flex;gap:5px}
-  .line .age{text-align:right;white-space:nowrap;font:400 14px/1 var(--mono);color:#333}
+  .line .sb{display:inline-block} /* a long subtitle goes to the next line */
+  .line li[data-state=maintenance] .tgs{flex-wrap:wrap;justify-content:flex-end;max-width:112px}
+  .line .age{text-align:right;white-space:nowrap;font:400 14px/1 var(--mono);color:var(--muted)}
 
   /* Full map button with the train-spotter duck; the wall map opens under it and scrolls sideways */
   .spotwrap{margin-top:32px}
   .spot{right:70px;top:-28px;width:50px}
-  .full{display:flex;justify-content:space-between;align-items:center;padding:16px;background:var(--yellow);color:var(--navy);
+  .full{display:flex;justify-content:space-between;align-items:center;padding:16px;border:2px solid var(--title);background:var(--card);color:var(--title);
     font:700 20px/1.15 var(--sans);text-decoration:none}
   .full .ic{width:24px;height:24px}
   .mapframe.open{display:block;overflow-x:auto;margin-top:8px;border-width:6px;padding:12px 10px}
@@ -361,20 +369,20 @@ footer{padding-block:0 calc(32px + env(safe-area-inset-bottom,0px));font-size:.8
 @media (max-width:760px){.cars{gap:3px}.cars i{width:15px;height:10px}.cargo{font-size:14px;letter-spacing:0}}
 /* platform codes (2026-12-12): Glance and ink share platform 2 as 2A and 2B, as in the station */
 .num i{font-style:normal;font-size:.5em;vertical-align:.9em;margin-left:.04em}
-.lamps b{font-size:13px;letter-spacing:0}
-.wagons::before{content:"Y";flex:none;display:grid;place-items:center;width:18px;height:18px;background:var(--yellow);color:var(--navy);font:700 11px/1 var(--sans)}
+.lamps b{font-size:14px;letter-spacing:0}
+.wagons::before{content:"Y";flex:none;display:grid;place-items:center;width:20px;height:20px;background:var(--yellow);color:var(--on-yellow);font:700 14px/1 var(--sans)}
 /* raised controls (house_style ch. 6, duck_station decisions "Raised controls", 2026-12-18): a control the user selects
-   has 4 px corners and a hard shadow 4 px below and to the left in the text colour of its ground (navy on the grey page);
+   has 4 px corners and a hard shadow 4 px below and to the left in the text colour of its ground (--title on the page);
    open or pressed, it moves into its shadow. Blocks, tiles and fold sections stay square and flat. */
-.full{border-radius:4px;box-shadow:-4px 4px 0 var(--navy);min-height:44px}
+.full{border-radius:4px;box-shadow:-4px 4px 0 var(--title);min-height:44px}
 .full:active,.full[aria-expanded=true]{transform:translate(-4px,4px);box-shadow:none}
 /* offline (NB.age in the header script sets data-age on <html>; app.js offline() writes the texts): the station shows
    Camera lost, the hall shows no trains. Lamps off, wagons gone, NO SIGNAL in a red frame, the status line red. */
-[data-age=offline] .board .rem,[data-age=offline] #next-dep .chip{border:2px solid var(--red);background:rgba(186,12,47,.25);color:#fff;font-weight:700;letter-spacing:.14em}
+[data-age=offline] .board .rem,[data-age=offline] #next-dep .chip{border:2px solid var(--alert-on-navy);background:rgba(186,12,47,.25);color:#fff;font-weight:700;letter-spacing:.14em}
 [data-age=offline] .board .rem{text-align:center}
 [data-age=offline] .lamps b.on{background:var(--off);color:#56678f}
 [data-age=offline] .wagons{display:none}
 [data-age=offline] .flap.y b,[data-age=offline] .board .pt,[data-age=offline] #next-dep .countdown,[data-age=offline] #next-dep .next-time{color:#5d6b8f}
-[data-age=offline] .plat .due{color:var(--red);font-weight:700}
+[data-age=offline] .plat .due{color:var(--alert);font-weight:700}
 [data-age=offline] .status{background:var(--red);color:#fff}
 @media (max-width:760px){[data-age=offline] .board .rem{padding:4px 5px;letter-spacing:0}}
