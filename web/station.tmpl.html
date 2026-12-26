@@ -7,16 +7,16 @@ if (/^#(board|map|departures|platforms)$/.test(location.hash)) location.replace(
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
 <title>Central · data railway</title>
 <meta name="description" content="A living pixel station for the data plumbing behind htunteza.com, with its departure hall. Not a serious page.">
-<meta name="theme-color" content="#00205B">
+<meta name="theme-color" content="#00205B" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D3F85" media="(prefers-color-scheme: dark)">
 <link rel="preload" href="fonts/ahn.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="duck.svg" type="image/svg+xml">
 <!--HEADER:HEAD-->
 <style>
 @font-face{font-family:"Atkinson Hyperlegible Next";src:url(fonts/ahn.woff2) format("woff2");font-weight:400 800;font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible Mono";src:url(fonts/ahm.woff2) format("woff2");font-weight:400 800;font-display:swap}
-:root{--navy:#00205B;--red:#BA0C2F;--yellow:#FFDC00;--grey:#F2F2F2;--cell:#0A1638;--dim:#aebbd8;--bg:#e9e5da;--hh:76px;
-  --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
-html{margin:0;height:100%;overscroll-behavior:contain;background:#9fbf7a;font:400 16px/1.45 var(--sans);color:var(--navy)}
+:root{--hh:76px} /* the colours and the fonts: header.tmpl.html */
+html{margin:0;height:100%;overscroll-behavior:contain;background:#b7bf8f;font:400 16px/1.45 var(--sans);color:var(--title)}
 /* The page scrolls as a normal document: #wrap (in flow) is as large as the scene at the current zoom, and a pan is the
    browser's own scroll. The canvases are in #view, page content that station.js keeps at the scroll position, so iOS Safari 26 draws
    the scene under its glass tab bar (it does not draw fixed content there; docs/pages.md, Research). In the rubber band
@@ -24,33 +24,31 @@ html{margin:0;height:100%;overscroll-behavior:contain;background:#9fbf7a;font:40
    header at the top edge tints the status bar navy. html and body never get overflow:hidden. No page scrollbars: they
    would cover the edge of the scene and the zoom column; the wheel, a trackpad and the keys still scroll. */
 html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
-body{margin:0;height:100%;overscroll-behavior:contain;background:#b7bf8f} /* the field colour: the plain ground before the first frame */
+body{margin:0;height:100%;overscroll-behavior:contain;background:#b7bf8f} /* the field colour, on html too: the plain ground before the first frame. The document is wider than body on a phone */
 p,h1{margin:0}
 /* the header (header.tmpl.html), fixed at the top edge on the station: Safari tints the status bar from it (as in duck_exhibition) */
 .top{position:fixed;left:0;right:0}
 /* zoom: floats on the scene, top right */
-.zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;touch-action:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:rgba(0,32,91,.9);border-top:4px solid var(--yellow)}
-.zoom #zfit{text-transform:uppercase;color:var(--dim)}
-#folt:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
+.zoom{position:fixed;top:calc(var(--hh) + 12px);right:calc(12px + var(--sar));z-index:8;touch-action:none;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:8px 8px 12px 12px;background:var(--panel);border-top:4px solid var(--yellow)}
+#folt:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 /* Sound: raised when off; pressed (into its shadow, .rb[aria-pressed]) with the sound waves when on, as the exhibition's Sound control */
 #zsnd .x,#zsnd[aria-pressed=true] .w{opacity:0}#zsnd[aria-pressed=true] .x{opacity:1} /* Mute: raised = sound on (waves), pressed = muted (a cross) */
 .zoom span{margin:-4px 0;text-align:center;color:var(--yellow);font:700 14px/1 var(--mono)}
-.dep li b{width:auto;min-width:20px;padding:0 4px;border-radius:10px}
 /* the way into the departure hall: a line at the foot of the departures panel. The hall page grows out of this panel. */
-.dep .more{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;margin:12px 0 4px 4px;padding:0 12px;border-radius:4px;background:var(--yellow);color:var(--navy);box-shadow:-4px 4px 0 #CFDBF2;font:700 14px/1.15 var(--sans);letter-spacing:.04em;text-transform:uppercase;text-decoration:none}
+.dep .more{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;margin:12px 0 4px 4px;padding:0 12px;border-radius:4px;background:var(--yellow);color:var(--on-yellow);box-shadow:-4px 4px 0 var(--pale);font:700 16px/1.15 var(--sans);text-decoration:none}
 .dep .more:active{transform:translate(-4px,4px);box-shadow:none}
 .dep .more svg{width:15px;height:15px}
 .dep .more:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 .dep.folded .more{margin-top:10px}
 /* the follow chip: under the header, clear of the zoom column; the line code, one status sentence, Stop */
-.fol{position:fixed;z-index:8;top:calc(var(--hh) + 12px);left:calc(12px + var(--sal));right:calc(88px + var(--sar));max-width:520px;display:flex;align-items:center;gap:8px;padding:6px 10px 8px 8px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff}
+.fol{position:fixed;z-index:8;top:calc(var(--hh) + 12px);left:calc(12px + var(--sal));right:calc(88px + var(--sar));max-width:520px;display:flex;align-items:center;gap:8px;padding:6px 10px 8px 8px;border-left:4px solid var(--yellow);background:var(--panel);color:#fff}
 .fol[hidden]{display:none}
 #folt{flex:1;display:flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:inherit;font:700 14px/1.2 var(--sans);text-align:left;cursor:pointer}
-#folt b{flex:none;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
+#folt b{flex:none;min-width:22px;height:22px;padding:0 4px;display:grid;place-items:center;border-radius:2px;font:700 14px/1 var(--sans)}
 #fols{flex:none;width:auto;padding:0 12px;font:700 14px/1 var(--sans)}
 @media (max-width:600px){.zoom{right:calc(8px + var(--sar));top:calc(var(--hh) + 8px)}.zoom span{display:none}.fol{top:calc(var(--hh) + 8px);left:calc(8px + var(--sal));right:calc(80px + var(--sar))}}
 @media (hover:hover){.dep .more:hover{text-decoration:underline}}
-@media (pointer:coarse){.dep .more{min-height:44px}}
+@media (pointer:coarse){.dep .more{min-height:44px}.dep .hd{min-height:44px;margin:-7px 0 -8px}} /* the head of the panel fills the padding: a 44 px touch area */
 *{box-sizing:border-box}
 /* the picture of the scene: #view, absolute at the top left of #wrap and moved to the scroll position by station.js;
    it takes no room in the flow: #sizer in #wrap carries the scroll range and the train tags. The panels, the zoom and the ticket are
@@ -68,26 +66,22 @@ p,h1{margin:0}
 #wrap{position:relative;display:flow-root;width:max-content;min-width:100%;min-height:100%;touch-action:pan-x pan-y}
 #sizer{position:relative;flex:none}
 #hud{position:absolute;left:0;top:0;width:0;height:0}
-.plate{position:absolute;left:0;top:0;display:flex;gap:8px;align-items:center;padding:6px 9px;background:var(--navy);color:#fff;white-space:nowrap;cursor:pointer;border:0;font:inherit;text-align:left}
-.plate>b{width:28px;height:28px;display:grid;place-items:center;background:var(--yellow);color:var(--navy);font:700 16px/1 var(--sans)}
-.plate strong{display:block;font-size:14px;line-height:1.15}
-.plate small{display:block;font-size:11.5px;color:var(--dim);line-height:1.2}
 /* train tags are buttons that ride with the trains: raised as chips (3 px shadow), under 40 px tall so they do not hide the trains (as pixel_station) */
-.ttag{position:absolute;left:0;top:0;display:flex;gap:6px;align-items:center;padding:3px 8px 3px 3px;background:rgba(255,255,255,.95);border:2px solid #00205B;border-radius:4px;color:#00205B;font:700 14px/1 var(--sans);white-space:nowrap;cursor:pointer;box-shadow:-3px 3px 0 var(--navy)}
+.ttag{position:absolute;left:0;top:0;display:flex;gap:6px;align-items:center;padding:3px 8px 3px 3px;background:rgba(255,255,255,.95);border:2px solid #00205B;border-radius:4px;color:#00205B;font:700 14px/1 var(--sans);white-space:nowrap;cursor:pointer;box-shadow:-3px 3px 0 #00205B} /* a sign in the scene: the same by day and night */
+.ttag:focus-visible{outline:3px solid #00205B;outline-offset:0;box-shadow:0 0 0 6px var(--yellow)}
 .ttag:active{translate:-3px 3px;box-shadow:none} /* the translate property: station.js sets the inline transform that places the tag */
-.ttag>b{min-width:22px;height:22px;padding:0 3px;display:grid;place-items:center;border-radius:2px;font:700 13px/1 var(--sans)}
-.plate .led{display:block;margin-top:3px;padding:2px 5px;background:#000;color:#ffb000;font:700 11px/1.2 var(--mono);letter-spacing:.04em;font-style:normal}
-.tip{position:fixed;z-index:9;max-width:300px;display:flex;background:#fff;color:var(--navy);font-size:14px;line-height:1.45;border:2px solid var(--navy);pointer-events:auto;cursor:pointer;overflow:hidden}
-.tip .stub{flex:none;width:44px;display:grid;place-items:start center;padding-top:12px;background:var(--navy);color:var(--yellow);font:700 18px/1 var(--sans);border-right:2px dashed #fff}
+.ttag>b{min-width:22px;height:22px;padding:0 3px;display:grid;place-items:center;border-radius:2px;font:700 14px/1 var(--sans)}
+.tip{position:fixed;z-index:9;max-width:300px;display:flex;background:var(--card);color:var(--title);font-size:14px;line-height:1.45;border:2px solid var(--title);pointer-events:auto;cursor:pointer;overflow:hidden}
+.tip .stub{flex:none;width:44px;display:grid;place-items:start center;padding-top:12px;background:var(--navy);color:var(--yellow);font:700 18px/1 var(--sans);border-right:2px dashed var(--card)}
 .tip .body{padding:10px 12px 11px}
 .tip b{font-weight:700}
-.tip small{display:block;margin-top:4px;color:#4a5878}
+.tip small{display:block;margin-top:4px;color:var(--muted)}
 .ttag.mini{padding:3px}
 .ttag::before{content:"";position:absolute;inset:-8px} /* a 44 px tap area around the chip */
 /* phones: a tag is the code chip only, so four trains do not cover a fifth of the scene. A tap opens the ticket. */
 @media (max-width:600px){.ttag{padding:3px}.ttag>span{display:none}}
 .tip[hidden]{display:none}
-.wxbox{position:fixed;left:calc(12px + var(--sal));bottom:max(12px,var(--sab));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
+.wxbox{position:fixed;left:calc(12px + var(--sal));bottom:max(12px,var(--sab));z-index:8;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:150px;max-width:230px;padding:9px 12px 10px;border:0;border-left:4px solid var(--yellow);background:var(--panel);color:#fff;font:400 14px/1.3 var(--sans);text-align:left;cursor:pointer}
 .wxbox[hidden]{display:none}
 .wxbox .city{font-weight:700;font-size:14px;letter-spacing:.01em}
 .wxbox .now{font-size:14px}
@@ -96,13 +90,13 @@ p,h1{margin:0}
 .wxbox small.aur{color:#8ff0b8}
 .wxbox:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 @media (max-width:600px){.wxbox{left:calc(8px + var(--sal));bottom:max(8px,var(--sab));min-width:0;padding:7px 10px 8px}.wxbox .t{font-size:17px}}
-.dep{position:fixed;right:calc(12px + var(--sar));bottom:max(12px,var(--sab));z-index:8;width:270px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans)}
-.dep h2{margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.dep{position:fixed;right:calc(12px + var(--sar));bottom:max(12px,var(--sab));z-index:8;width:270px;padding:8px 12px 9px;border-left:4px solid var(--yellow);background:var(--panel);color:#fff;font:400 14px/1.3 var(--sans)}
+.dep h2{margin:0;font:700 14px/1.2 var(--sans);color:var(--dim)}
 .dep .hd{display:flex;align-items:center;gap:8px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .dep .hd i{margin-left:auto;font-style:normal;color:var(--dim);font-size:14px}
 .dep ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px}
-.dep li{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;align-items:baseline}
-.dep li b{display:grid;place-items:center;width:20px;height:20px;background:var(--yellow);color:var(--navy);font:700 12px/1 var(--sans);border-radius:50%}
+.dep li{display:grid;grid-template-columns:28px 1fr;gap:2px 8px;align-items:baseline}
+.dep li b{display:grid;place-items:center;width:28px;height:22px;background:var(--yellow);color:var(--on-yellow);font:700 14px/1 var(--sans);border-radius:11px}
 .dep li span{font-weight:700}
 .dep li em{grid-column:2;font:700 14px/1.2 var(--mono);font-style:normal;color:#ffb000}
 .dep li em.flip{animation:depflip .15s ease-out}

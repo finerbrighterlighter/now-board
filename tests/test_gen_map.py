@@ -447,7 +447,8 @@ def _web(name):
 def test_theme_colour_and_sticky_header():
     # Owner decision R5: navy browser chrome; the header stays on top.
     for page in (_web("hall.html"), _web("hall.tmpl.html")):
-        assert '<meta name="theme-color" content="#00205B">' in page
+        assert '<meta name="theme-color" content="#00205B" media="(prefers-color-scheme: light)">' in page
+        assert '<meta name="theme-color" content="#1D3F85" media="(prefers-color-scheme: dark)">' in page
     css = _web("app.css")
     top = re.search(r"\.top\{([^}]*)\}", _web("header.tmpl.html")).group(1)  # one header for both pages
     assert "position:sticky" in top and "top:0" in top and "z-index:" in top

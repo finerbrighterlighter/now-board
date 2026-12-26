@@ -18,6 +18,13 @@ def _h(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()[:8]
 
 
+def test_ground_before_the_first_frame_is_one_colour():
+    # The document is wider than body on a phone (the scene pans), so html shows beside body until the scene is up.
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    html, body = (re.search(sel + r"\{margin:0;height:100%;[^}]*background:(#\w+)", page).group(1) for sel in ("\nhtml", "\nbody"))
+    assert html == body
+
+
 def test_committed_station_page_is_current():
     tmpl = (WEB / "station.tmpl.html").read_text(encoding="utf-8")
     assert (WEB / "index.html").read_text(encoding="utf-8") == render_station(tmpl)
@@ -101,7 +108,7 @@ def test_hall_is_a_page_and_old_links_go_there():
     assert head.index("location.replace(") < head.index("<title>")
     assert "/^#(board|map|departures|platforms)$/" in page
     # the hall page: its own scroll, navy bars at the top, the way back in the header
-    assert 'viewport-fit=cover' in hall and '<meta name="theme-color" content="#00205B">' in hall
+    assert 'viewport-fit=cover' in hall and '<meta name="theme-color" content="#00205B" media="(prefers-color-scheme: light)">' in hall
     assert '<a id="tostation" href="./">' in hall and '<span class="here">Departure hall</span>' in hall  # the sign names the place
     assert "traverseTo" in js and '"Escape"' in js
     for gone in ("embed", "hallframe", "postMessage", "hall:close", "frameGo", "inert", "PS.pause", "padding-bottom:110px"):

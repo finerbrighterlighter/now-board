@@ -117,7 +117,7 @@ function keys(act) {
 const ICON = { // 24 px, fill currentColor: as the Sound icon of the zoom column
   play: '<path d="M6 4l14 8-14 8z"/>', pp: '<path d="M1.5 5l9.5 7-9.5 7zM14 5h3v14h-3zM19.5 5h3v14h-3z"/>', pause: '<path d="M5 4h5v16H5zM14 4h5v16h-5z"/>',
   // Live: the REC dot (red, ringed as in the Camera lost caption) with two waves; the strokes of the Replay clock (2.2)
-  live: '<circle cx="12" cy="12" r="3.6" fill="#BA0C2F" stroke="currentColor" stroke-width="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2.2"/>',
+  live: '<circle cx="12" cy="12" r="3.6" style="fill:var(--alert-on-navy)" stroke="currentColor" stroke-width="2"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8" fill="none" stroke="currentColor" stroke-width="2.2"/>',
 };
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${ICON[k]}</svg>`;
 function css(text) { const s = document.createElement('style'); s.textContent = text; document.head.appendChild(s); }
@@ -135,9 +135,8 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 @keyframes rptrk{from{top:105%}to{top:-5%}}
 #rpcam p{position:absolute;z-index:1;left:calc(14px + var(--sal));top:14px;margin:0;color:#fff;font:700 15px/1.4 var(--mono);text-shadow:0 0 2px #000,1px 1px 0 #000;letter-spacing:.04em}
 #rpcam p svg{width:12px;height:12px;margin-right:6px;vertical-align:-1px}
-#deck{position:fixed;z-index:8;right:calc(28px + 270px + var(--sar));bottom:max(12px,var(--sab));width:440px;padding:9px 14px 11px;border-left:4px solid var(--yellow);background:rgba(0,32,91,.9);color:#fff;font:400 14px/1.3 var(--sans);touch-action:none}
-#deck .dh{display:flex;justify-content:space-between;gap:8px;margin:0;font:700 14px/1.2 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
-#deck .dh span{font-weight:400;letter-spacing:0;text-transform:none}
+#deck{position:fixed;z-index:8;right:calc(28px + 270px + var(--sar));bottom:max(12px,var(--sab));width:440px;padding:9px 14px 11px;border-left:4px solid var(--yellow);background:var(--panel);color:#fff;font:400 14px/1.3 var(--sans);touch-action:none}
+#deck .dh{display:flex;justify-content:space-between;gap:8px;margin:0;font:400 14px/1.2 var(--sans);color:var(--dim)}
 #deck #rpwh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #deck .g{display:grid;grid-template-columns:auto repeat(4,minmax(44px,1fr));gap:8px;align-items:center;margin-top:10px}
 #deck .sp{display:contents}
@@ -146,7 +145,7 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 #deck .rl{position:relative;flex:1;min-width:60px;height:44px}
 #deck .rl::before{content:"";position:absolute;left:0;right:0;top:12px;height:8px;background:#050c22;box-shadow:inset 0 2px 2px #000c,0 1px 0 #fff4}
 #deck .sc{position:absolute;left:11px;right:11px;top:34px}
-#deck .tc{position:absolute;font:700 9px/1 var(--mono);font-style:normal;color:var(--dim);transform:translateX(-50%)}
+#deck .tc{position:absolute;font:700 12px/1 var(--mono);font-style:normal;color:var(--dim);transform:translateX(-50%)}
 #deck .tc::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:5px;background:var(--dim)}
 #deck .rl input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
 #deck .rl input::-webkit-slider-runnable-track{height:44px;background:none}
@@ -174,7 +173,7 @@ html.rp .fol{top:calc(var(--hh) + 84px)}
 @media (min-width:601px) and (max-width:759px){#deck .g{gap:6px}#deck .fl b{min-width:20px;font-size:20px}} /* the narrow corner: the clock shrinks, the buttons keep 44 px */
 @media (max-width:600px){#deck{left:calc(8px + var(--sal));right:calc(8px + var(--sar));width:auto;bottom:calc(max(8px,var(--sab)) + 8px + var(--barh,64px));padding:8px 10px 9px}
   #deck .dh,#deck .ev{display:none}#deck .g{margin-top:0}
-  #deck .tk{margin-top:8px}#rpcam p{font-size:12px;top:10px;left:calc(10px + var(--sal))}}
+  #deck .tk{margin-top:8px}#rpcam p{font-size:14px;top:10px;left:calc(10px + var(--sal))}}
 @media (prefers-reduced-motion:reduce){#rpcam i{animation:none}}
 `;
 
@@ -242,10 +241,10 @@ function deck(api) {
         m.save(); m.beginPath(); m.rect(0, 0, xf, base_); m.clip(); m.strokeStyle = 'rgba(207,219,242,.3)'; m.beginPath();
         for (let x = -base_; x < xf; x += 7) { m.moveTo(x, base_); m.lineTo(x + base_, 0); }
         m.stroke(); m.restore();
-        if (xf > 80) { m.fillStyle = '#CFDBF2'; m.font = '400 12px "Atkinson Hyperlegible Next",sans-serif'; m.fillText('No record', 4, 12); }
+        if (xf > 80) { m.fillStyle = '#BFD0F2'; m.font = '400 12px "Atkinson Hyperlegible Next",sans-serif'; m.fillText('No record', 4, 12); }
       }
-      for (const [rows, li, hh] of [[E.c, 2, 7], [E.a, 1, 18]]) for (const r_ of rows) { m.fillStyle = (COL[r_[li]] || '#CFDBF2').replace('#00205B', '#8FA8E0'); m.globalAlpha = hh < 10 ? 0.6 : 1; m.fillRect(Math.round(X(r_[0])), base_ - hh, 2, hh); }
-      m.globalAlpha = 1; m.fillStyle = '#CFDBF2'; m.fillRect(0, base_, w, 1); m.font = '700 11px "Atkinson Hyperlegible Mono",monospace'; m.textAlign = 'center';
+      for (const [rows, li, hh] of [[E.c, 2, 7], [E.a, 1, 18]]) for (const r_ of rows) { m.fillStyle = (COL[r_[li]] || '#BFD0F2').replace('#00205B', '#8FA8E0'); m.globalAlpha = hh < 10 ? 0.6 : 1; m.fillRect(Math.round(X(r_[0])), base_ - hh, 2, hh); }
+      m.globalAlpha = 1; m.fillStyle = '#BFD0F2'; m.fillRect(0, base_, w, 1); m.font = '700 12px "Atkinson Hyperlegible Mono",monospace'; m.textAlign = 'center';
       const step = w < 360 ? 6 : 3;
       for (let k = Math.ceil(E.from / H) * H; k <= E.to; k += H) { const hh = +F.hm(k).slice(0, 2); if (hh % step) continue; const x = X(k); m.fillRect(Math.round(x), base_, 1, 4); m.fillText(String(hh).padStart(2, '0'), Math.min(w - 8, Math.max(8, x)), h - 2); }
     }
@@ -332,7 +331,7 @@ function deck(api) {
 
 // ---- the hall: hall.html?at=T shows the board at T. app.js gives show(board, T): its own rules paint the hall ----
 const HALL_CSS = `
-.rpb{position:relative;display:flex;align-items:center;gap:14px;max-width:1180px;margin:12px auto 0;padding:8px 12px 8px 14px;border-left:4px solid var(--yellow);background:var(--navy);color:#fff;font:400 15px/1.35 var(--sans);box-shadow:4px 4px 0 rgba(0,0,0,.18)}
+.rpb{position:relative;display:flex;align-items:center;gap:14px;max-width:1180px;margin:12px auto 0;padding:8px 12px 8px 14px;border-left:4px solid var(--yellow);background:var(--navy);color:#fff;font:400 15px/1.35 var(--sans)}
 .rpb p{flex:1;margin:0}.rpb b{font-weight:700}
 .rpb .rb{flex:none}
 #arr-rows li.at{margin:0 -8px;padding-left:8px;padding-right:8px;outline:3px solid #fff;outline-offset:-3px;background:#1D4DA3}

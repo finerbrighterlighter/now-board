@@ -1,6 +1,14 @@
 <style>
 /* The header of both pages (station and departure hall): one source, so the move between the pages shows one header that stays.
    gen/gen_map.py puts this style into both pages, the script into both heads, and the header into both bodies. */
+/* Metro (~/Sandbox/metro/METRO.md, variant "Station"): the values are from its tokens.css; both pages take them from here.
+   --navy and --red are blocks with light text, --title and --alert are text colours (--alert-on-navy on a navy block), --pale is the shadow and the quiet text
+   on navy. The scene (station.js), the split-flap cells and the LED colours are artwork: they do not follow the scheme. */
+:root{color-scheme:light dark;--navy:#00205B;--yellow:#FFDC00;--on-yellow:#00205B;--red:#BA0C2F;--pale:#BFD0F2;--dim:#BFD0F2;--panel:rgba(0,32,91,.9);
+  --page:#F2F2F2;--card:#FFF;--text:#000;--title:#00205B;--muted:#555;--line:#DDD;--alert:#BA0C2F;--alert-on-navy:#FF8593;--cell:#0A1638;
+  --sans:"Atkinson Hyperlegible Next",Verdana,sans-serif;--mono:"Atkinson Hyperlegible Mono",ui-monospace,monospace}
+@media screen and (prefers-color-scheme:dark){:root{--navy:#1D3F85;--yellow:#E9C400;--panel:rgba(29,63,133,.92);
+  --page:#0D121C;--card:#1A2231;--text:#E4E9F2;--title:#BFD0F2;--muted:#A9B4C6;--line:#36435C;--alert:#FF8593;--alert-on-navy:#FFA3AD}}
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 /* sticky on the hall; the station makes it fixed. The page runs under the status bar (viewport-fit=cover): the header pads
    for it, so Safari tints the status bar navy. The shadow paints navy above the page when it bounces at the top. */
@@ -12,6 +20,8 @@
    wherever it fits; the hall on a phone shows the logo duck alone, beside the Station button. gen/gen_map.py inlines the
    files from station/house-style/ (the server allowlist has no path for them); a test compares them with house_style. */
 .top .logo{flex:none;display:flex;align-items:center;padding:6px 0}
+.top .logo:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+@media (pointer:coarse){.top .logo{min-width:44px;min-height:44px}}
 .top .logo svg{display:block;height:28px;width:auto}
 .top .logo .dk{display:none}
 .top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -25,7 +35,7 @@
 #clock b::after{content:"";position:absolute;inset:50% 0 auto;height:1px;background:#000}
 #clock b.f{animation:flipx .22s ease-out}
 @keyframes flipx{from{transform:rotateX(90deg)}}
-#status{margin:5px 0 0;font-size:14px;line-height:1.2;color:#d5dcee;letter-spacing:.02em}
+#status{margin:5px 0 0;font-size:14px;line-height:1.2;color:var(--pale);letter-spacing:.02em}
 @media (max-width:600px){.top .bar{gap:8px;padding:6px 16px}.top .logo svg{height:24px}
   #status{display:none}.top .clk{gap:12px}#duck-status svg{width:30px} /* 12 px: the dark sign plate of the duck must not run into the dark clock cell */
   #clock{gap:2px}#clock b{width:18px;height:28px;font:700 18px/28px var(--mono)}
@@ -37,16 +47,15 @@
 @media (max-width:600px){[data-page=hall] .top .logo .lk{display:none}[data-page=hall] .top .logo .dk{display:block}[data-page=hall] #tostation{margin-left:0}[data-page=hall] #tostation+.clk{margin-left:auto}}
 @media (prefers-reduced-motion:reduce){#clock b.f{animation:none}}
 /* Raised: the one button style of the station controls (zoom column, follow chip, replay deck) and of the LIVE button of the
-   hall replay banner. Pressed (into the shadow and white, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
-.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid #CFDBF2;border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 #CFDBF2}
+   hall replay banner. Pressed (into the shadow and yellow, aria-pressed): an option that is on (Sound, a speed). Disabled: it cannot act now. */
+.rb{width:44px;height:40px;padding:0;display:inline-grid;place-items:center;border:2px solid var(--pale);border-radius:4px;background:var(--navy);color:#fff;font:700 18px/1 var(--mono);text-decoration:none;cursor:pointer;box-shadow:-4px 4px 0 var(--pale)}
 .rb:active,.rb[aria-pressed=true]{transform:translate(-4px,4px);box-shadow:none}
-.rb[aria-pressed=true]{background:#fff;color:var(--navy)} /* on: pressed in and lit (Sound on, the chosen speed) */
-.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 #CFDBF2}
-.rb:focus-visible{background:var(--yellow);color:var(--navy);outline:3px solid var(--yellow);outline-offset:2px}
-.rb[aria-pressed=true]:focus-visible{background:#fff} /* a held button that is on stays white; focus shows as the ring */
+.rb[aria-pressed=true]{background:var(--yellow);color:var(--on-yellow);border-color:var(--yellow)} /* on: pressed in and lit */
+.rb:disabled{opacity:.4;cursor:default;transform:none;box-shadow:-4px 4px 0 var(--pale)}
+.rb:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
 .rb.tx{font:700 14px/1 var(--mono);letter-spacing:.04em}
 .rb svg{width:22px;height:22px}
-@media (hover:hover){.rb:not(:disabled):hover{background:var(--yellow);color:var(--navy)}}
+@media (hover:hover){.rb:not(:disabled,[aria-pressed=true]):hover{background:var(--pale);color:#00205B}}
 @media (pointer:coarse){.rb{height:44px}}
 /* The move between the pages: a cross-document view transition. The hall opens out of the departures panel and closes back
    into it; the header stays. Reduced motion: no transition. A browser without view transitions just loads the page. */

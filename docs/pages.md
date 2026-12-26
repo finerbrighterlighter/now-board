@@ -307,7 +307,7 @@ The Mute button (a speaker) is raised while the sound is on, the default; presse
 | A Yard or line train stops | A soft chime (1.8 s); a pitch per line on a pentatonic scale from C4 (Yard, then the lines in the `COL` order) |
 | A shuttle leaves | Two short notes (E5, C5) |
 
-The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the first tap on the page. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it has a white fill and shows the sound waves.
+The volume is low. The page makes no sound while the tab is hidden. A browser starts audio only after a tap: the first tap on the page. Like the exhibition's Sound control, the pressed button sits in its shadow; on, it has a yellow fill and shows the cross.
 
 #### Destination signs
 
@@ -394,14 +394,14 @@ The station can play back the last 24 h (owner pick C "Tape deck", 2026-12-20; m
 | Hall | `hall.html?at=T`: a replay banner with LIVE under the header (in the page flow: it scrolls away and hides no content), the flap clock at T, the status "Replay of HH:MM · N ago", the board at T, and the last arrival at T marked in the arrivals log. "Station" and Escape go back to `./?at=T` |
 | Link | `?at=` (UTC ISO time) on both pages opens the replay at that time, paused. The station writes it into its address when the visitor opens the hall from the replay |
 
-Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-shot button (zoom, Fit, Replay/Live) acts once and never stays pressed; Replay/Live shows the action that it does. A held button (Play, Mute) shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a white fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
+Buttons (one style: Raised, `.rb` in `web/header.tmpl.html`). Two kinds. A one-shot button (zoom, Fit, Replay/Live) acts once and never stays pressed; Replay/Live shows the action that it does. A held button (Play, Mute) shows "on" as pressed (`aria-pressed`): the button sits in its shadow and has a yellow fill with navy text (the chosen speed, Sound on). A control that cannot act is disabled, not hidden.
 
 | Control | Icon | Label | Key | Enabled when | Does |
 |---|---|---|---|---|---|
 | Replay (top of the zoom column, live) | clock with a back arrow | Replay | none | always | Opens the deck 1 h before the end of the tape and plays at 60x |
 | Live (the same place, replay) | red dot with two waves (the strokes of the Replay clock) | Live | L | always | Closes the deck; the scene is live again |
 | Speed | the varispeed fader: a ribbed cap in a dark slot, marks 1, 10, 60, 600; a 3-digit tape counter shows the speed (`060 x`); each wheel steps through the digits between, with the header clock's flap (no flap with reduced motion, as the clock) | Speed (a range control, value text "60 times") | the fader's own arrow keys | always | Sets the tape speed, 1x to 600x on a log scale, rounded to counter values (whole numbers below 100, then steps of 10). The scene runs at the tape speed: at 60x the ducks and trains move 60 times as fast; paused, they stand still. At most 1 s of scene time a frame (in steps of 0.1 s), so at 600x the moves fall behind the clock; smoke, crows and weather stay at real time |
-| Play | triangle and two bars (a cassette player's play/pause key) | Play | Space | not at the end | A held key: pressed in (white fill) while the tape runs; a second press releases it and pauses |
+| Play | triangle and two bars (a cassette player's play/pause key) | Play | Space | not at the end | A held key: pressed in (yellow fill) while the tape runs; a second press releases it and pauses |
 | Track | none | Tape time (slider) | Left and Right: 1 min | always | A tap or a drag sets the tape time |
 | Live (hall banner) | the same Live icon, no text | Live | L | always | Opens the live hall |
 
@@ -423,10 +423,10 @@ No element covers or shows through the deck: a train tag that would sit under th
 
 | View | Files | gzip | Budget |
 |---|---|---|---|
-| Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 66,275 B (2026-12-20) | 70 KB (71,680 B) |
+| Station (first visit) | `index.html`, `station.js` (with the core ducks), `duck.svg` | 66,988 B (2026-12-26) | 70 KB (71,680 B) |
 | Station ducks (after the first draw) | `ducks.json` | 12,449 B (2026-12-19) | 12.5 KB (12,800 B) |
-| Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | 40,993 B (2026-12-19) | 60 KB (61,440 B) |
-| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 7,269 B (2026-12-20) | 8 KB (8,192 B) |
+| Hall (fetched when idle) | `hall.html`, `app.js`, `app.css`, `map-wide.svg` | 43,657 B (2026-12-26) | 60 KB (61,440 B) |
+| Replay (when the visitor opens it) | `replay.js` (and `events.json`, a data file, about 7 to 12 KB gzip) | 8,059 B (2026-12-26) | 8 KB (8,192 B) |
 | Fonts (shared) | `fonts/*.woff2` | 34 KB | 35 KB |
 
 Two steps keep the station small. esbuild minifies `station.js` from 63 KB to 42 KB gzip. The source is one function scope, so esbuild also shortens its top-level names (2.4 KB gzip less than without the scope). `tools/sync_ducks.py` trims the kit ducks (26 KB gzip before the trim). Each path uses a relative `m` and implicit line pairs, with no `z` (a fill closes each subpath). The renders are the same to the pixel.
@@ -494,6 +494,8 @@ The live design came from mockup `v2/A4` (the departure hall; in the git history
 | Item | Rule |
 |---|---|
 | Spacing | Steps of 4 px only: 4, 8, 12, 16, 24, 32, 48, 64 |
+| Colour | The shared colours are in `web/header.tmpl.html` (light and dark follow the OS). `--navy` and `--red` are blocks; `--title` and `--alert` are text colours |
+| Text size | 14 px or more. Exceptions: the wall map (a poster) and the scales of the replay deck (12 px) |
 | Line height | 1 for cells, chips and one-line labels. 1.2 for headings and data rows. 1.45 for text |
 | Gaps | 24 px between blocks on a desktop. 8 px between cards on a phone |
 | Left edge on a phone | 16 px. The text of a band and the outer edge of a card use the same edge |
